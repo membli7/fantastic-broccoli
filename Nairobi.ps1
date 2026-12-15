@@ -63,7 +63,7 @@ if ($Action -eq 'Run') { Start-Process -FilePath $gui -WorkingDirectory $PSScrip
 if ($Action -in 'Setup','Check','Pack','Export','Test','Verify') {
     $log = Join-Path $build 'check.log'
     $timer = [Diagnostics.Stopwatch]::StartNew()
-    Invoke-Engine --headless --log-file $log --script res://tests/Framework.gd --fixed-fps 60 --quit-after 5000
+    Invoke-Engine --headless --log-file $log --script res://tests/Framework.gd --fixed-fps 60 --quit-after 40000
     Write-Host "Headless suite time including startup: $($timer.ElapsedMilliseconds) ms"
     if (!(Select-String -LiteralPath $log -Pattern '^FRAMEWORK_CHECK_OK$' -Quiet)) {
         throw 'Framework checks did not finish.'
@@ -75,7 +75,7 @@ if ($Action -eq 'Standalone') {
     # dedicated test export so the normal game never ships a test entry point.
     $stage = Join-Path $build 'verification'
     [void][IO.Directory]::CreateDirectory($stage)
-    foreach ($name in @('actors','core','ui','vehicles','tests','Main.tscn')) {
+    foreach ($name in @('actors','core','ui','vehicles','tests','world','Main.tscn')) {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $stage -Recurse -Force
     }
     $utf8 = New-Object System.Text.UTF8Encoding($false)
@@ -91,7 +91,7 @@ if ($Action -eq 'Standalone') {
     $report = Join-Path $stage 'standalone-check.log'
     $receipt = Join-Path $stage 'standalone-result.txt'
     [IO.File]::WriteAllText($receipt,'')
-    $arguments = '--headless --fixed-fps 60 --quit-after 5000 --log-file "{0}" -- --standalone-check' -f $report
+    $arguments = '--headless --fixed-fps 60 --quit-after 40000 --log-file "{0}" -- --standalone-check' -f $report
     $test = Start-Process -FilePath $candidate -WorkingDirectory $stage -ArgumentList $arguments -PassThru
     try {
         if (!$test.WaitForExit(45000)) {
@@ -113,12 +113,18 @@ if ($Action -eq 'Verify') {
         Invoke-Engine --headless --log-file (Join-Path $build 'pack-check.log') --export-pack 'Windows Desktop' $pack
         Assert-EngineLog (Join-Path $build 'pack-check.log')
         $report = Join-Path $build 'exported-check.log'
-        Invoke-Engine --headless --main-pack $pack --log-file $report --script (Join-Path $PSScriptRoot 'tests/Framework.gd') --fixed-fps 60 --quit-after 5000
+        Invoke-Engine --headless --main-pack $pack --log-file $report --script (Join-Path $PSScriptRoot 'tests/Framework.gd') --fixed-fps 60 --quit-after 40000
         Assert-EngineLog $report
         if (!(Select-String -LiteralPath $report -Pattern '^FRAMEWORK_CHECK_OK$' -Quiet)) { throw 'Incomplete exported suite' }
         Write-Host 'Exported PCK suite passed. Starting rendered benchmark.'
         $report = Join-Path $build 'yard-timing.log'
+        $env:NAIROBI_PREVIEW = $build
         Invoke-Engine --main-pack $pack --log-file $report --script (Join-Path $PSScriptRoot 'tests/YardBenchmark.gd') --quit-after 480
+        foreach ($view in 'estate','bridge','market','garage') {
+            if (!(Test-Path -LiteralPath (Join-Path $build "$view.png"))) { throw "Missing $view preview" }
+        }
+        Assert-EngineLog $report
+        if (!(Select-String -LiteralPath $report -Pattern '^DISTRICT_PREVIEW_OK' -Quiet)) { throw 'District preview failed' }
         if (!(Select-String -LiteralPath $report -Pattern '^YARD_TIMING_OK' -Quiet)) { throw 'Incomplete yard benchmark' }
     } finally {
         if (Test-Path -LiteralPath $pack) { Remove-Item -LiteralPath $pack }

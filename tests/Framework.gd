@@ -60,6 +60,10 @@ func _initialize() -> void:
 	await verify_vehicle(main)
 	await verify_transfer(main, router)
 	await stress_loop(main, router)
+	main.queue_free()
+	await process_frame
+	await process_frame
+	await verify_estate(scene)
 	if failures == 0:
 		print("FRAMEWORK_CHECK_OK")
 		# Windows release templates can suppress stdout. Use a separate receipt.
@@ -550,3 +554,101 @@ func stress_loop(main: Node, router: Router) -> void:
 	await interact()
 	check(router.active_actor() == PLAYER, "Recovered exit")
 	print("Stress suite complete. Total failures: ", failures)
+
+
+func verify_estate(scene: PackedScene) -> void:
+	var main := scene.instantiate()
+	root.add_child(main)
+	await ticks(12)
+	var district := main.get_node("World/District")
+	var player := main.get_node("World/Player") as CharacterBody3D
+	var car := main.get_node("World/Hatchback") as RigidBody3D
+	var rig := main.get_node("CameraRig") as Node3D
+	check(player.global_position.distance_to(Vector3(46.3,0,-85.21)) < 0.1, "Estate spawn")
+	await interact()
+	check(not player.visible, "Enter at garage")
+	send_key(KEY_W)
+	await ticks(90)
+	send_key(KEY_W, false)
+	send_key(KEY_SPACE)
+	await ticks(65)
+	send_key(KEY_SPACE, false)
+	check(car.position.z < -88, "Drive out of garage")
+	await interact()
+	check(player.visible, "Exit at garage")
+	main.get_node("Session/GameInput").set_physics_process(false)
+	player.global_position = Vector3(42,0.02,-97)
+	var route: PackedVector2Array = district.get("route")
+	await lap(car,route,1)
+	await lap(car,route,-1)
+	place_car(car,Vector3(308,0.64,-250))
+	car.call("park")
+	rig.rotation.y = 0
+	for stairs in [true,false]:
+		player.global_position = Vector3(305,0.03,-250)
+		player.velocity = Vector3.ZERO
+		await ticks(5)
+		var waypoints := [Vector2(297,250)]
+		if stairs:
+			waypoints.append_array([Vector2(297,224),Vector2(280,224),Vector2(245,205)])
+		else:
+			waypoints.append_array([Vector2(297,242),Vector2(306,242),Vector2(306,205),Vector2(245,205)])
+		await walk_path(player,waypoints,"stairs" if stairs else "ramp")
+		check(absf(player.position.y - 1.2) < 0.1, "Pitch elevation")
+	await walk_path(player,[Vector2(210,192),Vector2(180,192),Vector2(68,192),Vector2(68,110)],"west exit and sidewalk")
+	print("DISTRICT_CHECK_FINISHED failures=", failures)
+
+
+func walk_path(player: CharacterBody3D, points: Array, label: String) -> void:
+	for goal in points:
+		var destination := Vector2(goal.x,-goal.y)
+		var timeout := int(destination.distance_to(Vector2(player.position.x,player.position.z))*12)+90
+		for j in timeout:
+			var diff := destination - Vector2(player.position.x,player.position.z)
+			if diff.length() < 0.35:
+				break
+			player.call("take_input",diff.normalized(),true,false)
+			await physics_frame
+		if destination.distance_to(Vector2(player.position.x,player.position.z)) > 0.5:
+			check(false, "%s blocked at %s toward %s" % [label,player.position,goal])
+			return
+		await ticks(16)
+	print("Walked ",label," to ",player.position)
+
+
+func lap(car: RigidBody3D, points: PackedVector2Array, direction: int) -> void:
+	var curve := Curve2D.new()
+	curve.add_point(Vector2(60,110))
+	for j in points.size():
+		curve.add_point(points[posmod(13+j if direction == 1 else 12-j,points.size())])
+	curve.add_point(Vector2(60,110))
+	var length := curve.get_baked_length()
+	place_car(car,Vector3(60-direction*3,0.64,-110),0)
+	if direction == -1:
+		car.rotation.y = PI
+	car.call("park")
+	await ticks(12)
+	var distance := 0.0
+	var worst := 0.0
+	var count := 0
+	while distance < length-2 and count < 11000:
+		var position := Vector2(car.position.x,-car.position.z)
+		var nearest := curve.get_closest_offset(position)
+		if nearest > distance and nearest < distance+12:
+			distance = nearest
+		var ahead := minf(distance+8,length-0.1)
+		var heading := (curve.sample_baked(ahead)-curve.sample_baked(ahead-0.5)).normalized()
+		var goal := curve.sample_baked(ahead) + Vector2(-heading.y,heading.x)*3
+		var forward := Vector2(-car.global_basis.z.x,car.global_basis.z.z)
+		var error := forward.angle_to(goal-position)
+		car.call("drive",clampf(-error*2.6,-1,1),clampf((8.5-car.linear_velocity.length())*0.7,0,1),false)
+		var deviation := position.distance_to(curve.sample_baked(distance))
+		worst = maxf(worst,deviation)
+		if deviation > 6.4 or car.global_basis.y.y < 0.85:
+			break
+		count += 1
+		await physics_frame
+	car.call("park")
+	print("Lap ",direction," progress ",distance," of ",length," max offset ",worst," ticks ",count," at ",car.position)
+	check(distance >= length-2 and worst <= 6.4, "Complete road loop %d" % direction)
+	await ticks(90)

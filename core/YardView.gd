@@ -1,5 +1,8 @@
 extends Node3D
 
+var tracked_car: RigidBody3D
+var manual_orbit := 0.0
+
 @onready var arm: SpringArm3D = $SpringArm3D
 @onready var target: Marker3D = $"../World/Player/FollowTarget"
 
@@ -8,12 +11,17 @@ func _ready() -> void:
 	global_position = target.global_position
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	global_position = target.global_position
+	manual_orbit = maxf(0, manual_orbit-delta)
+	if tracked_car and manual_orbit <= 0 and tracked_car.linear_velocity.length() > 1:
+		rotation.y = lerp_angle(rotation.y, tracked_car.global_rotation.y, 1-exp(-5*delta))
 
 
 func follow(next: Marker3D, vehicle: RigidBody3D = null) -> void:
 	target = next
+	tracked_car = vehicle
+	manual_orbit = 0
 	arm.clear_excluded_objects()
 	if vehicle:
 		arm.add_excluded_object(vehicle.get_rid())
@@ -22,6 +30,7 @@ func follow(next: Marker3D, vehicle: RigidBody3D = null) -> void:
 
 
 func orbit(delta_pixels: Vector2) -> void:
+	manual_orbit = 1.5
 	rotation.y -= delta_pixels.x * 0.003
 	arm.rotation.x = clampf(arm.rotation.x - delta_pixels.y * 0.003, -1.2, 0.55)
 

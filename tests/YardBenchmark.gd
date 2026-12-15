@@ -53,4 +53,50 @@ func _initialize() -> void:
 	print("YARD_TIMING_OK 180 frames | %.2f fps | p95 %.2f ms | max %.2f ms" % [
 		180000000.0 / (last - begin), samples[170], samples.back()])
 	print("Displacement ", car.global_position - start, " final forward ", -car.global_basis.z)
+	main.queue_free()
+	await process_frame
+	await process_frame
+	await district_preview()
 	quit()
+
+
+func district_preview() -> void:
+	var main := (load("res://Main.tscn") as PackedScene).instantiate()
+	root.add_child(main)
+	await physics_frame
+	var camera := root.get_camera_3d()
+	var rig := main.get_node("CameraRig")
+	rig.set_physics_process(false)
+	camera.reparent(main)
+	camera.current = true
+	var folder := OS.get_environment("NAIROBI_PREVIEW")
+	print("Saving views to ",folder)
+	main.get_node("YardHUD").hide()
+	var views := {
+		"estate": [Vector3(296,342,80),Vector3(200,0,-161)],
+		"market": [Vector3(341,32,-265),Vector3(282,3,-229)],
+		"bridge": [Vector3(171,6,-302),Vector3(226,3,-305)],
+		"garage": [Vector3(67,5,-98),Vector3(49,1,-83)]
+	}
+	for id in views:
+		camera.global_position = views[id][0]
+		camera.look_at(views[id][1])
+		for i in 6:
+			await RenderingServer.frame_post_draw
+		if id == "market":
+			var timings: Array[float] = []
+			var last := Time.get_ticks_usec()
+			for i in 90:
+				await RenderingServer.frame_post_draw
+				var now := Time.get_ticks_usec()
+				timings.append((now-last)/1000.0)
+				last = now
+			timings.sort()
+			print("Market overview 90 frames p95 %.2f ms, max %.2f ms" % [timings[85],timings.back()])
+		var frame := root.get_texture().get_image()
+		if frame.save_png(folder.path_join(id+".png")) != OK:
+			push_error("Failed to save district preview")
+	main.queue_free()
+	for i in 8:
+		await process_frame
+	print("DISTRICT_PREVIEW_OK")
