@@ -12,6 +12,14 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 
+[layer_names]
+
+3d_physics/layer_1="World"
+3d_physics/layer_2="Player"
+3d_physics/layer_3="Vehicle"
+3d_physics/layer_4="Interaction"
+3d_physics/layer_5="Objective"
+
 [physics]
 common/physics_ticks_per_second=60
 
