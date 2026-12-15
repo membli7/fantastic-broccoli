@@ -63,15 +63,23 @@ func _initialize() -> void:
 
 func district_preview() -> void:
 	var main := (load("res://Main.tscn") as PackedScene).instantiate()
-	main.get_node("BeforeKickoff").free()
+	var preview_slot := "user://preview-%d.json" % Time.get_ticks_usec()
+	main.get_node("BeforeKickoff").set("slot",preview_slot)
 	root.add_child(main)
 	await physics_frame
+	for i in 8:
+		await RenderingServer.frame_post_draw
+	var folder := OS.get_environment("NAIROBI_PREVIEW")
+	var mission_frame := root.get_texture().get_image()
+	if mission_frame.save_png(folder.path_join("kickoff.png")) != OK:
+		push_error("Mission preview failed")
+	main.get_node("BeforeKickoff").marker.hide()
+	main.get_node("BeforeKickoff").set_physics_process(false)
 	var camera := root.get_camera_3d()
 	var rig := main.get_node("CameraRig")
 	rig.set_physics_process(false)
 	camera.reparent(main)
 	camera.current = true
-	var folder := OS.get_environment("NAIROBI_PREVIEW")
 	print("Saving views to ",folder)
 	main.get_node("YardHUD").hide()
 	var views := {
@@ -102,3 +110,6 @@ func district_preview() -> void:
 	for i in 8:
 		await process_frame
 	print("DISTRICT_PREVIEW_OK")
+	for suffix in ["",".bak",".tmp"]:
+		if FileAccess.file_exists(preview_slot+suffix):
+			DirAccess.remove_absolute(preview_slot+suffix)

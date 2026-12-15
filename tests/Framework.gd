@@ -65,6 +65,7 @@ func _initialize() -> void:
 	await process_frame
 	await process_frame
 	await verify_estate(scene)
+	await verify_job(scene)
 	if failures == 0:
 		print("FRAMEWORK_CHECK_OK")
 		# Windows release templates can suppress stdout. Use a separate receipt.
@@ -599,6 +600,112 @@ func verify_estate(scene: PackedScene) -> void:
 		check(absf(player.position.y - 1.2) < 0.1, "Pitch elevation")
 	await walk_path(player,[Vector2(210,192),Vector2(180,192),Vector2(68,192),Vector2(68,110)],"west exit and sidewalk")
 	print("DISTRICT_CHECK_FINISHED failures=", failures)
+	main.queue_free()
+	await ticks(3)
+
+
+func job_scene(scene: PackedScene, path: String) -> Node:
+	var game := scene.instantiate()
+	game.get_node("BeforeKickoff").set("slot",path)
+	root.add_child(game)
+	await ticks(12)
+	return game
+
+
+func reload_game(game: Node, scene: PackedScene, path: String) -> Node:
+	game.queue_free()
+	await ticks(3)
+	return await job_scene(scene,path)
+
+
+func job_action(game: Node, point: Vector3) -> void:
+	var player := game.get_node("World/Player") as CharacterBody3D
+	player.global_position = point
+	await ticks(5)
+	await interact()
+
+
+func verify_job(scene: PackedScene) -> void:
+	var path := "user://phase3-test-%d.json" % Time.get_ticks_usec()
+	var game := await job_scene(scene,path)
+	var job = game.get_node("BeforeKickoff")
+	check(job.step == 0, "Fresh job")
+	await job_action(game,Vector3(43,0,-80))
+	check(job.step == 1, "Accept")
+	await job_action(game,Vector3(43,0,-75))
+	check(job.step == 2 and not job.ball.visible, "Collect")
+	game = await reload_game(game,scene,path)
+	job = game.get_node("BeforeKickoff")
+	check(job.step == 2 and not job.ball.visible and job.player.position.distance_to(Vector3(43,0,-75)) < 0.2, "Restore carrying ball")
+	await job_action(game,Vector3(46.3,0,-85.21))
+	check(job.transfer.seated, "Driver save")
+	place_car(job.car,Vector3(306,0.64,-250))
+	await ticks(40)
+	check(job.step == 3 and job.checkpoint(), "Market approach")
+	game = await reload_game(game,scene,path)
+	job = game.get_node("BeforeKickoff")
+	check(job.transfer.seated and job.car.position.distance_to(Vector3(306,0.62,-250)) < 0.15, "Restore seated at market")
+	await interact()
+	check(not job.transfer.seated, "Exit at market")
+	game.get_node("Session/GameInput").set_physics_process(false)
+	game.get_node("CameraRig").rotation.y = 0
+	await walk_path(job.player,[Vector2(308,246),Vector2(303,246),Vector2(303,250),Vector2(297,250),Vector2(297,224),Vector2(282,224)],"mission approach")
+	game.get_node("Session/GameInput").set_physics_process(true)
+	check(job.step == 4 and job.ksh == 0, "Pitch entry")
+	game = await reload_game(game,scene,path)
+	job = game.get_node("BeforeKickoff")
+	check(job.step == 4 and job.car.position.distance_to(Vector3(306,0.62,-250)) < 0.15, "Before handover")
+	game.get_node("Session/GameInput").set_physics_process(false)
+	game.get_node("CameraRig").rotation.y = 0
+	await walk_path(job.player,[Vector2(278,224),Vector2(270,210)],"mission handover")
+	game.get_node("Session/GameInput").set_physics_process(true)
+	var before := FileAccess.get_file_as_string(path)
+	job.store.path = path + "/unwritable.json"
+	await interact()
+	check(job.step == 4 and not job.paid and job.ksh == 0 and FileAccess.get_file_as_string(path) == before, "Failed transaction grants nothing")
+	job.store.path = path
+	await interact()
+	await interact()
+	check(job.step == 5 and job.ksh == 500 and job.reputation == 10, "Payout once")
+	game = await reload_game(game,scene,path)
+	job = game.get_node("BeforeKickoff")
+	await interact()
+	check(job.paid and job.ksh == 500 and job.reputation == 10 and job.step == 5, "Reward persisted")
+	print("Mission reload and delivery checks complete")
+	await job_action(game,Vector3(43,0,-80))
+	await job_action(game,Vector3(43,0,-75))
+	await job_action(game,Vector3(304.3,0,-250))
+	await ticks(5)
+	await interact()
+	await job_action(game,Vector3(282,1.25,-224))
+	await job_action(game,Vector3(269,1.23,-210))
+	check(job.step == 5 and job.best_ms > 0 and job.ksh == 500 and job.reputation == 10, "Replay cannot pay again")
+	check(job.checkpoint(), "Backup checkpoint")
+	var broken := FileAccess.open(path,FileAccess.WRITE)
+	broken.store_string("{damaged")
+	broken.close()
+	game = await reload_game(game,scene,path)
+	job = game.get_node("BeforeKickoff")
+	check(job.store.recovered and job.ksh == 500 and job.step == 5, "Corrupt save fallback")
+	for field in ["vehicle","spawn","player"]:
+		var record: Dictionary = job._snapshot()
+		record[field] = "missing"
+		check(job.store.save(record), "Invalid location fixture")
+		game = await reload_game(game,scene,path)
+		job = game.get_node("BeforeKickoff")
+		check(job.ksh == 500 and job.player.position.distance_to(Vector3(46.3,0,-85.21)) < 0.2, "Garage fallback "+field)
+	var future := FileAccess.open(path,FileAccess.WRITE)
+	future.store_string('{"schema":99}')
+	future.close()
+	game = await reload_game(game,scene,path)
+	job = game.get_node("BeforeKickoff")
+	check(job.store.locked and not job.checkpoint() and FileAccess.get_file_as_string(path) == '{"schema":99}', "Future version protected")
+	game.queue_free()
+	await ticks(3)
+	for suffix in ["",".bak",".tmp"]:
+		if FileAccess.file_exists(path+suffix):
+			DirAccess.remove_absolute(path+suffix)
+	print("MISSION_CHECK_FINISHED failures=",failures)
 
 
 func walk_path(player: CharacterBody3D, points: Array, label: String) -> void:

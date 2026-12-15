@@ -38,7 +38,7 @@ func _valid(data: Dictionary) -> bool:
 		return false
 	if not data.get("items") is Array or data.items.has("match_ball") != (data.step >= 2 and data.step < 5):
 		return false
-	return data.get("mode") in ["foot","driving"] and _integer(data.get("best_ms"))
+	return data.get("mode") in ["foot","driving"] and _integer(data.get("best_ms")) and _integer(data.get("elapsed_ms"))
 
 
 func load_slot() -> Dictionary:

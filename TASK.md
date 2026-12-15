@@ -55,7 +55,7 @@ Complete in order. Use GDScript, simple geometry and keyboard/mouse first. The t
 | Phase | Work | Evidence to record |
 | --- | --- | --- |
 | 2 | **Complete** — 400 m square Junction Estate blockout with road loop, garage, stage, bridge, market and pitch. | Both driving directions and both walking routes passed in source and exported PCK. See the Phase 2 handoff. |
-| 3 | Implement Before Kickoff, versioned saves, car persistence and one-time rewards. | Reload before and after handover, recover from a damaged save and verify one payout. |
+| 3 | **Complete** — Before Kickoff, versioned saves, parked vehicle persistence and one-time rewards. | Source and exported PCK passed reloads before and after handover, damaged-save recovery, failed-write and replay tests. |
 | 4 | Build the passing gates and mixed driving/running relay. | Retry each event and verify saved best scores. |
 | 5 | Add licensed art, sound, limited traffic and pedestrians. | Run three 90-second routes plus ten minutes of free roam. Record 95th percentile frame time, hitches and peak private RAM. Target ≤35 ms and <2 GB. |
 | 6 | Package Windows release, controls, licenses and known issues. | Launch from a fresh folder without the editor or network and repeat the core loop. |
@@ -143,3 +143,12 @@ Update only completed checkboxes. Append a dated entry with owner, files changed
 - [x] Rendered estate, bridge, market and garage previews using Godot on Intel Iris Xe. The 90-frame static market view had 34.59 ms p95 and 44.16 ms maximum frame time. This is a short sample. Manual handling and the longer Phase 5 district benchmark remain open.
 - [ ] Windows Application Control blocked the Phase 2 standalone launch during Nairobi Export. The previous build/NairobiUnderground.exe still contains the Phase 1 yard. Use Nairobi: Run in VS Code for the current district. No protections changed.
 - Next is Phase 3, Before Kickoff and versioned saves. No mission or save implementation started.
+
+## 15 Dec 2026 - Phase 3 verified by Nova
+
+- [x] Added activities/BeforeKickoff.gd and core/SaveStore.gd with their Godot UIDs. Updated Main.tscn, core/Transfer.gd, Nairobi.ps1, tests/Framework.gd and tests/YardBenchmark.gd. Use Nairobi: Run, approach the garage dispatcher and press E. Collect the ball, drive to Soko, park in the marked area, walk onto the pitch and press E beside the organizer. The first delivery grants KSh 500 and 10 reputation. Replays track the best time.
+- [x] Schema 1 uses user://junction-slot1.json with a validated temporary write and a .bak fallback. Checkpoints run at objectives, after transfers, every ten seconds, on pause and on normal window close. Saves include the player, car, seating, carried item, mission step, claimed reward and time. Invalid placements fall back to the garage. A newer schema stays protected.
+- [x] Nairobi Verify passed source and exported PCK tests using isolated temporary slots. Tested acceptance, collection, carrying on reload, seated reload, parked car persistence, walking from parking to the pitch, reloading before handover, walking to the organizer, and reloading after payout. A failed save granted nothing. Repeated interaction and replay retained exactly KSh 500 and 10 reputation. Damaged primary, unavailable car, invalid spawn, invalid player position and schema 99 tests passed. The test positioned the car at the market for mission checks. Both road laps were exercised separately.
+- [x] Yard and district regressions passed. Preview saved to build/kickoff.png. No manual end-to-end playthrough was performed.
+- [ ] Windows Application Control blocked the Phase 3 standalone launch after packaging. The existing build/NairobiUnderground.exe remains the earlier yard build. Use Nairobi: Run to play Phase 3.
+- Next is Phase 4, passing gates and the timed relay. Neither activity has been started.
