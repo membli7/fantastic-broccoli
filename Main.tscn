@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://core/ControlRouter.gd" id="1_router"]
 
+[ext_resource type="PackedScene" path="res://tests/TestYard.tscn" id="2_yard"]
+
 [node name="Main" type="Node3D"]
 
 [node name="Session" type="Node" parent="."]
@@ -14,21 +16,10 @@ script = ExtResource("1_router")
 [node name="CameraRig" type="Node3D" parent="."]
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig"]
+position = Vector3(13.682, 50, 37.588)
+rotation_degrees = Vector3(-51.34, 20, 0)
+projection = 1
+size = 41.0
 current = true
 
-[node name="Title" type="Label" parent="."]
-offset_left = 96.0
-offset_top = 270.0
-offset_right = 1190.0
-offset_bottom = 365.0
-theme_override_colors/font_color = Color(1, 0.74, 0.28, 1)
-theme_override_font_sizes/font_size = 64
-text = "NAIROBI UNDERGROUND"
-
-[node name="Status" type="Label" parent="."]
-offset_left = 100.0
-offset_top = 372.0
-offset_right = 1190.0
-offset_bottom = 440.0
-theme_override_font_sizes/font_size = 26
-text = "Junction Estate    /    Phase 0    /    Windows launch test"
+[node name="TestYard" parent="World" instance=ExtResource("2_yard")]
