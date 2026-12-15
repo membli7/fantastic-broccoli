@@ -47,7 +47,7 @@ Complete in order. Use GDScript, simple geometry and keyboard/mouse first. The t
 - [x] **1.3 Character** — Add `actors/Player.tscn` with CharacterBody3D, capsule, gravity, slope handling and a follow target. Add the collision-aware spring arm to Main/CameraRig. Test sprinting, jumping, wall contact, camera clipping and focus loss.
 - [x] **1.4 Vehicle** — Add `vehicles/Hatchback.tscn` with a right-hand driver seat, RigidBody3D chassis, four suspension rays and door markers. Tune steering, grip, acceleration, braking, reverse from rest and the parking brake on the ramp.
 - [x] **1.5 Transfer** - Wire player and vehicle input through the existing `core/ControlRouter.gd` and implement the transfer contract in design section 5. Transition OnFoot → Entering → Driving → Exiting → OnFoot. Require a visible door within 2 m and speed below 0.5 m/s. Switch character collision and camera once per transfer. Test right, left and rear exit points for ground and capsule clearance. Stay seated if blocked.
-- [ ] **1.6 Feedback** — Show the current interaction prompt on foot and speed in km/h while driving. Explain blocked exits. Recover on a free marker. Keep the vehicle in the world when the player walks away.
+- [x] **1.6 Feedback** - Show the current interaction prompt on foot and speed in km/h while driving. Explain blocked exits. Recover on a free marker. Keep the vehicle in the world when the player walks away.
 - [ ] **1.7 Verify** — Run 20 enter/exit cycles. Test rapid E, held E, both doors blocked, a moving car, slope, rollover, pause, focus loss and walking out of sight. Confirm no loading screen, duplicated player, lost camera or unintended car movement. Repeat in the exported build. Report steering feel and measured performance before expanding the map.
 
 ## Remaining milestones
@@ -118,3 +118,10 @@ Update only completed checkboxes. Append a dated entry with owner, files changed
 - [x] Nairobi Check passed in VS Code using Godot 4.8 and simulated key events. Verified distant and occluded entry rejection, seating, acceleration, refusal to exit in motion, braking, right exit, left and rear fallbacks, and remaining seated if blocked. Fixed an exit impulse by restoring car contact after the capsule position synchronizes. The regression test checks parked speed below 0.05 m/s and restored collisions.
 - [x] Nairobi Pack passed and included the new transfer script in the current Windows build. Standalone launch remains unverified under Application Control. Manual steering feel and the full Phase 1.7 stress test remain outstanding.
 - Next is 1.6 Feedback. Prompts, speed display, blocked-exit messages and recovery placement have not been implemented.
+
+## 15 Dec 2026 - Phase 1.6 verified by Nova
+
+- [x] Main.tscn loads ui/YardHUD.gd (with UID). Added interaction notices and driver recovery in core/Transfer.gd. Hold R for two seconds while stopped to use RecoverySpawn or the empty CarSpawn bay. Each destination must clear the vehicle envelope and support all four wheels. If both are occupied the car stays put.
+- [x] Extended tests/Framework.gd. Nairobi Check and Pack passed with simulated inputs. Verified entry and exit prompts, speed in km/h, moving and blocked exit messages, non-overlapping HUD bounds at 1280 x 720, both recovery destinations, refusal when blocked, exit after recovery and parked-car persistence after walking over 5 m away.
+- [x] Pack rebuilt the current Windows executable. Standalone launch remains unverified under Application Control. The debug preview remained paused during visual inspection, so active HUD appearance and manual feel remain unconfirmed.
+- Next is Phase 1.7 verification. The complete stress test and exported gameplay checks remain outstanding.

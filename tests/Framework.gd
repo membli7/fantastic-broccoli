@@ -365,6 +365,7 @@ func barrier(world: Node, pos: Vector3) -> StaticBody3D:
 
 
 func verify_transfer(main: Node, router: Router) -> void:
+	var hud = main.get_node("YardHUD")
 	var world := main.get_node("World")
 	var car = world.get_node("Hatchback")
 	var player := world.get_node("Player") as CharacterBody3D
@@ -388,6 +389,8 @@ func verify_transfer(main: Node, router: Router) -> void:
 	await ticks(35)
 	await interact()
 	check(car.forward_speed() > 1 and router.active_actor() == VEHICLE, "Moving exit refused")
+	check(hud.speed.visible and hud.speed.text.ends_with(" km/h") and absf(hud.speed.text.to_int() - car.linear_velocity.length()*3.6) < 1.1, "Displayed speed")
+	check(hud.prompt.text.contains("Stop"), "Moving exit warning")
 	send_key(KEY_W, false)
 	send_key(KEY_SPACE)
 	await ticks(60)
@@ -407,6 +410,7 @@ func verify_transfer(main: Node, router: Router) -> void:
 	await ticks(3)
 	await interact()
 	check(router.active_actor() == VEHICLE and capsule.disabled, "Remain seated with all exits blocked")
+	check(hud.prompt.text.contains("No safe exit"), "Blocked exit feedback")
 	rear.queue_free()
 	await ticks(3)
 	await interact()
@@ -414,3 +418,52 @@ func verify_transfer(main: Node, router: Router) -> void:
 	right.queue_free()
 	left.queue_free()
 	print("Transfer checks finished")
+	await ticks(5)
+	await verify_feedback(main)
+
+
+func hold_recovery() -> void:
+	send_key(KEY_R)
+	await ticks(125)
+	send_key(KEY_R, false)
+	await ticks(5)
+
+
+func verify_feedback(main: Node) -> void:
+	var hud = main.get_node("YardHUD")
+	var world := main.get_node("World")
+	var player := world.get_node("Player") as CharacterBody3D
+	var car := world.get_node("Hatchback") as RigidBody3D
+	var parked := car.global_position
+	player.global_position = car.to_global(Vector3(1.77,-0.61,-0.21))
+	await ticks(6)
+	check(hud.prompt.visible and hud.prompt.text.contains("Enter hatchback") and not hud.speed.visible, "On-foot prompt")
+	send_key(KEY_D)
+	await ticks(100)
+	send_key(KEY_D, false)
+	await ticks(15)
+	check(player.global_position.distance_to(parked) > 5 and not hud.prompt.visible, "Walk away clears prompt")
+	check(car.is_inside_tree() and car.global_position.distance_to(parked) < 0.05, "Parked car persists")
+	player.global_position = car.to_global(Vector3(1.77,-0.61,-0.21))
+	await ticks(5)
+	await interact()
+	check(hud.speed.visible and hud.prompt.text == "E  Exit    /    Hold R 2s  Recover", "Stopped driver prompt")
+	var bounds := main.get_viewport().get_visible_rect()
+	var prompt_box: Rect2 = hud.prompt.get_global_rect()
+	var speed_box: Rect2 = hud.speed.get_global_rect()
+	print("HUD bounds ", bounds, " prompt ", prompt_box, " speed ", speed_box)
+	check(bounds.encloses(prompt_box) and bounds.encloses(speed_box) and not prompt_box.intersects(speed_box), "HUD fits viewport")
+	var primary := barrier(world, Vector3(0,1,10))
+	var backup := barrier(world, Vector3(-10,1,-10))
+	await hold_recovery()
+	check(hud.prompt.text.contains("Recovery blocked") and car.global_position.distance_to(parked) < 0.05, "No free recovery spot")
+	backup.queue_free()
+	await hold_recovery()
+	check(car.global_position.distance_to(Vector3(-10,0.62,-10)) < 0.06, "Fallback to empty bay")
+	primary.queue_free()
+	await hold_recovery()
+	check(car.global_position.distance_to(Vector3(0,0.62,10)) < 0.06, "Preferred recovery spot")
+	check(hud.prompt.text == "Car recovered" and hud.speed.visible and not player.visible, "Recovery retains driver")
+	await interact()
+	check(player.visible and not hud.speed.visible, "Exit after recovery")
+	print("Feedback checks finished")

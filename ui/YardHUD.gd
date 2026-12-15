@@ -1,0 +1,48 @@
+extends CanvasLayer
+
+@onready var transfer = $"../Transfer"
+var prompt := Label.new()
+var speed := Label.new()
+var remaining := 0.0
+
+
+func _ready() -> void:
+	_badge(prompt, Control.PRESET_CENTER_BOTTOM, Vector2(0, -36), 19)
+	_badge(speed, Control.PRESET_BOTTOM_RIGHT, Vector2(-36, -36), 27)
+	transfer.notice.connect(_notify)
+
+
+func _badge(label: Label, anchor: int, offset: Vector2, font_size: int) -> void:
+	add_child(label)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.set_anchors_and_offsets_preset(anchor)
+	label.grow_horizontal = Control.GROW_DIRECTION_BOTH if anchor == Control.PRESET_CENTER_BOTTOM else Control.GROW_DIRECTION_BEGIN
+	label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	label.position += offset
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", Color("ffca63") if label == speed else Color("fff6df"))
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = Color("101f2bf2")
+	panel.set_corner_radius_all(8)
+	panel.set_content_margin_all(13)
+	panel.border_width_bottom = 3
+	panel.border_color = Color("f6aa32")
+	label.add_theme_stylebox_override("normal", panel)
+
+
+func _notify(message: String) -> void:
+	remaining = 0.0 if message.is_empty() else 2.2
+	prompt.text = message
+
+
+func _physics_process(delta: float) -> void:
+	remaining = maxf(0, remaining - delta)
+	speed.visible = transfer.seated
+	if speed.visible:
+		speed.text = "%d km/h" % roundi(transfer.car.linear_velocity.length() * 3.6)
+	if remaining <= 0:
+		prompt.text = transfer.hint()
+	prompt.visible = not prompt.text.is_empty()
+	prompt.reset_size()
+	speed.reset_size()

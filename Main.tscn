@@ -13,6 +13,8 @@
 
 [ext_resource type="Script" path="res://core/Transfer.gd" id="7_transfer"]
 
+[ext_resource type="Script" path="res://ui/YardHUD.gd" id="8_hud"]
+
 [sub_resource type="SphereShape3D" id="CameraProbe"]
 radius = 0.22
 
@@ -53,6 +55,9 @@ fov = 65.0
 
 [node name="Transfer" type="Node" parent="."]
 script = ExtResource("7_transfer")
+
+[node name="YardHUD" type="CanvasLayer" parent="."]
+script = ExtResource("8_hud")
 
 [node name="PauseNotice" type="Label" parent="."]
 visible = false

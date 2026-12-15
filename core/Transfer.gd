@@ -1,5 +1,7 @@
 extends Node
 
+signal notice(message: String)
+
 const Router = preload("res://core/ControlRouter.gd")
 @onready var router: Router = $"../Session/ControlRouter"
 @onready var controls = $"../Session/GameInput"
@@ -13,6 +15,7 @@ var ticket := 0
 func _ready() -> void:
 	controls.interact_pressed.connect(request)
 	controls.vehicle_input.connect(_drive)
+	controls.recovery_requested.connect(_recover)
 	controls.speed_provider = func(): return car.linear_velocity.length()
 
 
@@ -42,14 +45,23 @@ func _near_door() -> bool:
 
 
 func request() -> void:
-	if ticket or not _slow() or car.global_basis.y.y < 0.7:
+	if ticket:
+		return
+	if not _slow():
+		notice.emit("Stop the car first")
+		return
+	if car.global_basis.y.y < 0.7:
+		notice.emit("Recover the car before exiting" if seated else "Car is not upright")
 		return
 	if seated:
 		ticket = router.begin_transfer(Router.Actor.PLAYER)
 		car.park()
 	elif _near_door():
 		ticket = router.begin_transfer(Router.Actor.VEHICLE)
+	else:
+		notice.emit("Move within 2 m of a clear side door")
 	if ticket:
+		notice.emit("")
 		# Hold exclusive ownership for one physics interval.
 		player.set_physics_process(false)
 		player.velocity = Vector3.ZERO
@@ -66,6 +78,8 @@ func _finish() -> void:
 	if seated:
 		var point := _exit_point() if valid else Vector3.INF
 		valid = point.is_finite()
+		if not valid and not get_tree().paused:
+			notice.emit("No safe exit  /  Move to open ground")
 		if valid:
 			player.global_position = point
 			player.get_node("CollisionShape3D").disabled = false
@@ -91,6 +105,70 @@ func _finish() -> void:
 func _restore_contact() -> void:
 	if not seated:
 		player.remove_collision_exception_with(car)
+
+
+func _binding(action: StringName) -> String:
+	for event in InputMap.action_get_events(action):
+		if event is InputEventKey:
+			if event.physical_keycode:
+				return OS.get_keycode_string(event.physical_keycode)
+			return event.as_text()
+	return "Unbound"
+
+
+func hint() -> String:
+	if ticket:
+		return ""
+	if seated:
+		if not _slow():
+			return ""
+		var recovery := "Hold %s 2s  Recover" % _binding("recover_car")
+		if car.global_basis.y.y < 0.7:
+			return recovery
+		return "%s  Exit    /    %s" % [_binding("interact"), recovery]
+	if _slow() and car.global_basis.y.y >= 0.7 and _near_door():
+		return "%s  Enter hatchback" % _binding("interact")
+	return ""
+
+
+func _recover() -> void:
+	if not seated or ticket or not _slow() or car.linear_velocity.length() > 0.05:
+		return
+	var yard := $"../World/TestYard"
+	for id in ["RecoverySpawn", "CarSpawn"]:
+		var marker := yard.get_node(id) as Marker3D
+		var pose := marker.global_transform.translated(Vector3.UP * 0.64)
+		if not _free(pose):
+			continue
+		car.park()
+		car.global_transform = pose
+		car.linear_velocity = Vector3.ZERO
+		car.angular_velocity = Vector3.ZERO
+		car.sleeping = false
+		player.global_position = car.get_node("DriverSeat").global_position
+		rig.follow(car.get_node("FollowTarget"), car)
+		notice.emit("Car recovered")
+		return
+	notice.emit("Recovery blocked  /  Both spaces are occupied")
+
+
+func _free(pose: Transform3D) -> bool:
+	var space := player.get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.2, 1.95, 4.5)
+	query.shape = box
+	query.transform = pose.translated(Vector3.UP * 0.36)
+	query.collision_mask = 7
+	query.exclude = [car.get_rid(), player.get_rid()]
+	if not space.intersect_shape(query, 1).is_empty():
+		return false
+	for wheel in car.rays:
+		var top: Vector3 = pose * wheel.position
+		var ground := _ray(top, top + Vector3.DOWN, 1)
+		if ground.is_empty() or ground.normal.y < 0.97 or absf(top.y - ground.position.y - 0.64) > 0.05:
+			return false
+	return true
 
 
 func _exit_point() -> Vector3:
