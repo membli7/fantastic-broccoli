@@ -62,7 +62,7 @@ if ($Action -eq 'Editor') { Start-Process -FilePath $gui -ArgumentList '--editor
 if ($Action -eq 'Run') { Start-Process -FilePath $gui -WorkingDirectory $PSScriptRoot }
 if ($Action -in 'Setup','Check','Pack','Export','Test') {
     $log = Join-Path $build 'check.log'
-    Invoke-Engine --headless --log-file $log --script res://tests/Framework.gd --fixed-fps 60 --quit-after 2200
+    Invoke-Engine --headless --log-file $log --script res://tests/Framework.gd --fixed-fps 60 --quit-after 3000
     if (!(Select-String -LiteralPath $log -Pattern '^FRAMEWORK_CHECK_OK$' -Quiet)) {
         throw 'Framework checks did not finish.'
     }

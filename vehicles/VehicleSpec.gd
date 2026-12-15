@@ -15,3 +15,4 @@ extends Resource
 @export var steer_rate := 2.3
 @export var grip := 1.15
 @export var lateral_response := 12.0
+@export var reverse_delay := 0.3

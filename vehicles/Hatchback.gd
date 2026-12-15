@@ -46,8 +46,8 @@ func _physics_process(delta: float) -> void:
 	if _pedal >= 0 or _brake or speed > 0.08:
 		_reverse_wait = 0.0
 	else:
-		_reverse_wait += delta
-	var stopping := _brake or (_pedal < 0 and _reverse_wait < 0.3) or (_pedal > 0 and speed < -0.08)
+		_reverse_wait = spec.reverse_delay if speed < -0.08 else _reverse_wait + delta
+	var stopping := _brake or (_pedal < 0 and _reverse_wait < spec.reverse_delay) or (_pedal > 0 and speed < -0.08)
 	contacts = 0
 	for i in rays.size():
 		_wheel(rays[i], steering if i < 2 else 0.0, stopping, delta)
