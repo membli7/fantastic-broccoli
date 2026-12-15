@@ -152,3 +152,11 @@ Update only completed checkboxes. Append a dated entry with owner, files changed
 - [x] Yard and district regressions passed. Preview saved to build/kickoff.png. No manual end-to-end playthrough was performed.
 - [ ] Windows Application Control blocked the Phase 3 standalone launch after packaging. The existing build/NairobiUnderground.exe remains the earlier yard build. Use Nairobi: Run to play Phase 3.
 - Next is Phase 4, passing gates and the timed relay. Neither activity has been started.
+
+## 15 Dec 2026 - Phase 3 recheck by Codex
+
+- Rechecked current mission and save code after a restricted `Nairobi Check` run failed at mission acceptance and cascaded through later checks. The suite writes isolated temporary slots under Godot's `user://` directory, outside this workspace's write sandbox.
+- Reran `Nairobi Check` with approved access outside the sandbox, without changing gameplay or tests. It exited successfully in 7.98 seconds and reported `MISSION_CHECK_FINISHED failures=0`, `CHALLENGE_CHECK_FINISHED failures=0` and `FRAMEWORK_CHECK_OK`. Yard and district checks also passed. This supports an environment-access cause for the earlier failures, not a demonstrated gameplay regression.
+- Verified mission progression, reloads, one-time reward and replay, failed-write behavior, corrupt-save fallback, invalid-location fallback and future-schema protection through the existing automated suite. Only TASK.md changed in this recheck.
+- No new export was built. The earlier exported-PCK passing log remains historical evidence; the standalone executable was not refreshed or retested. Manual end-to-end play and standalone verification remain outstanding.
+- Next concrete task: manually play Before Kickoff from acceptance through delivery and reload, then verify the current standalone package when Windows permits its launch.
