@@ -7,6 +7,11 @@
 [ext_resource type="Script" path="res://core/GameInput.gd" id="3_input"]
 [ext_resource type="Script" path="res://core/YardView.gd" id="4_view"]
 
+[ext_resource type="PackedScene" path="res://actors/Player.tscn" id="5_player"]
+
+[sub_resource type="SphereShape3D" id="CameraProbe"]
+radius = 0.22
+
 [node name="Main" type="Node3D"]
 
 [node name="Session" type="Node" parent="."]
@@ -20,18 +25,25 @@ script = ExtResource("3_input")
 
 [node name="World" type="Node3D" parent="."]
 
-[node name="CameraRig" type="Node3D" parent="."]
+[node name="TestYard" parent="World" instance=ExtResource("2_yard")]
 
+[node name="Player" parent="World" instance=ExtResource("5_player")]
+
+[node name="CameraRig" type="Node3D" parent="."]
+rotation_degrees = Vector3(0, -145, 0)
 script = ExtResource("4_view")
 
-[node name="Camera3D" type="Camera3D" parent="CameraRig"]
-position = Vector3(13.682, 50, 37.588)
-rotation_degrees = Vector3(-51.34, 20, 0)
-projection = 1
-size = 41.0
-current = true
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraRig"]
+rotation_degrees = Vector3(-15, 0, 0)
+spring_length = 5.0
+collision_mask = 5
+shape = SubResource("CameraProbe")
+margin = 0.06
 
-[node name="TestYard" parent="World" instance=ExtResource("2_yard")]
+[node name="Camera3D" type="Camera3D" parent="CameraRig/SpringArm3D"]
+current = true
+near = 0.05
+fov = 65.0
 
 [node name="PauseNotice" type="Label" parent="."]
 visible = false
@@ -48,3 +60,4 @@ horizontal_alignment = 1
 [connection signal="look" from="Session/GameInput" to="CameraRig" method="orbit"]
 [connection signal="distance_pressed" from="Session/GameInput" to="CameraRig" method="toggle_distance"]
 [connection signal="pause_changed" from="Session/GameInput" to="PauseNotice" method="set_visible"]
+[connection signal="foot_input" from="Session/GameInput" to="World/Player" method="take_input"]

@@ -19,7 +19,7 @@ func _initialize() -> void:
 	root.add_child(main)
 	check(main.has_node("World"), "Missing world")
 	check(main.find_children("*", "Camera3D").size() == 1, "Expected one camera")
-	check(main.get_node("CameraRig/Camera3D").current, "Camera inactive")
+	check(main.get_node("CameraRig/SpringArm3D/Camera3D").current, "Camera inactive")
 	var router := main.get_node("Session/ControlRouter") as Router
 	check(router.active_actor() == PLAYER, "Initial control")
 	check(router.begin_transfer(PLAYER) == 0, "Invalid exit")
@@ -50,6 +50,7 @@ func _initialize() -> void:
 	await physics_frame
 	verify_yard(main.get_node("World/TestYard"))
 	verify_input(main, router)
+	await verify_character(main)
 	if failures == 0:
 		print("FRAMEWORK_CHECK_OK")
 	quit(1 if failures else 0)
@@ -87,6 +88,8 @@ func verify_yard(yard: Node3D) -> void:
 		var query := PhysicsShapeQueryParameters3D.new()
 		query.shape = envelope
 		query.transform = Transform3D(Basis.IDENTITY, point + Vector3.UP * 1.05)
+		if id == "PlayerSpawn":
+			query.exclude = [yard.get_node("../Player").get_rid()]
 		query.collision_mask = 7
 		check(space.intersect_shape(query).is_empty(), "Obstructed " + id)
 
@@ -103,7 +106,7 @@ func send_key(code: Key, down := true, repeat := false) -> void:
 
 func verify_input(main: Node, router: Router) -> void:
 	var controls = main.get_node("Session/GameInput")
-	var camera := main.get_node("CameraRig/Camera3D") as Camera3D
+	var camera := main.get_node("CameraRig/SpringArm3D/Camera3D") as Camera3D
 	var foot := []
 	var drive := []
 	var hits := {"interact": 0, "recover": 0, "speed": 0.0}
@@ -123,14 +126,15 @@ func verify_input(main: Node, router: Router) -> void:
 	check(foot[0][2] and not foot[1][2] and hits.interact == 1, "Jump and interact once")
 	for code in [KEY_W, KEY_A, KEY_SHIFT, KEY_SPACE, KEY_E]:
 		send_key(code, false)
-	var original := camera.size
+	var arm := camera.get_parent() as SpringArm3D
+	var original := arm.spring_length
 	send_key(KEY_C)
 	send_key(KEY_C, false)
-	check(camera.size < original, "Near camera")
+	check(arm.spring_length < original, "Near camera")
 	send_key(KEY_C)
 	send_key(KEY_C, false)
-	check(camera.size == original, "Restore camera")
-	var before := camera.transform
+	check(arm.spring_length == original, "Restore camera")
+	var before := camera.global_transform
 	if DisplayServer.get_name() == "headless":
 		controls.look.emit(Vector2(30, 15))
 	else:
@@ -143,7 +147,7 @@ func verify_input(main: Node, router: Router) -> void:
 		motion.screen_relative = Vector2(30, 15)
 		motion.relative = motion.screen_relative
 		root.push_input(motion)
-	check(not camera.transform.is_equal_approx(before), "Mouse orbit")
+	check(not camera.global_transform.is_equal_approx(before), "Mouse orbit")
 	send_key(KEY_ESCAPE)
 	send_key(KEY_ESCAPE, false)
 	check(paused and main.get_node("PauseNotice").visible, "Pause")
@@ -196,3 +200,74 @@ func verify_input(main: Node, router: Router) -> void:
 	send_key(KEY_ESCAPE, false)
 	check(not paused, "Resume after focus loss")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func ticks(count: int) -> void:
+	for i in count:
+		await physics_frame
+
+
+func verify_character(main: Node) -> void:
+	var player := main.get_node("World/Player") as CharacterBody3D
+	var rig := main.get_node("CameraRig") as Node3D
+	var arm := rig.get_node("SpringArm3D") as SpringArm3D
+	var camera := arm.get_node("Camera3D") as Camera3D
+	var controls := main.get_node("Session/GameInput")
+	rig.rotation.y = 0
+	arm.rotation.x = -0.25
+	await ticks(4)
+	check(player.is_on_floor() and player.global_position.distance_to(Vector3(-7,0,-10)) < 0.02, "Grounded at spawn")
+	send_key(KEY_S)
+	await ticks(30)
+	check(absf(player.velocity.z - 4.0) < 0.02, "Walk speed")
+	send_key(KEY_SHIFT)
+	await ticks(30)
+	check(absf(player.velocity.z - 7.0) < 0.02, "Sprint speed")
+	controls.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	var stopped := player.global_position
+	await ticks(6)
+	check(paused and player.global_position == stopped, "Focus loss freezes player")
+	send_key(KEY_S, false)
+	send_key(KEY_SHIFT, false)
+	send_key(KEY_ESCAPE)
+	send_key(KEY_ESCAPE, false)
+	await ticks(18)
+	send_key(KEY_SPACE)
+	send_key(KEY_SPACE, false)
+	await ticks(17)
+	var peak := player.global_position.y
+	check(not player.is_on_floor() and peak > 0.8, "Jump height")
+	send_key(KEY_SPACE)
+	send_key(KEY_SPACE, false)
+	await ticks(26)
+	check(player.is_on_floor() and absf(player.global_position.y) < 0.01, "Landed without double jump")
+	player.global_position = Vector3(10, 0, 3)
+	send_key(KEY_W)
+	await ticks(96)
+	check(player.is_on_floor() and absf(player.global_position.y - 1) < 0.12, "Ramp ascent")
+	await ticks(86)
+	send_key(KEY_W, false)
+	check(player.is_on_floor() and absf(player.global_position.y - 2) < 0.02, "Ramp landing")
+	send_key(KEY_S)
+	await ticks(218)
+	send_key(KEY_S, false)
+	check(player.is_on_floor() and absf(player.global_position.y) < 0.01, "Ramp descent")
+	await ticks(12)
+	player.global_position = Vector3(-7, 0, -13)
+	send_key(KEY_W)
+	await ticks(50)
+	send_key(KEY_W, false)
+	check(player.is_on_wall() and absf(player.global_position.z + 15.16) < 0.03, "Wall contact")
+	player.global_position = Vector3(-7, 0, -13)
+	rig.rotation.y = PI
+	await ticks(6)
+	var shortened := arm.get_hit_length()
+	check(shortened < 3 and camera.global_position.z > -15.5, "Camera clears sign")
+	player.global_position = Vector3(-7, 0, -15.15)
+	await ticks(6)
+	check(camera.global_position.z > -15.5 and not player.get_node("Runner").visible, "Collapsed arm hides avatar")
+	player.global_position = Vector3.ZERO
+	await ticks(6)
+	check(player.get_node("Runner").visible and arm.get_hit_length() > 4.95, "Camera returns to full length")
+	check(rig.global_position.distance_to(player.get_node("FollowTarget").global_position) < 0.01, "Camera follows")
+	print("Character jump sample %.3f m, obstructed arm %.3f m" % [peak, shortened])

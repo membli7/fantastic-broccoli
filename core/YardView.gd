@@ -1,16 +1,26 @@
 extends Node3D
 
-# Temporary orbit around the yard until the character provides a follow target.
-@onready var camera: Camera3D = $Camera3D
-@onready var overview_size := camera.size
-@onready var radius := camera.position.length()
+@onready var arm: SpringArm3D = $SpringArm3D
+@onready var target: Marker3D = $"../World/Player/FollowTarget"
+
+
+func _ready() -> void:
+	global_position = target.global_position
+
+
+func _physics_process(_delta: float) -> void:
+	global_position = target.global_position
 
 
 func orbit(delta_pixels: Vector2) -> void:
-	var pitch := clampf(camera.rotation.x - delta_pixels.y * 0.003, -1.48, -0.20)
-	camera.rotation = Vector3(pitch, camera.rotation.y - delta_pixels.x * 0.003, 0)
-	camera.position = camera.basis.z * radius
+	rotation.y -= delta_pixels.x * 0.003
+	arm.rotation.x = clampf(arm.rotation.x - delta_pixels.y * 0.003, -1.2, 0.55)
 
 
 func toggle_distance() -> void:
-	camera.size = overview_size * 0.65 if camera.size == overview_size else overview_size
+	arm.spring_length = 3.0 if arm.spring_length > 4 else 5.0
+
+
+func _process(_delta: float) -> void:
+	# When backed against a wall the arm can collapse inside the capsule.
+	$"../World/Player/Runner".visible = arm.get_hit_length() > 0.65
