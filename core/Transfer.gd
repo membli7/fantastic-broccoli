@@ -62,19 +62,22 @@ func _physics_process(_delta: float) -> void:
 
 
 func _finish() -> void:
-	var valid := _slow() and car.global_basis.y.y >= 0.7 and not get_tree().paused
+	var valid: bool = _slow() and car.global_basis.y.y >= 0.7 and not get_tree().paused
 	if seated:
 		var point := _exit_point() if valid else Vector3.INF
 		valid = point.is_finite()
 		if valid:
 			player.global_position = point
 			player.get_node("CollisionShape3D").disabled = false
+			# Let the physics server synchronize the capsule outside the chassis.
+			get_tree().physics_frame.connect(_restore_contact, CONNECT_ONE_SHOT)
 			player.show()
 			rig.follow(player.get_node("FollowTarget"))
 			seated = false
 	else:
 		valid = valid and _near_door()
 		if valid:
+			player.add_collision_exception_with(car)
 			player.get_node("CollisionShape3D").disabled = true
 			player.hide()
 			player.global_position = car.get_node("DriverSeat").global_position
@@ -83,6 +86,11 @@ func _finish() -> void:
 	player.set_physics_process(not seated)
 	router.finish_transfer(ticket, valid)
 	ticket = 0
+
+
+func _restore_contact() -> void:
+	if not seated:
+		player.remove_collision_exception_with(car)
 
 
 func _exit_point() -> Vector3:

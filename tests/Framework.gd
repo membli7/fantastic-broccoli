@@ -110,6 +110,8 @@ func send_key(code: Key, down := true, repeat := false) -> void:
 
 func verify_input(main: Node, router: Router) -> void:
 	var controls = main.get_node("Session/GameInput")
+	var live_speed: Callable = controls.speed_provider
+	controls.speed_provider = Callable()
 	var camera := main.get_node("CameraRig/SpringArm3D/Camera3D") as Camera3D
 	var foot := []
 	var drive := []
@@ -196,6 +198,7 @@ func verify_input(main: Node, router: Router) -> void:
 	for i in 121:
 		controls._physics_process(DT)
 	check(hits.recover == 1, "Only one recovery per hold")
+	controls.speed_provider = live_speed
 	send_key(KEY_R, false)
 	router.recover_on_foot()
 	controls.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
@@ -391,6 +394,7 @@ func verify_transfer(main: Node, router: Router) -> void:
 	send_key(KEY_SPACE, false)
 	await interact()
 	check(router.active_actor() == PLAYER and player.visible and not capsule.disabled, "Exit via E")
+	check(car.linear_velocity.length() < 0.05 and not player.get_collision_exceptions().has(car), "Exit leaves parked car stable and restores contact")
 	check(car.to_local(player.global_position).x > 1 and rig.target == player.get_node("FollowTarget"), "Right exit and camera")
 	await interact()
 	var right := barrier(world, car.to_global(Vector3(1.77,0.4,-0.21)))
