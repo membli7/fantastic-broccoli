@@ -61,3 +61,11 @@ Complete in order. Use GDScript, simple geometry and keyboard/mouse first. The t
 ## End every handoff
 
 Update only completed checkboxes. Append a dated entry with owner, files changed, tests run, actual results, unresolved issues and the next concrete task. Keep planned targets separate from measured results. State whether the export reflects the current source. Report any untested behavior to the owner.
+
+## 15 Dec 2026 • Phase 0 verification by Alpha
+
+- [x] Verified the Godot 4.8 export archive SHA-256 against the official release. The Setup task built the current launch screen as a 104,547,296-byte Windows x64 executable.
+- [x] Tested a separate PCK export with the signed Godot 4.8 engine from a directory containing only the pack. It initialized OpenGL on Iris Xe and exited with code 0 after 90 frames. The restricted test environment reported certificate-store and editor-cache errors. This test covers local scene loading only.
+- [ ] **Standalone launch blocked.** Windows Application Control rejected the unsigned EXE in both build and a clean folder (Code Integrity event 3077). Setup and Export can therefore end with a launch error after building successfully. No signing certificate was available in the current user's personal store. Keep the standalone check open until a policy-approved signed build launches independently. Do not change Windows protections.
+
+**Next agent** — Use **Nairobi: Run** to test locally. No download is needed on this laptop. The project still contains only the Phase 0 screen. When assigned Phase 1, start with 1.1 above. Retest the standalone build separately once approved signing is available.
