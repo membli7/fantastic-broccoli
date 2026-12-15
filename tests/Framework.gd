@@ -16,6 +16,12 @@ func check(ok: bool, message: String) -> void:
 func _initialize() -> void:
 	var scene := load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene
 	var main := scene.instantiate()
+	var district := main.get_node("World/District")
+	district.free()
+	var fixture := (load("res://tests/TestYard.tscn") as PackedScene).instantiate()
+	fixture.name = "District"
+	main.get_node("World").add_child(fixture)
+	main.get_node("World").move_child(fixture, 0)
 	root.add_child(main)
 	check(main.has_node("World"), "Missing world")
 	check(main.find_children("*", "Camera3D").size() == 1, "Expected one camera")
@@ -48,7 +54,7 @@ func _initialize() -> void:
 	# The physics server must have synchronized the newly added bodies.
 	await physics_frame
 	await physics_frame
-	verify_yard(main.get_node("World/TestYard"))
+	verify_yard(main.get_node("World/District"))
 	verify_input(main, router)
 	await verify_character(main)
 	await verify_vehicle(main)

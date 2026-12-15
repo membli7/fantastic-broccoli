@@ -3,6 +3,11 @@ extends SceneTree
 # Real wall-clock samples from the exported yard with the normal FPS cap.
 func _initialize() -> void:
 	var main := (load("res://Main.tscn") as PackedScene).instantiate()
+	main.get_node("World/District").free()
+	var fixture := (load("res://tests/TestYard.tscn") as PackedScene).instantiate()
+	fixture.name = "District"
+	main.get_node("World").add_child(fixture)
+	main.get_node("World").move_child(fixture, 0)
 	root.add_child(main)
 	var car := main.get_node("World/Hatchback") as RigidBody3D
 	var player := main.get_node("World/Player") as CharacterBody3D

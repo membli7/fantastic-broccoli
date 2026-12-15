@@ -13,7 +13,7 @@ var _reverse_wait := 0.0
 
 func _ready() -> void:
 	mass = spec.mass_kg
-	var spawn := get_node_or_null("../TestYard/CarSpawn") as Marker3D
+	var spawn := get_node_or_null("../District/CarSpawn") as Marker3D
 	if spawn:
 		global_transform = spawn.global_transform.translated(Vector3.UP * 0.64)
 	for ray in rays:

@@ -134,7 +134,7 @@ func hint() -> String:
 func _recover() -> void:
 	if not seated or ticket or not _slow() or car.linear_velocity.length() > 0.05:
 		return
-	var yard := $"../World/TestYard"
+	var yard := $"../World/District"
 	for id in ["RecoverySpawn", "CarSpawn"]:
 		var marker := yard.get_node(id) as Marker3D
 		var pose := marker.global_transform.translated(Vector3.UP * 0.64)

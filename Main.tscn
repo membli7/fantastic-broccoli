@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://core/ControlRouter.gd" id="1_router"]
 
-[ext_resource type="PackedScene" path="res://tests/TestYard.tscn" id="2_yard"]
+[ext_resource type="PackedScene" path="res://world/JunctionEstate.tscn" id="2_yard"]
 
 [ext_resource type="Script" path="res://core/GameInput.gd" id="3_input"]
 [ext_resource type="Script" path="res://core/YardView.gd" id="4_view"]
@@ -31,7 +31,7 @@ script = ExtResource("3_input")
 
 [node name="World" type="Node3D" parent="."]
 
-[node name="TestYard" parent="World" instance=ExtResource("2_yard")]
+[node name="District" parent="World" instance=ExtResource("2_yard")]
 
 [node name="Player" parent="World" instance=ExtResource("5_player")]
 

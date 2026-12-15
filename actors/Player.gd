@@ -19,7 +19,7 @@ var jump := false
 
 
 func _ready() -> void:
-	var spawn := get_node_or_null("../TestYard/PlayerSpawn") as Marker3D
+	var spawn := get_node_or_null("../District/PlayerSpawn") as Marker3D
 	if spawn:
 		global_position = spawn.global_position
 	_build_runner()
