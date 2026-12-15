@@ -53,8 +53,15 @@ func _initialize() -> void:
 	await verify_character(main)
 	await verify_vehicle(main)
 	await verify_transfer(main, router)
+	await stress_loop(main, router)
 	if failures == 0:
 		print("FRAMEWORK_CHECK_OK")
+		# Windows release templates can suppress stdout. Use a separate receipt.
+		if "--standalone-check" in OS.get_cmdline_user_args():
+			var path := OS.get_executable_path().get_base_dir().path_join("standalone-result.txt")
+			var receipt := FileAccess.open(path, FileAccess.WRITE)
+			receipt.store_line("FRAMEWORK_CHECK_OK")
+			receipt.close()
 	quit(1 if failures else 0)
 
 
@@ -467,3 +474,73 @@ func verify_feedback(main: Node) -> void:
 	await interact()
 	check(player.visible and not hud.speed.visible, "Exit after recovery")
 	print("Feedback checks finished")
+
+
+func stress_loop(main: Node, router: Router) -> void:
+	var car := main.get_node("World/Hatchback") as RigidBody3D
+	var player := main.get_node("World/Player") as CharacterBody3D
+	var camera := root.get_camera_3d()
+	var rig := main.get_node("CameraRig")
+	var capsule := player.get_node("CollisionShape3D") as CollisionShape3D
+	var controls := main.get_node("Session/GameInput")
+	var original := car.global_position
+	var start_failures := failures
+	for cycle in 20:
+		send_key(KEY_E)
+		await ticks(1)
+		if cycle == 0:
+			send_key(KEY_E, false)
+			send_key(KEY_E)
+		else:
+			send_key(KEY_E, true, true)
+		await ticks(5)
+		send_key(KEY_E, false)
+		check(router.active_actor() == VEHICLE and capsule.disabled and not player.visible, "Cycle %d entry" % cycle)
+		check(rig.get("target") == car.get_node("FollowTarget") and root.get_camera_3d() == camera, "Driving view")
+		if cycle == 0:
+			controls.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+			await interact()
+			check(paused and router.active_actor() == VEHICLE, "Focus loss prevents exit")
+			send_key(KEY_ESCAPE)
+			send_key(KEY_ESCAPE, false)
+		await interact()
+		check(router.active_actor() == PLAYER and not capsule.disabled and player.visible, "Cycle %d exit" % cycle)
+		check(rig.get("target") == player.get_node("FollowTarget") and root.get_camera_3d() == camera, "Walking view")
+		check(car.global_position.distance_to(original) < 0.05, "Unintended vehicle movement")
+		check(main.find_children("*", "CharacterBody3D").size() == 1 and current_scene == null and main.is_inside_tree(), "Persistent test world")
+	print("20 physical cycles, rapid/held E and focus loss failures: ", failures - start_failures)
+	# Walk away facing away from the parked car, then retrace the route.
+	rig.rotation.y = -PI/2
+	send_key(KEY_W)
+	await ticks(155)
+	send_key(KEY_W, false)
+	await ticks(12)
+	check(camera.is_position_behind(car.global_position) and car.is_inside_tree(), "Out-of-sight persistence")
+	send_key(KEY_S)
+	await ticks(155)
+	send_key(KEY_S, false)
+	await ticks(12)
+	check(car.global_position.distance_to(original) < 0.05 and player.global_position.distance_to(original) < 2.3, "Return to parked car")
+	place_car(car, Vector3(10,1.65,-3), atan(0.2))
+	await ticks(60)
+	player.global_position = Vector3(11.77,1.06,-3.21)
+	await ticks(12)
+	await interact()
+	check(router.active_actor() == VEHICLE, "Enter on slope")
+	await interact()
+	check(router.active_actor() == PLAYER and player.is_on_floor(), "Grounded ramp exit")
+	await interact()
+	check(router.active_actor() == VEHICLE, "Reenter on slope")
+	car.global_transform = Transform3D(Basis(Vector3.FORWARD, PI), Vector3(-4,1.1,2))
+	car.linear_velocity = Vector3.ZERO
+	car.angular_velocity = Vector3.ZERO
+	car.sleeping = false
+	await ticks(160)
+	check(car.global_basis.y.y < -0.8, "Roof-down fixture")
+	await interact()
+	check(router.active_actor() == VEHICLE, "No upside-down exit")
+	await hold_recovery()
+	check(car.global_basis.y.y > 0.98 and car.global_position.distance_to(original) < 0.1, "Rollover recovery")
+	await interact()
+	check(router.active_actor() == PLAYER, "Recovered exit")
+	print("Stress suite complete. Total failures: ", failures)

@@ -36,7 +36,7 @@ For a quick headless check after changes, run these separately. Check the output
 - [x] Configure `project.godot` for 1280 × 720, Compatibility, 30 FPS cap and 60 physics ticks per second.
 - [x] Verify editor archive, import `Main.tscn` and run the headless check.
 - [x] Run the debug window on Intel Iris Xe. The amber title and Junction Estate subtitle rendered on 15 Dec 2026. This is a launch screen only.
-- [ ] Verify the export archive, export `build/NairobiUnderground.exe` and check the standalone launch. Confirm the test exits cleanly and no project files are required beside the executable.
+- [x] Verify the export archive, export `build/NairobiUnderground.exe` and check the standalone launch. Confirm the test exits cleanly and no project files are required beside the executable. The Phase 1.7 normal export passed the isolated 90-frame launch test.
 
 ## Phase 1 • First playable yard
 
@@ -125,3 +125,12 @@ Update only completed checkboxes. Append a dated entry with owner, files changed
 - [x] Extended tests/Framework.gd. Nairobi Check and Pack passed with simulated inputs. Verified entry and exit prompts, speed in km/h, moving and blocked exit messages, non-overlapping HUD bounds at 1280 x 720, both recovery destinations, refusal when blocked, exit after recovery and parked-car persistence after walking over 5 m away.
 - [x] Pack rebuilt the current Windows executable. Standalone launch remains unverified under Application Control. The debug preview remained paused during visual inspection, so active HUD appearance and manual feel remain unconfirmed.
 - Next is Phase 1.7 verification. The complete stress test and exported gameplay checks remain outstanding.
+
+## 15 Dec 2026 - Phase 1.7 verification by Nova
+
+- [x] Expanded tests/Framework.gd and added tests/YardBenchmark.gd and its UID. Updated Nairobi.ps1, .vscode/tasks.json and export_presets.cfg. Nairobi Check runs the source tests. Nairobi Verify runs those tests again against an exported PCK using Godot and measures a rendered driving run. The normal export excludes both test scripts.
+- [x] Source and exported PCK each passed 20 physical entry and exit cycles with simulated key events. No duplicate character, lost camera, scene replacement or parked displacement over 5 cm was detected. Rapid and held E, moving exit refusal, blocked side doors, all exits obstructed, pause, focus loss, walking out of view and back, slope transfers and roof-down recovery passed.
+- [x] Rendered PCK on Intel Iris Xe at 1280 x 720 with the 30 FPS cap. Over 180 frames after warm-up, average 30.00 FPS, 95th percentile 33.77 ms and maximum 34.53 ms. This short yard run is not a district benchmark. Scripted left and right turns each moved 3.57 m laterally over 1.75 s with four wheel contacts. The rendered right turn changed heading by about 83 degrees before stopping. Manual steering feel remains unassessed.
+- [x] Nairobi Export built the normal game in a fresh staging folder and passed the 90-frame Windows launch test. The playable build/NairobiUnderground.exe reflects the current gameplay source. No Windows protection settings changed.
+- [ ] Full standalone stress verification is inconclusive. The normal executable exited with code 0 without confirming external test execution. Windows Application Control explicitly blocked the separate Nairobi Standalone instrumented build. The exported PCK results above are independent of that block.
+- Next review steering manually and repeat the standalone suite with an approved test build. Phase 2 remains untouched.

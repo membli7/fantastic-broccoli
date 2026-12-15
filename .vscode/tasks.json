@@ -2,6 +2,20 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "Nairobi: Standalone",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-File", "${workspaceFolder}\\Nairobi.ps1", "Standalone"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Nairobi: Verify",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-File", "${workspaceFolder}\\Nairobi.ps1", "Verify"],
+      "problemMatcher": []
+    },
+    {
       "label": "Nairobi: Check",
       "type": "process",
       "command": "powershell.exe",

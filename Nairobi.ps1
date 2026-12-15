@@ -1,4 +1,4 @@
-param([ValidateSet('Setup','Run','Editor','Export','Test','Check','Pack')][string]$Action='Setup')
+param([ValidateSet('Setup','Run','Editor','Export','Test','Check','Pack','Verify','Standalone')][string]$Action='Setup')
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $tools = Join-Path $PSScriptRoot '.tools'
@@ -60,13 +60,69 @@ if ($Action -eq 'Setup') {
 }
 if ($Action -eq 'Editor') { Start-Process -FilePath $gui -ArgumentList '--editor' -WorkingDirectory $PSScriptRoot }
 if ($Action -eq 'Run') { Start-Process -FilePath $gui -WorkingDirectory $PSScriptRoot }
-if ($Action -in 'Setup','Check','Pack','Export','Test') {
+if ($Action -in 'Setup','Check','Pack','Export','Test','Verify') {
     $log = Join-Path $build 'check.log'
-    Invoke-Engine --headless --log-file $log --script res://tests/Framework.gd --fixed-fps 60 --quit-after 3000
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    Invoke-Engine --headless --log-file $log --script res://tests/Framework.gd --fixed-fps 60 --quit-after 5000
+    Write-Host "Headless suite time including startup: $($timer.ElapsedMilliseconds) ms"
     if (!(Select-String -LiteralPath $log -Pattern '^FRAMEWORK_CHECK_OK$' -Quiet)) {
         throw 'Framework checks did not finish.'
     }
     Assert-EngineLog $log
+}
+if ($Action -eq 'Standalone') {
+    # Release templates may ignore external --script. Embed the suite only in a
+    # dedicated test export so the normal game never ships a test entry point.
+    $stage = Join-Path $build 'verification'
+    [void][IO.Directory]::CreateDirectory($stage)
+    foreach ($name in @('actors','core','ui','vehicles','tests','Main.tscn')) {
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $stage -Recurse -Force
+    }
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    $cfg = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'project.godot'))
+    [IO.File]::WriteAllText((Join-Path $stage 'project.godot'),$cfg.Replace('[application]',"[application]`nrun/main_loop_type=`"YardStress`""),$utf8)
+    $preset = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'export_presets.cfg'))
+    [IO.File]::WriteAllText((Join-Path $stage 'export_presets.cfg'),$preset.Replace(',tests/Framework.gd',''),$utf8)
+    $script = Join-Path $stage 'tests/Framework.gd'
+    [IO.File]::WriteAllText($script,"class_name YardStress`n"+[IO.File]::ReadAllText($script),$utf8)
+    $candidate = Join-Path $stage 'YardStress.exe'
+    Invoke-Engine --headless --path $stage --import
+    Invoke-Engine --headless --path $stage --export-release 'Windows Desktop' $candidate
+    $report = Join-Path $stage 'standalone-check.log'
+    $receipt = Join-Path $stage 'standalone-result.txt'
+    [IO.File]::WriteAllText($receipt,'')
+    $arguments = '--headless --fixed-fps 60 --quit-after 5000 --log-file "{0}" -- --standalone-check' -f $report
+    $test = Start-Process -FilePath $candidate -WorkingDirectory $stage -ArgumentList $arguments -PassThru
+    try {
+        if (!$test.WaitForExit(45000)) {
+            $test.Kill()
+            throw 'Standalone checks timed out.'
+        }
+        Get-Content -LiteralPath $report -Tail 12
+        Assert-EngineLog $report
+        Write-Host "Standalone exit code: $($test.ExitCode)"
+        if ($test.ExitCode -ne 0 -or !(Select-String -LiteralPath $receipt -Pattern '^FRAMEWORK_CHECK_OK$' -Quiet)) {
+            throw 'Standalone gameplay suite did not pass.'
+        }
+        Write-Host 'Standalone gameplay suite passed.'
+    } finally { $test.Dispose() }
+}
+if ($Action -eq 'Verify') {
+    $pack = Join-Path $build "yard-$([guid]::NewGuid().ToString('N')).pck"
+    try {
+        Invoke-Engine --headless --log-file (Join-Path $build 'pack-check.log') --export-pack 'Windows Desktop' $pack
+        Assert-EngineLog (Join-Path $build 'pack-check.log')
+        $report = Join-Path $build 'exported-check.log'
+        Invoke-Engine --headless --main-pack $pack --log-file $report --script (Join-Path $PSScriptRoot 'tests/Framework.gd') --fixed-fps 60 --quit-after 5000
+        Assert-EngineLog $report
+        if (!(Select-String -LiteralPath $report -Pattern '^FRAMEWORK_CHECK_OK$' -Quiet)) { throw 'Incomplete exported suite' }
+        Write-Host 'Exported PCK suite passed. Starting rendered benchmark.'
+        $report = Join-Path $build 'yard-timing.log'
+        Invoke-Engine --main-pack $pack --log-file $report --script (Join-Path $PSScriptRoot 'tests/YardBenchmark.gd') --quit-after 480
+        if (!(Select-String -LiteralPath $report -Pattern '^YARD_TIMING_OK' -Quiet)) { throw 'Incomplete yard benchmark' }
+    } finally {
+        if (Test-Path -LiteralPath $pack) { Remove-Item -LiteralPath $pack }
+    }
 }
 if ($Action -in 'Setup','Export','Test','Pack') {
     $stage = Join-Path $build ([guid]::NewGuid().ToString('N'))
