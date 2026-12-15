@@ -43,7 +43,7 @@ For a quick headless check after changes, run these separately. Check the output
 Complete in order. Use GDScript, simple geometry and keyboard/mouse first. The target laptop has an i5-1135G7, Iris Xe and 16 GB RAM.
 
 - [x] **1.1 Yard** — Instance `tests/TestYard.tscn` under Main/World. Replace the launch labels with a lit ground plane, collision, boundary walls, a ramp, two parking bays, a narrow obstruction and named safe spawn markers. Confirm scale is one metre per unit.
-- [ ] **1.2 Input** — Define named actions in Input Map. WASD moves and steers, Shift sprints, Space jumps or handbrakes, E interacts, mouse looks, C changes camera distance, Esc pauses, and holding R for two seconds recovers a stopped car.
+- [x] **1.2 Input** — Define named actions in Input Map. WASD moves and steers, Shift sprints, Space jumps or handbrakes, E interacts, mouse looks, C changes camera distance, Esc pauses, and holding R for two seconds recovers a stopped car.
 - [ ] **1.3 Character** — Add `actors/Player.tscn` with CharacterBody3D, capsule, gravity, slope handling and a follow target. Add the collision-aware spring arm to Main/CameraRig. Test sprinting, jumping, wall contact, camera clipping and focus loss.
 - [ ] **1.4 Vehicle** — Add `vehicles/Hatchback.tscn` with a right-hand driver seat, RigidBody3D chassis, four suspension rays and door markers. Tune steering, grip, acceleration, braking, reverse from rest and the parking brake on the ramp.
 - [ ] **1.5 Transfer** — Wire player and vehicle input through the existing `core/ControlRouter.gd` and implement the transfer contract in design section 5. Transition OnFoot → Entering → Driving → Exiting → OnFoot. Require a visible door within 2 m and speed below 0.5 m/s. Switch character collision and camera once per transfer. Test right, left and rear exit points for ground and capsule clearance. Stay seated if blocked.
@@ -87,3 +87,11 @@ Update only completed checkboxes. Append a dated entry with owner, files changed
 - [x] Inspected the rendered overview on Intel Iris Xe. Both numbered bays, wheel stops, boundary stripes, divider, scale marks and ramp are visible. Godot reported certificate-store and shader-cache write errors in this environment but rendered the scene.
 - [x] Nairobi Pack passed and includes the current yard (104,556,968 bytes). Standalone launch remains unverified under Windows Application Control. Actor traversal and vehicle handling require later phases.
 - Next is 1.2 Input. No input actions or gameplay controllers were added in 1.1.
+
+## 15 Dec 2026 - Phase 1.2 verified by Nova
+
+- [x] Added 11 physical key actions in project.godot. Main.tscn now connects core/GameInput.gd and core/YardView.gd (with Godot UIDs). Click inside the yard to capture the mouse and orbit the overview. C toggles zoom. Esc pauses, shows a notice and releases the mouse. Focus loss pauses until explicit resume.
+- [x] Extended tests/Framework.gd. Nairobi Check and a windowed Godot 4.8 run on Iris Xe passed using synthetic events. Verified normalized WASD movement, Shift, Space as jump or handbrake, steering and brake/reverse signals, single E presses, transfer input lock, C, Esc, mouse orbit and simulated focus loss. Yard and router checks still pass. Certificate-store and windowed shader-cache errors persist.
+- [x] R emitted one recovery request at 120 consecutive stopped ticks (60 Hz). Release and movement reset the timer. Unknown speed blocked recovery. The chosen stopped tolerance is 0.05 m/s. The vehicle must supply speed_provider and a later recovery handler must validate a free marker.
+- [x] Nairobi Pack rebuilt the current unsigned Windows package (104,567,168 bytes) with both scripts. Standalone launch remains unverified under Application Control.
+- This verifies commands only for future actors. Walking, driving, door interaction and physical recovery still require later phases. Next is 1.3 Character. Connect foot_input to the player and replace the temporary yard orbit with the follow camera.
