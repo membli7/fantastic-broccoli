@@ -12,6 +12,15 @@ func _physics_process(_delta: float) -> void:
 	global_position = target.global_position
 
 
+func follow(next: Marker3D, vehicle: RigidBody3D = null) -> void:
+	target = next
+	arm.clear_excluded_objects()
+	if vehicle:
+		arm.add_excluded_object(vehicle.get_rid())
+		rotation.y = vehicle.global_rotation.y
+	global_position = target.global_position
+
+
 func orbit(delta_pixels: Vector2) -> void:
 	rotation.y -= delta_pixels.x * 0.003
 	arm.rotation.x = clampf(arm.rotation.x - delta_pixels.y * 0.003, -1.2, 0.55)

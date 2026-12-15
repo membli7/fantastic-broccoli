@@ -11,6 +11,8 @@
 
 [ext_resource type="PackedScene" path="res://vehicles/Hatchback.tscn" id="6_car"]
 
+[ext_resource type="Script" path="res://core/Transfer.gd" id="7_transfer"]
+
 [sub_resource type="SphereShape3D" id="CameraProbe"]
 radius = 0.22
 
@@ -48,6 +50,9 @@ margin = 0.06
 current = true
 near = 0.05
 fov = 65.0
+
+[node name="Transfer" type="Node" parent="."]
+script = ExtResource("7_transfer")
 
 [node name="PauseNotice" type="Label" parent="."]
 visible = false

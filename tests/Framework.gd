@@ -52,6 +52,7 @@ func _initialize() -> void:
 	verify_input(main, router)
 	await verify_character(main)
 	await verify_vehicle(main)
+	await verify_transfer(main, router)
 	if failures == 0:
 		print("FRAMEWORK_CHECK_OK")
 	quit(1 if failures else 0)
@@ -340,3 +341,72 @@ func verify_vehicle(main: Node) -> void:
 	check(approach.z < 1 and approach.y > 0.8, "Drive onto ramp")
 	check(parked.z < 0 and parked.z > -6.5 and car.contacts == 4, "Stop on incline")
 	check(parked.distance_to(car.position) < 0.05 and car.linear_velocity.length() < 0.05, "Hold after uphill stop")
+
+
+func interact() -> void:
+	send_key(KEY_E)
+	send_key(KEY_E, false)
+	await ticks(4)
+
+
+func barrier(world: Node, pos: Vector3) -> StaticBody3D:
+	var wall := StaticBody3D.new()
+	var collider := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.52, 2.4, 0.52)
+	collider.shape = box
+	wall.add_child(collider)
+	world.add_child(wall)
+	wall.position = pos
+	return wall
+
+
+func verify_transfer(main: Node, router: Router) -> void:
+	var world := main.get_node("World")
+	var car = world.get_node("Hatchback")
+	var player := world.get_node("Player") as CharacterBody3D
+	var rig = main.get_node("CameraRig")
+	var capsule := player.get_node("CollisionShape3D") as CollisionShape3D
+	place_car(car, Vector3(0,0.64,5))
+	await ticks(40)
+	await interact()
+	check(router.active_actor() == PLAYER, "Distant entry denied")
+	player.global_position = Vector3(2.3,0,4.79)
+	var screen := barrier(world, Vector3(1.5,1,4.79))
+	await ticks(3)
+	await interact()
+	check(router.active_actor() == PLAYER, "Occluded door denied")
+	screen.queue_free()
+	await ticks(3)
+	await interact()
+	check(router.active_actor() == VEHICLE and capsule.disabled and not player.visible, "Enter via E")
+	check(rig.target == car.get_node("FollowTarget"), "Vehicle view")
+	send_key(KEY_W)
+	await ticks(35)
+	await interact()
+	check(car.forward_speed() > 1 and router.active_actor() == VEHICLE, "Moving exit refused")
+	send_key(KEY_W, false)
+	send_key(KEY_SPACE)
+	await ticks(60)
+	send_key(KEY_SPACE, false)
+	await interact()
+	check(router.active_actor() == PLAYER and player.visible and not capsule.disabled, "Exit via E")
+	check(car.to_local(player.global_position).x > 1 and rig.target == player.get_node("FollowTarget"), "Right exit and camera")
+	await interact()
+	var right := barrier(world, car.to_global(Vector3(1.77,0.4,-0.21)))
+	await ticks(3)
+	await interact()
+	check(car.to_local(player.global_position).x < -1, "Left fallback")
+	await interact()
+	var left := barrier(world, car.to_global(Vector3(-1.77,0.4,-0.21)))
+	var rear := barrier(world, car.to_global(Vector3(0,0.4,2.86)))
+	await ticks(3)
+	await interact()
+	check(router.active_actor() == VEHICLE and capsule.disabled, "Remain seated with all exits blocked")
+	rear.queue_free()
+	await ticks(3)
+	await interact()
+	check(router.active_actor() == PLAYER and car.to_local(player.global_position).z > 2, "Rear fallback")
+	right.queue_free()
+	left.queue_free()
+	print("Transfer checks finished")
