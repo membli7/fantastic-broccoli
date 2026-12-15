@@ -45,6 +45,46 @@ func _initialize() -> void:
 	router.recover_on_foot()
 	check(not router.finish_transfer(pending, true), "Invalidated ticket")
 	check(router.active_actor() == PLAYER, "Recovery")
+	# The physics server must have synchronized the newly added bodies.
+	await physics_frame
+	await physics_frame
+	verify_yard(main.get_node("World/TestYard"))
 	if failures == 0:
 		print("FRAMEWORK_CHECK_OK")
 	quit(1 if failures else 0)
+
+
+func verify_yard(yard: Node3D) -> void:
+	var space := yard.get_world_3d().direct_space_state
+	check(yard.global_transform.is_equal_approx(Transform3D.IDENTITY), "Yard scale or origin")
+	check(yard.get_node("Sun").is_visible_in_tree(), "Missing sun")
+	for wall in ["North", "South", "East", "West", "Divider"]:
+		var body := yard.get_node(wall) as StaticBody3D
+		var offset := Vector3.FORWARD if wall in ["North", "South"] else Vector3.RIGHT
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(
+			body.global_position - offset, body.global_position + offset, 1))
+		check(hit.get("collider") == body, "Missing collision on " + wall)
+	var start := Vector3(-21.5, 0.5, 4)
+	var west := space.intersect_ray(PhysicsRayQueryParameters3D.create(start, start + Vector3.LEFT*4, 1))
+	var east := space.intersect_ray(PhysicsRayQueryParameters3D.create(start, start + Vector3.RIGHT*4, 1))
+	check(not west.is_empty() and not east.is_empty() and
+		absf(east.position.x - west.position.x - 3.0) < 0.01, "Passage width")
+	for z in [2.1, 1.9, -3.0, -7.9, -8.1, -10.0]:
+		var surface := space.intersect_ray(PhysicsRayQueryParameters3D.create(
+			Vector3(10, 4, z), Vector3(10, -1, z), 1))
+		var height := clampf((2.0 - z) * 0.2, 0, 2)
+		check(not surface.is_empty() and absf(surface.position.y - height) < 0.01,
+			"Ramp height at z=%s" % z)
+	for id in ["PlayerSpawn", "CarSpawn", "RecoverySpawn", "Bay01"]:
+		var point: Vector3 = Vector3(-13, 0, -10) if id == "Bay01" else yard.get_node(id).global_position
+		var floor_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(
+			point + Vector3.UP, point + Vector3.DOWN, 1))
+		check(floor_hit.get("collider") == yard.get_node("Ground") and
+			floor_hit.position.distance_to(point) < 0.01, "Floor at " + id)
+		var envelope := BoxShape3D.new()
+		envelope.size = Vector3(0.9, 2, 0.9) if id == "PlayerSpawn" else Vector3(2.2, 2, 4.5)
+		var query := PhysicsShapeQueryParameters3D.new()
+		query.shape = envelope
+		query.transform = Transform3D(Basis.IDENTITY, point + Vector3.UP * 1.05)
+		query.collision_mask = 7
+		check(space.intersect_shape(query).is_empty(), "Obstructed " + id)

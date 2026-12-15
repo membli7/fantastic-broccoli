@@ -42,7 +42,7 @@ For a quick headless check after changes, run these separately. Check the output
 
 Complete in order. Use GDScript, simple geometry and keyboard/mouse first. The target laptop has an i5-1135G7, Iris Xe and 16 GB RAM.
 
-- [ ] **1.1 Yard** — Instance `tests/TestYard.tscn` under Main/World. Replace the launch labels with a lit ground plane, collision, boundary walls, a ramp, two parking bays, a narrow obstruction and named safe spawn markers. Confirm scale is one metre per unit.
+- [x] **1.1 Yard** — Instance `tests/TestYard.tscn` under Main/World. Replace the launch labels with a lit ground plane, collision, boundary walls, a ramp, two parking bays, a narrow obstruction and named safe spawn markers. Confirm scale is one metre per unit.
 - [ ] **1.2 Input** — Define named actions in Input Map. WASD moves and steers, Shift sprints, Space jumps or handbrakes, E interacts, mouse looks, C changes camera distance, Esc pauses, and holding R for two seconds recovers a stopped car.
 - [ ] **1.3 Character** — Add `actors/Player.tscn` with CharacterBody3D, capsule, gravity, slope handling and a follow target. Add the collision-aware spring arm to Main/CameraRig. Test sprinting, jumping, wall contact, camera clipping and focus loss.
 - [ ] **1.4 Vehicle** — Add `vehicles/Hatchback.tscn` with a right-hand driver seat, RigidBody3D chassis, four suspension rays and door markers. Tune steering, grip, acceleration, braking, reverse from rest and the parking brake on the ramp.
@@ -79,3 +79,11 @@ Update only completed checkboxes. Append a dated entry with owner, files changed
 - [x] Aligned this checklist and NAIROBI-UNDERGROUND.md on camera ownership, collision queries, event handling and future save migrations.
 - [ ] Standalone launch remains unverified. Pack skips launch. Export and Test require a successful launch before replacing the output. Timeout cleanup has not been exercised. No actual vehicle physics, input or performance tests yet.
 - Next development task when assigned is 1.1. The simulated checks do not satisfy 1.7.
+
+## 15 Dec 2026 - Phase 1.1 verified by Nova
+
+- [x] Replaced the launch screen in Main.tscn with tests/TestYard.tscn under World. Added tests/TestYard.gd and its UID, expanded tests/Framework.gd and updated this checklist. One unit represents one metre. The level uses an unscaled 48 x 32 m ground slab and a marked 10 m reference with 1 m intervals.
+- [x] Nairobi Check passed on Godot 4.8. Physics rays hit all four walls and the divider, measured a 3 m passage and verified six heights across the ramp (2 m rise over 10 m) and landing. Both 3 x 6 m bays and RecoverySpawn cleared a 2.2 x 2 x 4.5 m box. PlayerSpawn cleared 0.9 x 2 x 0.9 m. CarSpawn sits in bay 02. All four locations have ground at y=0. The 20 router cycles still pass.
+- [x] Inspected the rendered overview on Intel Iris Xe. Both numbered bays, wheel stops, boundary stripes, divider, scale marks and ramp are visible. Godot reported certificate-store and shader-cache write errors in this environment but rendered the scene.
+- [x] Nairobi Pack passed and includes the current yard (104,556,968 bytes). Standalone launch remains unverified under Windows Application Control. Actor traversal and vehicle handling require later phases.
+- Next is 1.2 Input. No input actions or gameplay controllers were added in 1.1.

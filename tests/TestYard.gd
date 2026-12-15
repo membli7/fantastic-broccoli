@@ -7,7 +7,7 @@ const ROAD := Color("455361")
 const WHITE := Color("f1f0db")
 const GOLD := Color("ffb329")
 const TEAL := Color("137978")
-const CEMENT := Color("919e9f")
+const CEMENT := Color("7c8c90")
 var materials := {}
 
 
@@ -76,8 +76,8 @@ func _ready() -> void:
 	for x in [-13, -10]:
 		box("Stop", Vector3(x, 0.09, -12.55), Vector3(1.8, 0.18, 0.3), GOLD, true)
 		stencil("01" if x == -13 else "02", Vector3(x, 0.03, -10), 1.1)
-	box("Sign", Vector3(-11.5, 2.1, -15.75), Vector3(16, 2, 0.4), INK, true)
-	stencil("JUNCTION   /   ESTATE      01", Vector3(-11.5, 2.1, -15.53), 0.88, false)
+	box("Sign", Vector3(-11.5, 2.1, -15.75), Vector3(18, 2.5, 0.4), INK, true)
+	stencil("JUNCTION   /   ESTATE      01", Vector3(-11.5, 2.1, -15.53), 1.02, false)
 	# The top face rises 2 m over 10 m. Offset the centre along its normal
 	# so the toe meets the road at z=2 without a vertical lip.
 	var angle := atan(0.2)
