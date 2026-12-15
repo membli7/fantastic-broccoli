@@ -1,4 +1,4 @@
-param([ValidateSet('Setup','Run','Editor','Export','Test')][string]$Action='Setup')
+param([ValidateSet('Setup','Run','Editor','Export','Test','Check','Pack')][string]$Action='Setup')
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $tools = Join-Path $PSScriptRoot '.tools'
@@ -42,6 +42,11 @@ function Install-ArchiveMembers($suffix,$digest,$members,$destination) {
         }
     } finally { $zip.Dispose() }
 }
+function Assert-EngineLog($log) {
+    if (Select-String -LiteralPath $log -Pattern '^(SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store\.$))' -Quiet) {
+        throw "Unexpected engine errors. Inspect $log"
+    }
+}
 function Invoke-Engine {
     & $engine @args
     if ($LASTEXITCODE -ne 0) { throw "Godot exited with $LASTEXITCODE" }
@@ -55,11 +60,41 @@ if ($Action -eq 'Setup') {
 }
 if ($Action -eq 'Editor') { Start-Process -FilePath $gui -ArgumentList '--editor' -WorkingDirectory $PSScriptRoot }
 if ($Action -eq 'Run') { Start-Process -FilePath $gui -WorkingDirectory $PSScriptRoot }
-if ($Action -in 'Setup','Export','Test') {
-    Invoke-Engine --headless --export-release 'Windows Desktop' $exe
-    if (!(Test-Path -LiteralPath $exe)) { throw 'Missing Windows executable' }
-    $test = Start-Process -FilePath $exe -WorkingDirectory $build -ArgumentList '--quit-after 90' -PassThru
-    if (!$test.WaitForExit(30000)) { throw 'Launch test timed out' }
-    if ($test.ExitCode -ne 0) { throw "Windows launch failed with $($test.ExitCode)" }
-    Write-Host 'Windows launch test passed.'
+if ($Action -in 'Setup','Check','Pack','Export','Test') {
+    $log = Join-Path $build 'check.log'
+    Invoke-Engine --headless --log-file $log --script res://tests/Framework.gd --quit-after 120
+    if (!(Select-String -LiteralPath $log -Pattern '^FRAMEWORK_CHECK_OK$' -Quiet)) {
+        throw 'Framework checks did not finish.'
+    }
+    Assert-EngineLog $log
+}
+if ($Action -in 'Setup','Export','Test','Pack') {
+    $stage = Join-Path $build ([guid]::NewGuid().ToString('N'))
+    [void][IO.Directory]::CreateDirectory($stage)
+    $candidate = Join-Path $stage 'NairobiUnderground.exe'
+    try {
+        Invoke-Engine --headless --log-file (Join-Path $build 'export.log') --export-release 'Windows Desktop' $candidate
+        Assert-EngineLog (Join-Path $build 'export.log')
+        if (!(Test-Path -LiteralPath $candidate -PathType Leaf) -or (Get-Item -LiteralPath $candidate).Length -eq 0) {
+            throw 'No fresh Windows executable was produced.'
+        }
+        if ($Action -ne 'Pack') {
+            $test = Start-Process -FilePath $candidate -WorkingDirectory $stage -ArgumentList '--quit-after 90' -PassThru
+            try {
+                if (!$test.WaitForExit(30000)) {
+                    if (!$test.HasExited) { $test.Kill(); [void]$test.WaitForExit(5000) }
+                    throw 'Launch test timed out'
+                }
+                if ($test.ExitCode -ne 0) { throw "Windows launch failed with $($test.ExitCode)" }
+                Write-Host 'Windows launch test passed.'
+            } finally { $test.Dispose() }
+        } else {
+            Write-Warning 'Pack only. Standalone launch remains unverified.'
+        }
+        Move-Item -LiteralPath $candidate -Destination $exe -Force
+        Write-Host "Built $exe"
+    } finally {
+        if (Test-Path -LiteralPath $candidate) { Remove-Item -LiteralPath $candidate }
+        if (!(Get-ChildItem -LiteralPath $stage -Force)) { [IO.Directory]::Delete($stage) }
+    }
 }

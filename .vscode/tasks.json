@@ -2,6 +2,19 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "Nairobi: Check",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-File", "${workspaceFolder}\\Nairobi.ps1", "Check"],
+      "group": "test"
+    },
+    {
+      "label": "Nairobi: Pack",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-File", "${workspaceFolder}\\Nairobi.ps1", "Pack"]
+    },
+    {
       "label": "Nairobi: Setup",
       "type": "process",
       "command": "powershell.exe",

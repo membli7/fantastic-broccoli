@@ -18,6 +18,8 @@ In VS Code press **Ctrl+Shift+P**, choose **Tasks: Run Task**, then select a row
 | Nairobi: Setup | `.\Nairobi.ps1 Setup` | First install or interrupted setup. Ctrl+Shift+B also runs this task. |
 | Nairobi: Editor | `.\Nairobi.ps1 Editor` | Open Godot for scene editing. |
 | Nairobi: Run | `.\Nairobi.ps1 Run` | Launch the current scene tree for interactive testing. Close with Alt+F4. |
+| Nairobi: Check | `.\Nairobi.ps1 Check` | Run headless scene and control tests. |
+| Nairobi: Pack | `.\Nairobi.ps1 Pack` | Check and replace the Windows package without launching it. |
 | Nairobi: Export | `.\Nairobi.ps1 Export` | Build Windows x64 and run a 90-frame smoke test. |
 
 Setup pins standard Godot 4.8 stable, verifies SHA-256 and extracts the Windows templates from the official archive. Check the Setup terminal before starting another download. If interrupted, leave the partial file in place and rerun Setup after closing Godot. On checksum failure, verify the official digest and isolate the bad partial archive. Never skip verification. Use Run for everyday testing to avoid reinstalling tools.
@@ -40,11 +42,11 @@ For a quick headless check after changes, run these separately. Check the output
 
 Complete in order. Use GDScript, simple geometry and keyboard/mouse first. The target laptop has an i5-1135G7, Iris Xe and 16 GB RAM.
 
-- [ ] **1.1 Yard** — Instance `tests/TestYard.tscn` from Main. Replace the launch labels with a lit ground plane, collision, boundary walls, a ramp, two parking bays, a narrow obstruction and named safe spawn markers. Confirm scale is one metre per unit.
+- [ ] **1.1 Yard** — Instance `tests/TestYard.tscn` under Main/World. Replace the launch labels with a lit ground plane, collision, boundary walls, a ramp, two parking bays, a narrow obstruction and named safe spawn markers. Confirm scale is one metre per unit.
 - [ ] **1.2 Input** — Define named actions in Input Map. WASD moves and steers, Shift sprints, Space jumps or handbrakes, E interacts, mouse looks, C changes camera distance, Esc pauses, and holding R for two seconds recovers a stopped car.
-- [ ] **1.3 Character** — Add `actors/Player.tscn` with CharacterBody3D, capsule, gravity, slope handling and a collision-aware spring arm. Test sprinting, jumping, wall contact, camera clipping and focus loss.
+- [ ] **1.3 Character** — Add `actors/Player.tscn` with CharacterBody3D, capsule, gravity, slope handling and a follow target. Add the collision-aware spring arm to Main/CameraRig. Test sprinting, jumping, wall contact, camera clipping and focus loss.
 - [ ] **1.4 Vehicle** — Add `vehicles/Hatchback.tscn` with a right-hand driver seat, RigidBody3D chassis, four suspension rays and door markers. Tune steering, grip, acceleration, braking, reverse from rest and the parking brake on the ramp.
-- [ ] **1.5 Transfer** — Give `core/ControlRouter.gd` exclusive input ownership. Transition OnFoot → Entering → Driving → Exiting → OnFoot. Require a visible door within 2 m and speed below 0.5 m/s. Switch character collision and camera once per transfer. Test right, left and rear exit points for ground and capsule clearance. Stay seated if blocked.
+- [ ] **1.5 Transfer** — Wire player and vehicle input through the existing `core/ControlRouter.gd` and implement the transfer contract in design section 5. Transition OnFoot → Entering → Driving → Exiting → OnFoot. Require a visible door within 2 m and speed below 0.5 m/s. Switch character collision and camera once per transfer. Test right, left and rear exit points for ground and capsule clearance. Stay seated if blocked.
 - [ ] **1.6 Feedback** — Show the current interaction prompt on foot and speed in km/h while driving. Explain blocked exits. Recover on a free marker. Keep the vehicle in the world when the player walks away.
 - [ ] **1.7 Verify** — Run 20 enter/exit cycles. Test rapid E, held E, both doors blocked, a moving car, slope, rollover, pause, focus loss and walking out of sight. Confirm no loading screen, duplicated player, lost camera or unintended car movement. Repeat in the exported build. Report steering feel and measured performance before expanding the map.
 
@@ -69,3 +71,11 @@ Update only completed checkboxes. Append a dated entry with owner, files changed
 - [ ] **Standalone launch blocked.** Windows Application Control rejected the unsigned EXE in both build and a clean folder (Code Integrity event 3077). Setup and Export can therefore end with a launch error after building successfully. No signing certificate was available in the current user's personal store. Keep the standalone check open until a policy-approved signed build launches independently. Do not change Windows protections.
 
 **Next agent** — Use **Nairobi: Run** to test locally. No download is needed on this laptop. The project still contains only the Phase 0 screen. When assigned Phase 1, start with 1.1 above. Retest the standalone build separately once approved signing is available.
+
+## 15 Dec 2026 - Framework review by Nova
+
+- [x] Updated Main.tscn, project.godot and core/ControlRouter.gd. The root scene owns one camera, Session and World. Added collision layer names and transfer state handling.
+- [x] Added tests/Framework.gd and updated Nairobi.ps1, export_presets.cfg and .vscode/tasks.json. Check passed with Godot 4.8, including 20 simulated cycles, failed transfers, duplicate requests and invalidated callbacks. Pack rebuilt the current Windows package (104,549,200 bytes) in a fresh directory. The test script was excluded. The known certificate-store error was logged and allowed for offline checks.
+- [x] Aligned this checklist and NAIROBI-UNDERGROUND.md on camera ownership, collision queries, event handling and future save migrations.
+- [ ] Standalone launch remains unverified. Pack skips launch. Export and Test require a successful launch before replacing the output. Timeout cleanup has not been exercised. No actual vehicle physics, input or performance tests yet.
+- Next development task when assigned is 1.1. The simulated checks do not satisfy 1.7.

@@ -81,9 +81,10 @@ Use the existing repository as the project root. Put project.godot beside this d
 
 | Folder | Main scenes or files | Owns |
 | --- | --- | --- |
-| core/ | Main.tscn, Session, ControlRouter, SaveStore | Start, pause, active actor, scene changes and saves |
+| Project root | Main.tscn | Persistent scene root and CameraRig |
+| core/ | Session, ControlRouter, SaveStore | Start, pause, active actor, scene changes and saves |
 | world/ | JunctionEstate.tscn, RoadLoop, SpawnRegistry | Streets, collision, landmarks, checkpoints and recovery points |
-| actors/ | Player.tscn, InteractionSensor, CameraRig | CharacterBody3D movement, animation, nearby prompts and camera collision |
+| actors/ | Player.tscn, InteractionSensor, FollowTarget | CharacterBody3D movement, animation, nearby prompts and camera target |
 | vehicles/ | Hatchback.tscn, CarController, Seat, VehicleSpec | RigidBody3D chassis, four suspension rays, steering, braking, wheel visuals and exits |
 | activities/ | MissionDirector, BeforeKickoff, PassingGates, Relay | Objectives, timers, rewards and retry logic |
 | simulation/ | TrafficManager, PedestrianManager | Later lane following, crossings and distance-based spawning |
@@ -95,6 +96,14 @@ Use the existing repository as the project root. Put project.godot beside this d
 **Scene lifetime.** Main holds a persistent Session, World, CameraRig and HUD. World holds the district, player, car and current activity. Start with a single loaded district. Keep the player and vehicle outside disposable street sections when streaming is introduced. Only SaveStore and settings need to survive a return to the title screen.
 
 **Runtime flow.** Input → ControlRouter → active actor on each physics tick. The camera follows the actor using a collision-aware spring arm. InteractionSensor ranks nearby targets by availability, distance and view direction. Each accepted interaction emits one event. MissionDirector validates its current step before advancing. The HUD listens to state changes. The save system writes stable snapshots after completed objectives. UI never grants money or changes physics directly.
+
+**Control and camera contract.** Main owns the only active Camera3D under CameraRig. Add the spring arm there. Actors expose follow targets. Keep the last target during a transfer and switch on commit. Session routes gameplay input once per physics tick to the actor returned by ControlRouter.active_actor(). NONE disables movement input for both actors. Pause and focus loss suspend dispatch and physics. Require a fresh interaction press after resume.
+
+**Transfer contract.** Session validates door, speed and seat availability before calling begin_transfer with the destination actor. Zero means rejected. Store the returned ticket with the reservation. Recheck clearance before committing. Only the current reservation may change collision or seating. Finish once with finish_transfer(ticket, success). Failed entry releases the seat and restores a safe foot position. Failed exit leaves the driver seated. If the vehicle disappears, restore collision at a validated free marker and call recover_on_foot. Keep dispatch suspended if no safe marker exists. Listen to mode_changed(previous, current) for presentation only. Defer saves until control is stable.
+
+**Collision convention.** Layer 1 holds solid world geometry, 2 the player, 3 vehicles, 4 interaction areas and 5 objective areas. Player and vehicle bodies scan layers 1 through 3. Exclude the querying body from its own clearance tests. Check the car body when testing exits. Suspension rays scan layer 1. Interaction queries scan 4 and check visibility against solid geometry. Objective areas monitor 2 and 3. Camera collision queries exclude the tracked actor.
+
+**Mission events.** Send the actor ID, action and target ID to MissionDirector. It checks the active step and emits progress only after accepting the event. Persist the completion ID and reward together before announcing a payout to the HUD.
 
 **Vehicle feel.** Begin with a simple arcade test car. Tune suspension and lateral grip on a flat yard before adding sloped roads. Reduce steering angle at speed, interpolate camera lag and keep braking separate from reversing. Add tire sounds by slip and engine pitch by speed. Use a single vehicle tuning resource so adjustments require no controller edits.
 
@@ -117,6 +126,8 @@ Use local files for single player. Store definitions as resources in the project
 | Vehicle instance | unique instance ID, spec ID, position, rotation, paint ID, last safe road marker |
 | Progress | current job ID and step, completed job IDs, claimed reward IDs, best times in milliseconds, unlock IDs |
 | Preferences | separate file for input bindings, graphics preset, volume, camera, subtitles and accessibility |
+
+**Migration plan.** Start at schema 1. Read the version before deserializing progress. Upgrade a copy one version at a time, validate IDs and reward history after each step and keep the original until the upgraded save passes validation. Refuse unsupported versions without writing. Keep a regression fixture for each supported version.
 
 **Save rules.** Write a temporary file, validate it, retain the last good backup and replace the active save. Save progress and claimed rewards together. Restore vehicles before seating the player. Load stationary, with the parking brake applied. If an ID or position is invalid, return to the garage without losing progress. Recover from corrupt data via the backup. Never overwrite a newer unsupported schema. Timed events restart at the starting gate after a reload.
 
