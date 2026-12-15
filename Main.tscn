@@ -4,6 +4,9 @@
 
 [ext_resource type="PackedScene" path="res://tests/TestYard.tscn" id="2_yard"]
 
+[ext_resource type="Script" path="res://core/GameInput.gd" id="3_input"]
+[ext_resource type="Script" path="res://core/YardView.gd" id="4_view"]
+
 [node name="Main" type="Node3D"]
 
 [node name="Session" type="Node" parent="."]
@@ -11,9 +14,15 @@
 [node name="ControlRouter" type="Node" parent="Session"]
 script = ExtResource("1_router")
 
+[node name="GameInput" type="Node" parent="Session"]
+process_mode = 3
+script = ExtResource("3_input")
+
 [node name="World" type="Node3D" parent="."]
 
 [node name="CameraRig" type="Node3D" parent="."]
+
+script = ExtResource("4_view")
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig"]
 position = Vector3(13.682, 50, 37.588)
@@ -23,3 +32,19 @@ size = 41.0
 current = true
 
 [node name="TestYard" parent="World" instance=ExtResource("2_yard")]
+
+[node name="PauseNotice" type="Label" parent="."]
+visible = false
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 18.0
+offset_bottom = 68.0
+theme_override_colors/font_outline_color = Color(0.02, 0.06, 0.09, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 24
+text = "PAUSED    /    Esc to resume"
+horizontal_alignment = 1
+
+[connection signal="look" from="Session/GameInput" to="CameraRig" method="orbit"]
+[connection signal="distance_pressed" from="Session/GameInput" to="CameraRig" method="toggle_distance"]
+[connection signal="pause_changed" from="Session/GameInput" to="PauseNotice" method="set_visible"]

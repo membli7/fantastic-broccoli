@@ -49,6 +49,7 @@ func _initialize() -> void:
 	await physics_frame
 	await physics_frame
 	verify_yard(main.get_node("World/TestYard"))
+	verify_input(main, router)
 	if failures == 0:
 		print("FRAMEWORK_CHECK_OK")
 	quit(1 if failures else 0)
@@ -88,3 +89,110 @@ func verify_yard(yard: Node3D) -> void:
 		query.transform = Transform3D(Basis.IDENTITY, point + Vector3.UP * 1.05)
 		query.collision_mask = 7
 		check(space.intersect_shape(query).is_empty(), "Obstructed " + id)
+
+
+func send_key(code: Key, down := true, repeat := false) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.keycode = code
+	event.pressed = down
+	event.echo = repeat
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
+func verify_input(main: Node, router: Router) -> void:
+	var controls = main.get_node("Session/GameInput")
+	var camera := main.get_node("CameraRig/Camera3D") as Camera3D
+	var foot := []
+	var drive := []
+	var hits := {"interact": 0, "recover": 0, "speed": 0.0}
+	controls.foot_input.connect(func(v, sprint, jump): foot.append([v, sprint, jump]))
+	controls.vehicle_input.connect(func(x, y, brake): drive.append([x, y, brake]))
+	controls.interact_pressed.connect(func(): hits.interact += 1)
+	controls.recovery_requested.connect(func(): hits.recover += 1)
+	const DT := 1.0 / 60
+	for code in [KEY_W, KEY_A, KEY_SHIFT, KEY_SPACE, KEY_E]:
+		send_key(code)
+	controls._physics_process(DT)
+	send_key(KEY_E, true, true)
+	send_key(KEY_SPACE, true, true)
+	controls._physics_process(DT)
+	check(foot.size() == 2 and drive.is_empty(), "Exclusive foot input")
+	check(foot[0][0].is_equal_approx(Vector2(-1,-1).normalized()) and foot[0][1], "Sprint diagonal")
+	check(foot[0][2] and not foot[1][2] and hits.interact == 1, "Jump and interact once")
+	for code in [KEY_W, KEY_A, KEY_SHIFT, KEY_SPACE, KEY_E]:
+		send_key(code, false)
+	var original := camera.size
+	send_key(KEY_C)
+	send_key(KEY_C, false)
+	check(camera.size < original, "Near camera")
+	send_key(KEY_C)
+	send_key(KEY_C, false)
+	check(camera.size == original, "Restore camera")
+	var before := camera.transform
+	if DisplayServer.get_name() == "headless":
+		controls.look.emit(Vector2(30, 15))
+	else:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		root.push_input(click)
+		check(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "Mouse capture")
+		var motion := InputEventMouseMotion.new()
+		motion.screen_relative = Vector2(30, 15)
+		motion.relative = motion.screen_relative
+		root.push_input(motion)
+	check(not camera.transform.is_equal_approx(before), "Mouse orbit")
+	send_key(KEY_ESCAPE)
+	send_key(KEY_ESCAPE, false)
+	check(paused and main.get_node("PauseNotice").visible, "Pause")
+	send_key(KEY_E)
+	controls._physics_process(DT)
+	check(foot.size() == 2, "No paused dispatch")
+	send_key(KEY_ESCAPE)
+	send_key(KEY_ESCAPE, false)
+	controls._physics_process(DT)
+	check(not paused and hits.interact == 1, "Resume without queued interaction")
+	send_key(KEY_E, false)
+	var ticket := router.begin_transfer(VEHICLE)
+	send_key(KEY_E)
+	send_key(KEY_E, false)
+	controls._physics_process(DT)
+	check(foot.size() == 3 and drive.is_empty(), "Transfer locks input")
+	router.finish_transfer(ticket, true)
+	for code in [KEY_S, KEY_D, KEY_SPACE, KEY_R]:
+		send_key(code)
+	for i in 121:
+		controls._physics_process(DT)
+	check(drive[0] == [1.0, -1.0, true] and foot.size() == 3, "Reverse, steer and handbrake")
+	check(hits.recover == 0 and hits.interact == 1, "Missing speed and transfer lock")
+	for code in [KEY_S, KEY_D, KEY_SPACE]:
+		send_key(code, false)
+	controls.speed_provider = func(): return hits.speed
+	for i in 90:
+		controls._physics_process(DT)
+	send_key(KEY_R, false)
+	send_key(KEY_R)
+	for i in 60:
+		controls._physics_process(DT)
+	check(hits.recover == 0, "Release resets timer")
+	hits.speed = -1.0
+	controls._physics_process(DT)
+	hits.speed = 0.0
+	for i in 119:
+		controls._physics_process(DT)
+	check(hits.recover == 0, "Moving resets timer")
+	controls._physics_process(DT)
+	check(hits.recover == 1, "Stopped for two seconds")
+	for i in 121:
+		controls._physics_process(DT)
+	check(hits.recover == 1, "Only one recovery per hold")
+	send_key(KEY_R, false)
+	router.recover_on_foot()
+	controls.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check(paused and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Focus loss")
+	send_key(KEY_ESCAPE)
+	send_key(KEY_ESCAPE, false)
+	check(not paused, "Resume after focus loss")
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
