@@ -73,6 +73,20 @@ func district_preview() -> void:
 	var mission_frame := root.get_texture().get_image()
 	if mission_frame.save_png(folder.path_join("kickoff.png")) != OK:
 		push_error("Mission preview failed")
+	var job = main.get_node("BeforeKickoff")
+	job.step = 5
+	job.paid = true
+	for id in ["passing","relay"]:
+		job.player.global_position = job.events.PITCH if id == "passing" else job.events.MARKET
+		job.events.interact()
+		for i in 8:
+			await RenderingServer.frame_post_draw
+		if root.get_texture().get_image().save_png(folder.path_join(id+".png")) != OK:
+			push_error("Challenge preview failed")
+		job.events.leave()
+		await physics_frame
+	job.step = 0
+	job.events.tick(0)
 	main.get_node("BeforeKickoff").marker.hide()
 	main.get_node("BeforeKickoff").set_physics_process(false)
 	var camera := root.get_camera_3d()

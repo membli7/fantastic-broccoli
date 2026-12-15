@@ -1,6 +1,8 @@
 extends Node
 
 const Store = preload("res://core/SaveStore.gd")
+const Events = preload("res://activities/Challenges.gd")
+var events: Events
 const DESK := Vector3(42,0,-80)
 const BALL := Vector3(43,0,-75)
 const ORGANIZER := Vector3(269,1.2,-210)
@@ -35,6 +37,10 @@ func _ready() -> void:
 	transfer.activity = interact
 	transfer.activity_hint = hint
 	_build()
+	events = Events.new()
+	events.name = "Challenges"
+	add_child(events)
+	events.setup(self)
 	$"../Session/GameInput".pause_changed.connect(_pause)
 
 
@@ -110,6 +116,8 @@ func _near(point: Vector3) -> bool:
 func hint() -> String:
 	if not initialized or transfer.seated or store.locked:
 		return ""
+	if step == 5 and events.offer() != "":
+		return events.offer()
 	if step in [0,5] and _near(DESK):
 		return "Replay Before Kickoff" if paid else "Accept Before Kickoff"
 	if step == 1 and _near(BALL):
@@ -120,6 +128,8 @@ func hint() -> String:
 
 
 func interact() -> bool:
+	if step == 5 and not store.locked and events.interact():
+		return true
 	if hint().is_empty():
 		return false
 	_advance(1 if step == 5 else step + 1)
@@ -162,6 +172,7 @@ func _physics_process(delta: float) -> void:
 	if not initialized:
 		_restore()
 		initialized = true
+		events.resume()
 		_was_driving = transfer.seated
 		_display()
 		return
@@ -172,6 +183,7 @@ func _physics_process(delta: float) -> void:
 	if store.locked:
 		_display()
 		return
+	events.tick(delta)
 	if step == 2 and transfer.seated and Rect2(300,239,38,22).has_point(Vector2(car.position.x,-car.position.z)):
 		_advance(3)
 	elif step == 3 and not transfer.seated and _in_lot() and player.is_on_floor() and player.position.y > 1.1 and Rect2(205,175,80,60).has_point(Vector2(player.position.x,-player.position.z)):
@@ -200,7 +212,7 @@ func _display() -> void:
 	if step == 3 and _in_lot():
 		goal = "Leave the car and take the stairs or ramp" if transfer.seated else "Reach the pitch by stairs or ramp"
 	if step == 5:
-		goal = "Free roam   /   Replay at garage   /   Best %.1f s" % (best_ms/1000.0)
+		goal = "Passing gates at pitch   /   Relay at Soko   /   Replay at garage"
 	var distance := roundi(player.position.distance_to(target))
 	marker.visible = step != 5 and distance > 2
 	marker.position = target + Vector3.UP*3.1
@@ -210,6 +222,10 @@ func _display() -> void:
 	elif _message_time > 0:
 		goal = _message
 	objective.text = "BEFORE KICKOFF    /    KSh %d    /    REP %d\n%s" % [ksh,reputation,goal]
+	if events.active != "" and not store.locked:
+		objective.text = events.status()
+	elif step == 5 and _message_time <= 0 and not store.locked:
+		objective.text = "JUNCTION   /   KSh %d   /   REP %d   /   Best %.1f s\n%s" % [ksh,reputation,best_ms/1000.0,goal]
 	objective.reset_size()
 
 
@@ -237,7 +253,9 @@ func _pose(body: Node3D, yaw: float) -> Array:
 
 
 func _snapshot() -> Dictionary:
-	return {
+	var data := {
+		"passing_best":events.passing_best, "relay_ms":events.relay_ms, "event":events.active,
+		"return_car":events.return_car, "return_player":events.return_player,
 		"schema":Store.VERSION, "slot":"slot1", "timestamp":int(Time.get_unix_time_from_system()),
 		"district":"junction_estate", "spawn":"garage", "job":Store.JOB, "step":step,
 		"items":["match_ball"] if step in [2,3,4] else [],
@@ -247,6 +265,12 @@ func _snapshot() -> Dictionary:
 		"car":_pose(car,car.rotation.y) if car.global_basis.y.y > 0.7 else [],
 		"player":_pose(player,player.get_node("Runner").rotation.y)
 	}
+	if events.active != "" and events.result != "":
+		data.event = ""
+		data.mode = "foot"
+		data.player = events.return_player
+		data.car = events.return_car
+	return data
 
 
 func _apply(record: Dictionary) -> void:
@@ -293,6 +317,7 @@ func _restore() -> void:
 	if record.is_empty():
 		return
 	_apply(record)
+	events.load_scores(record)
 	if store.recovered:
 		_warn("Recovered the last valid backup")
 	var pose = record.get("car")

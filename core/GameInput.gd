@@ -15,6 +15,7 @@ signal recovery_requested
 @onready var router: Router = $"../ControlRouter"
 # The vehicle supplies its speed in m/s when available. Unknown speed blocks recovery.
 var speed_provider: Callable
+var challenge := ""
 var _jump := false
 var _interact := false
 var _holding := false
@@ -74,12 +75,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		_interact = true
 	if actor == Router.Actor.PLAYER and event.is_action_pressed("jump"):
 		_jump = true
-	if actor == Router.Actor.VEHICLE and event.is_action_pressed("recover_car"):
+	if actor == Router.Actor.VEHICLE and challenge == "" and event.is_action_pressed("recover_car"):
 		_holding = true
 
 
 func _physics_process(delta: float) -> void:
 	if get_tree().paused or router.active_actor() == Router.Actor.NONE:
+		return
+	if challenge == "passing":
+		_jump = false
+		_interact = false
 		return
 	if _interact:
 		_interact = false

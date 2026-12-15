@@ -681,6 +681,9 @@ func verify_job(scene: PackedScene) -> void:
 	await job_action(game,Vector3(269,1.23,-210))
 	check(job.step == 5 and job.best_ms > 0 and job.ksh == 500 and job.reputation == 10, "Replay cannot pay again")
 	check(job.checkpoint(), "Backup checkpoint")
+	game = await verify_events(game,scene,path)
+	job = game.get_node("BeforeKickoff")
+	check(job.checkpoint(), "Event backup checkpoint")
 	var broken := FileAccess.open(path,FileAccess.WRITE)
 	broken.store_string("{damaged")
 	broken.close()
@@ -706,6 +709,121 @@ func verify_job(scene: PackedScene) -> void:
 		if FileAccess.file_exists(path+suffix):
 			DirAccess.remove_absolute(path+suffix)
 	print("MISSION_CHECK_FINISHED failures=",failures)
+
+
+func event_key(code: Key) -> void:
+	send_key(code)
+	send_key(code,false)
+	await ticks(4)
+
+
+func verify_events(game: Node, scene: PackedScene, path: String) -> Node:
+	var job = game.get_node("BeforeKickoff")
+	var events = job.events
+	var parked: Vector3 = job.car.position
+	await job_action(game,Vector3(264,1.24,-205))
+	check(events.active == "passing" and job.car.freeze,"Start passing")
+	for i in 5:
+		var angle := atan2(events.gate.position.z+205,12)
+		var code := KEY_A if angle > 0 else KEY_D
+		if absf(angle) > 0.01:
+			send_key(code)
+			await ticks(roundi(absf(angle)*60/0.68))
+			send_key(code,false)
+		send_key(KEY_SPACE)
+		await ticks(53)
+		send_key(KEY_SPACE,false)
+		await ticks(144)
+	check(events.attempts == 5 and events.score == 5 and events.passing_best == 5,"Five aimed physical passes")
+	print("Passing result ", events.result)
+	await event_key(KEY_T)
+	check(events.attempts == 0 and events.score == 0 and events.result == "", "Restart passing")
+	for i in 5:
+		send_key(KEY_SPACE)
+		await ticks(2)
+		send_key(KEY_SPACE,false)
+		await ticks(145)
+	check(events.attempts == 5 and events.score == 0 and events.passing_best == 5,"Weak passes preserve best")
+	await event_key(KEY_Q)
+	print("Pitch return ",job.car.position," expected ", parked, " active ", events.active)
+	check(events.active == "" and not job.car.freeze and job.car.position.distance_to(parked) < 0.2,"Return from pitch")
+	game = await reload_game(game,scene,path)
+	job = game.get_node("BeforeKickoff")
+	events = job.events
+	check(events.passing_best == 5 and events.active == "", "Reload passing best")
+	await job_action(game,Vector3(297,0.02,-250))
+	check(events.active == "relay", "Start relay")
+	job.player.position = Vector3(303,0.02,-242)
+	await ticks(4)
+	check(events.stage == 0, "Reject skipped gate")
+	job.player.position = Vector3(297,0.02,-242)
+	await ticks(4)
+	check(events.stage == 1 and job.checkpoint(), "Market gate")
+	game = await reload_game(game,scene,path)
+	job = game.get_node("BeforeKickoff")
+	events = job.events
+	check(events.active == "relay" and events.stage == 0 and events.seconds < 1, "Interrupted relay restarts")
+	var first_time := 0
+	for lap_index in 3:
+		var inputs := game.get_node("Session/GameInput")
+		inputs.set_physics_process(false)
+		game.get_node("CameraRig").rotation.y = 0
+		await walk_path(job.player,[Vector2(297,242),Vector2(303,242),Vector2(306.3,254.21)],"relay run")
+		inputs.set_physics_process(true)
+		await interact()
+		print("Relay run ",lap_index," stage ",events.stage," seat ",job.transfer.seated," car ",job.car.position," velocity ",job.car.linear_velocity)
+		check(events.stage == 3 and job.transfer.seated, "Relay driver")
+		if lap_index == 0:
+			await event_key(KEY_T)
+			check(events.stage == 0 and not job.transfer.seated and job.player.position.distance_to(Vector3(297,0,-250)) < 0.1, "Retry resets driver and car")
+			continue
+		if lap_index == 2:
+			await ticks(100)
+		inputs.set_physics_process(false)
+		await relay_drive(job.car)
+		inputs.set_physics_process(true)
+		check(events.stage == 5, "Driving gates")
+		await interact()
+		check(events.stage == 6, "Park and dismount")
+		inputs.set_physics_process(false)
+		game.get_node("CameraRig").rotation.y = 0
+		await walk_path(job.player,[Vector2(197,302),Vector2(187,297)],"relay finish")
+		inputs.set_physics_process(true)
+		print("Relay result ",events.result)
+		check(events.result != "", "Relay finished on foot")
+		if lap_index == 1:
+			first_time = events.relay_ms
+			await event_key(KEY_T)
+		else:
+			check(events.relay_ms == first_time and events.seconds*1000 > first_time,"Slower retry keeps personal best")
+	check(events.relay_ms > 0 and events.result != "", "Finish relay")
+	var best: int = events.relay_ms
+	await event_key(KEY_Q)
+	game = await reload_game(game,scene,path)
+	job = game.get_node("BeforeKickoff")
+	check(job.events.relay_ms == best and best > 0 and job.events.passing_best == 5 and job.ksh == 500, "Both records persisted")
+	print("CHALLENGE_CHECK_FINISHED failures=",failures)
+	return game
+
+
+func relay_drive(car: RigidBody3D) -> void:
+	var path := Curve2D.new()
+	for point in [Vector2(308,254),Vector2(310,261),Vector2(317,266),Vector2(324,271),Vector2(327,279),Vector2(326,289),Vector2(321,297),Vector2(310,302),Vector2(204,302)]:
+		path.add_point(point)
+	var length := path.get_baked_length()
+	for i in 2200:
+		var point := Vector2(car.position.x,-car.position.z)
+		var progress := path.get_closest_offset(point)
+		if progress >= length - 3.5:
+			break
+		var goal := path.sample_baked(minf(progress+7,length))
+		var heading := Vector2(-car.global_basis.z.x,car.global_basis.z.z)
+		var error := heading.angle_to(goal-point)
+		car.call("drive",clampf(-error*2.6,-1,1),clampf((8.5-car.linear_velocity.length())*0.7,0,1),false)
+		await physics_frame
+	car.call("park")
+	await ticks(90)
+	print("Relay parked ",car.position)
 
 
 func walk_path(player: CharacterBody3D, points: Array, label: String) -> void:

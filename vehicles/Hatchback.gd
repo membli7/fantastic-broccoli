@@ -39,6 +39,8 @@ func forward_speed() -> float:
 
 
 func _physics_process(delta: float) -> void:
+	if freeze:
+		return
 	var speed := forward_speed()
 	var limit := deg_to_rad(spec.max_steer) / (1.0 + absf(speed) * 0.065)
 	steering = move_toward(steering, -_turn * limit, spec.steer_rate * delta)

@@ -119,6 +119,20 @@ func restore_driver() -> void:
 		router.finish_transfer(restoration, true)
 
 
+func reset_event_player(point: Vector3) -> void:
+	player.add_collision_exception_with(car)
+	player.global_position = point
+	player.velocity = Vector3.ZERO
+	player.get_node("CollisionShape3D").disabled = false
+	player.show()
+	player.set_physics_process(true)
+	if not get_tree().physics_frame.is_connected(_restore_contact):
+		get_tree().physics_frame.connect(_restore_contact, CONNECT_ONE_SHOT)
+	seated = false
+	router.recover_on_foot()
+	rig.follow(player.get_node("FollowTarget"))
+
+
 func _restore_contact() -> void:
 	if not seated:
 		player.remove_collision_exception_with(car)
@@ -134,12 +148,16 @@ func _binding(action: StringName) -> String:
 
 
 func hint() -> String:
+	if controls.challenge == "passing":
+		return ""
 	if ticket:
 		return ""
 	if seated:
 		if not _slow():
 			return ""
 		var recovery := "Hold %s 2s  Recover" % _binding("recover_car")
+		if controls.challenge == "relay":
+			return "%s  Exit" % _binding("interact")
 		if car.global_basis.y.y < 0.7:
 			return recovery
 		return "%s  Exit    /    %s" % [_binding("interact"), recovery]

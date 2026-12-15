@@ -32,6 +32,10 @@ func _valid(data: Dictionary) -> bool:
 		return false
 	if not _integer(data.get("ksh")) or not _integer(data.get("reputation")):
 		return false
+	if not _integer(data.get("passing_best",0)) or data.get("passing_best",0) > 5 or not _integer(data.get("relay_ms",0)):
+		return false
+	if not data.get("event","") in ["","passing","relay"]:
+		return false
 	if not data.get("claimed") is Array or not data.get("completed") is Array:
 		return false
 	if data.claimed.has(JOB) != data.completed.has(JOB) or (data.step == 5 and not data.claimed.has(JOB)):
