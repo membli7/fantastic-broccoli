@@ -54,7 +54,7 @@ Complete in order. Use GDScript, simple geometry and keyboard/mouse first. The t
 
 | Phase | Work | Evidence to record |
 | --- | --- | --- |
-| 2 | Build the 400 m square Junction Estate road loop, garage, stage, bridge, market and pitch using design section 2. | Drive both directions and walk both pitch routes. |
+| 2 | **Complete** — 400 m square Junction Estate blockout with road loop, garage, stage, bridge, market and pitch. | Both driving directions and both walking routes passed in source and exported PCK. See the Phase 2 handoff. |
 | 3 | Implement Before Kickoff, versioned saves, car persistence and one-time rewards. | Reload before and after handover, recover from a damaged save and verify one payout. |
 | 4 | Build the passing gates and mixed driving/running relay. | Retry each event and verify saved best scores. |
 | 5 | Add licensed art, sound, limited traffic and pedestrians. | Run three 90-second routes plus ten minutes of free roam. Record 95th percentile frame time, hitches and peak private RAM. Target ≤35 ms and <2 GB. |
@@ -134,3 +134,12 @@ Update only completed checkboxes. Append a dated entry with owner, files changed
 - [x] Nairobi Export built the normal game in a fresh staging folder and passed the 90-frame Windows launch test. The playable build/NairobiUnderground.exe reflects the current gameplay source. No Windows protection settings changed.
 - [ ] Full standalone stress verification is inconclusive. The normal executable exited with code 0 without confirming external test execution. Windows Application Control explicitly blocked the separate Nairobi Standalone instrumented build. The exported PCK results above are independent of that block.
 - Next review steering manually and repeat the standalone suite with an approved test build. Phase 2 remains untouched.
+
+## 15 Dec 2026 - Phase 2 verified by Nova
+
+- [x] Main.tscn now opens world/JunctionEstate.tscn with JunctionEstate.gd and UID. The 400 x 400 m blockout includes a two-way road, sidewalks, crossings, marked garage bays, matatu shelters, railway bridge, service road, market parking, bollards, stairs, ramp, floodlit pitch and western exit. Buildings and trees are prototype geometry. The stairs use continuous sloped collision under visible treads.
+- [x] Updated actors/Player.gd, vehicles/Hatchback.gd and core/Transfer.gd for district spawns and recovery. core/YardView.gd follows the turning car after a manual orbit delay. tests/Framework.gd and tests/YardBenchmark.gd retain the Phase 1 yard as a separate fixture. Nairobi.ps1 allows longer tests and saves previews under build.
+- [x] Nairobi Verify passed the previous regression suite and the new district tests in source and exported PCK. Automated steering drove the real hatchback in both directions around the 973.72 m centreline, finishing within 2 m of the start. Maximum lateral offsets were 3.00 m and 3.63 m. Checked garage entry, movement and exit separately. The character reached the raised pitch by stairs and ramp from the market, then walked west to the sidewalk. Fixed a bollard blocking the ramp approach.
+- [x] Rendered estate, bridge, market and garage previews using Godot on Intel Iris Xe. The 90-frame static market view had 34.59 ms p95 and 44.16 ms maximum frame time. This is a short sample. Manual handling and the longer Phase 5 district benchmark remain open.
+- [ ] Windows Application Control blocked the Phase 2 standalone launch during Nairobi Export. The previous build/NairobiUnderground.exe still contains the Phase 1 yard. Use Nairobi: Run in VS Code for the current district. No protections changed.
+- Next is Phase 3, Before Kickoff and versioned saves. No mission or save implementation started.
