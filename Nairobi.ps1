@@ -1,0 +1,65 @@
+param([ValidateSet('Setup','Run','Editor','Export','Test')][string]$Action='Setup')
+$ErrorActionPreference = 'Stop'
+Set-Location -LiteralPath $PSScriptRoot
+$tools = Join-Path $PSScriptRoot '.tools'
+$build = Join-Path $PSScriptRoot 'build'
+$engine = Join-Path $tools 'Godot_v4.8-stable_win64_console.exe'
+$gui = Join-Path $tools 'Godot_v4.8-stable_win64.exe'
+$exe = Join-Path $build 'NairobiUnderground.exe'
+$templates = Join-Path $tools 'editor_data/export_templates/4.8.stable'
+foreach ($dir in @($tools,$build,$templates)) {
+    [void][IO.Directory]::CreateDirectory($dir)
+    [IO.File]::WriteAllText((Join-Path $dir '.gdignore'),'')
+}
+[IO.File]::WriteAllText((Join-Path $tools '_sc_'),'')
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+function Install-ArchiveMembers($suffix,$digest,$members,$destination) {
+    $name = "Godot_v4.8-stable_$suffix"
+    $file = Join-Path $tools $name
+    $local = Join-Path $env:USERPROFILE "Downloads/$name"
+    if (Test-Path -LiteralPath $local) { $file = $local }
+    if (!(Test-Path -LiteralPath $file) -or (Get-FileHash -LiteralPath $file).Hash -ne $digest) {
+        $file = Join-Path $tools $name
+        $url = "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/$name"
+        Write-Host "Fetching $name from the official Godot release"
+        $platform = if ($suffix -eq 'win64.exe.zip') { 'windows.64' } else { 'templates' }
+        $mirror = "https://downloads.godotengine.org/?version=4.8&flavor=stable&slug=$suffix&platform=$platform"
+        foreach ($source in @($mirror, $url)) {
+            curl.exe --fail --location --retry 2 --connect-timeout 25 --progress-bar --continue-at - --output "$file.part" $source
+            if ($LASTEXITCODE -eq 0) { break }
+        }
+        if ($LASTEXITCODE -ne 0) { throw "Download failed. Run Setup again to resume $name." }
+        if ((Get-FileHash -LiteralPath "$file.part").Hash -ne $digest) { throw "Checksum mismatch. Discard $file.part and retry." }
+        Move-Item -LiteralPath "$file.part" -Destination $file -Force
+    }
+    Write-Host "SHA-256 verified for $name"
+    $zip = [IO.Compression.ZipFile]::OpenRead($file)
+    try {
+        foreach ($entryName in $members) {
+            $entry = $zip.GetEntry($entryName)
+            if (!$entry) { throw "Missing archive entry $entryName" }
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,(Join-Path $destination $entry.Name),$true)
+        }
+    } finally { $zip.Dispose() }
+}
+function Invoke-Engine {
+    & $engine @args
+    if ($LASTEXITCODE -ne 0) { throw "Godot exited with $LASTEXITCODE" }
+}
+if ($Action -eq 'Setup') {
+    Install-ArchiveMembers 'win64.exe.zip' 'a7e86c1dcbf8a1846f5f26c3d35a2bdd222459b5fc74c52f13f4422941e38001' @('Godot_v4.8-stable_win64.exe','Godot_v4.8-stable_win64_console.exe') $tools
+    Invoke-Engine --version
+    Invoke-Engine --headless --import
+    Invoke-Engine --headless --quit-after 3
+    Install-ArchiveMembers 'export_templates.tpz' 'b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78' @('templates/windows_release_x86_64.exe','templates/windows_debug_x86_64.exe','templates/version.txt') $templates
+}
+if ($Action -eq 'Editor') { Start-Process -FilePath $gui -ArgumentList '--editor' -WorkingDirectory $PSScriptRoot }
+if ($Action -eq 'Run') { Start-Process -FilePath $gui -WorkingDirectory $PSScriptRoot }
+if ($Action -in 'Setup','Export','Test') {
+    Invoke-Engine --headless --export-release 'Windows Desktop' $exe
+    if (!(Test-Path -LiteralPath $exe)) { throw 'Missing Windows executable' }
+    $test = Start-Process -FilePath $exe -WorkingDirectory $build -ArgumentList '--quit-after 90' -PassThru
+    if (!$test.WaitForExit(30000)) { throw 'Launch test timed out' }
+    if ($test.ExitCode -ne 0) { throw "Windows launch failed with $($test.ExitCode)" }
+    Write-Host 'Windows launch test passed.'
+}
