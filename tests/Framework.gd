@@ -51,6 +51,7 @@ func _initialize() -> void:
 	verify_yard(main.get_node("World/TestYard"))
 	verify_input(main, router)
 	await verify_character(main)
+	await verify_vehicle(main)
 	if failures == 0:
 		print("FRAMEWORK_CHECK_OK")
 	quit(1 if failures else 0)
@@ -90,6 +91,8 @@ func verify_yard(yard: Node3D) -> void:
 		query.transform = Transform3D(Basis.IDENTITY, point + Vector3.UP * 1.05)
 		if id == "PlayerSpawn":
 			query.exclude = [yard.get_node("../Player").get_rid()]
+		elif id == "CarSpawn":
+			query.exclude = [yard.get_node("../Hatchback").get_rid()]
 		query.collision_mask = 7
 		check(space.intersect_shape(query).is_empty(), "Obstructed " + id)
 
@@ -271,3 +274,50 @@ func verify_character(main: Node) -> void:
 	check(player.get_node("Runner").visible and arm.get_hit_length() > 4.95, "Camera returns to full length")
 	check(rig.global_position.distance_to(player.get_node("FollowTarget").global_position) < 0.01, "Camera follows")
 	print("Character jump sample %.3f m, obstructed arm %.3f m" % [peak, shortened])
+
+
+func place_car(car: RigidBody3D, position: Vector3, pitch := 0.0) -> void:
+	car.global_transform = Transform3D(Basis(Vector3.RIGHT, pitch), position)
+	car.linear_velocity = Vector3.ZERO
+	car.angular_velocity = Vector3.ZERO
+	car.sleeping = false
+
+
+func verify_vehicle(main: Node) -> void:
+	var car = main.get_node("World/Hatchback")
+	check(car.get_node("DriverSeat").position.x > 0, "Right-hand seat")
+	for marker in ["RightDoor", "LeftDoor", "RearDoor"]:
+		check(car.get_node(marker) is Marker3D, marker)
+	check(car.contacts == 4 and absf(car.position.y - 0.62) < 0.03, "Suspension height")
+	check(car.position.distance_to(Vector3(-10,0.62,-10)) < 0.04, "Parked spawn")
+	car.drive(0, 1, false)
+	await ticks(90)
+	var speed: float = car.forward_speed()
+	print("Speed after 1.5 s: ", speed)
+	check(speed > 4.5 and speed < 7.5 and car.position.z > -7, "Acceleration")
+	car.drive(0, -1, false)
+	await ticks(50)
+	print("After braking: ", car.forward_speed())
+	check(absf(car.forward_speed()) < 0.12, "Brake before reverse")
+	await ticks(60)
+	check(car.forward_speed() < -1, "Reverse from rest")
+	car.park()
+	await ticks(60)
+	check(car.linear_velocity.length() < 0.05, "Parking brake stops car")
+	for side in [-1, 1]:
+		place_car(car, Vector3(-10,0.64,6))
+		car.drive(side, 1, false)
+		await ticks(105)
+		var sideways: float = car.linear_velocity.dot(car.global_basis.x)
+		print("Turn ", side, " at ", car.position, " lateral speed ", sideways)
+		check((car.position.x + 10) * side > 1 and -car.global_basis.z.x * side > 0.3, "Steer both ways")
+		check(absf(sideways) < 1.5 and car.contacts == 4, "Cornering grip")
+		car.park()
+		await ticks(60)
+	place_car(car, Vector3(10,1.65,-3), atan(0.2))
+	await ticks(90)
+	var start: Vector3 = car.position
+	await ticks(300)
+	print("Ramp start ", start, " drift ", start.distance_to(car.position))
+	check(car.contacts == 4 and absf(start.z + 3) < 0.1, "Settled on ramp")
+	check(start.distance_to(car.position) < 0.05 and car.linear_velocity.length() < 0.05, "Ramp parking brake")

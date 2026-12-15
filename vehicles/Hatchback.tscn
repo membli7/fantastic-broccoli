@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://vehicles/Hatchback.gd" id="1"]
+[ext_resource type="Script" path="res://vehicles/VehicleSpec.gd" id="2"]
+[ext_resource type="Script" path="res://vehicles/Bodywork.gd" id="3"]
+
+[sub_resource type="Resource" id="Tuning"]
+script = ExtResource("2")
+
+[sub_resource type="BoxShape3D" id="Body"]
+size = Vector3(1.76,0.62,3.94)
+
+[sub_resource type="BoxShape3D" id="Cabin"]
+size = Vector3(1.5,0.59,2.4)
+
+[node name="Hatchback" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 7
+center_of_mass_mode = 1
+center_of_mass = Vector3(0,-0.16,0)
+continuous_cd = true
+angular_damp = 0.7
+linear_damp = 0.04
+script = ExtResource("1")
+spec = SubResource("Tuning")
+
+[node name="Body" type="CollisionShape3D" parent="."]
+shape = SubResource("Body")
+
+[node name="Cabin" type="CollisionShape3D" parent="."]
+position = Vector3(0,0.605,0.36)
+shape = SubResource("Cabin")
+
+[node name="DriverSeat" type="Marker3D" parent="."]
+position = Vector3(0.39,0.04,-0.21)
+
+[node name="RightDoor" type="Marker3D" parent="."]
+position = Vector3(0.92,0.14,-0.21)
+
+[node name="LeftDoor" type="Marker3D" parent="."]
+position = Vector3(-0.92,0.14,-0.21)
+
+[node name="RearDoor" type="Marker3D" parent="."]
+position = Vector3(0,0.12,2.01)
+
+[node name="FollowTarget" type="Marker3D" parent="."]
+position = Vector3(0,0.95,0)
+
+[node name="Bodywork" type="Node3D" parent="."]
+script = ExtResource("3")
+
+[node name="FrontRight" type="RayCast3D" parent="."]
+position = Vector3(0.78,0,-1.25)
+target_position = Vector3(0,-0.72,0)
+collision_mask = 1
+
+[node name="FrontLeft" type="RayCast3D" parent="."]
+position = Vector3(-0.78,0,-1.25)
+target_position = Vector3(0,-0.72,0)
+collision_mask = 1
+
+[node name="RearRight" type="RayCast3D" parent="."]
+position = Vector3(0.78,0,1.25)
+target_position = Vector3(0,-0.72,0)
+collision_mask = 1
+
+[node name="RearLeft" type="RayCast3D" parent="."]
+position = Vector3(-0.78,0,1.25)
+target_position = Vector3(0,-0.72,0)
+collision_mask = 1

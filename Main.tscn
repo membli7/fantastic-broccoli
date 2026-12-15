@@ -9,6 +9,8 @@
 
 [ext_resource type="PackedScene" path="res://actors/Player.tscn" id="5_player"]
 
+[ext_resource type="PackedScene" path="res://vehicles/Hatchback.tscn" id="6_car"]
+
 [sub_resource type="SphereShape3D" id="CameraProbe"]
 radius = 0.22
 
@@ -28,6 +30,8 @@ script = ExtResource("3_input")
 [node name="TestYard" parent="World" instance=ExtResource("2_yard")]
 
 [node name="Player" parent="World" instance=ExtResource("5_player")]
+
+[node name="Hatchback" parent="World" instance=ExtResource("6_car")]
 
 [node name="CameraRig" type="Node3D" parent="."]
 rotation_degrees = Vector3(0, -145, 0)
