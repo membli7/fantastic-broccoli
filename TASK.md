@@ -1,0 +1,63 @@
+# Nairobi Underground • Agent handoff
+
+**Start here.** The goal is a single-player Windows game in which you can walk up to a parked car, drive across a fictional Nairobi neighborhood, get out and return to the same car. The first playable milestone is a test yard. The full design lives in [NAIROBI-UNDERGROUND.md](NAIROBI-UNDERGROUND.md).
+
+## Before editing
+
+1. Use the existing VS Code folder `C:\Users\ADMIN\Documents\New Folder\into the Game`. Confirm `git rev-parse --show-toplevel` points here. Run `git status --short --branch` and check for work already in progress. Preserve other contributors’ changes.
+2. Read this checklist and the design sections for the assigned phase. Inspect the current files before creating anything. Keep one project root and the existing `Main.tscn` entry point.
+3. Work on the phase requested by the owner. Start at the first unchecked item in that phase. Record the task you own here if another agent is active. Coordinate before editing shared files such as `project.godot` and `Main.tscn`.
+4. Keep source, scenes and tests in the repo. Leave `.tools/`, `.godot/`, `build/`, credentials and downloaded archives out of Git. Leave the original README intact. Use original or licensed assets and record attribution.
+
+## Local workflow
+
+In VS Code press **Ctrl+Shift+P**, choose **Tasks: Run Task**, then select a row below. Equivalent PowerShell commands assume the project root.
+
+| Task | PowerShell | When to use |
+| --- | --- | --- |
+| Nairobi: Setup | `.\Nairobi.ps1 Setup` | First install or interrupted setup. Ctrl+Shift+B also runs this task. |
+| Nairobi: Editor | `.\Nairobi.ps1 Editor` | Open Godot for scene editing. |
+| Nairobi: Run | `.\Nairobi.ps1 Run` | Launch the current scene tree for interactive testing. Close with Alt+F4. |
+| Nairobi: Export | `.\Nairobi.ps1 Export` | Build Windows x64 and run a 90-frame smoke test. |
+
+Setup pins standard Godot 4.8 stable, verifies SHA-256 and extracts the Windows templates from the official archive. Check the Setup terminal before starting another download. If interrupted, leave the partial file in place and rerun Setup after closing Godot. On checksum failure, verify the official digest and isolate the bad partial archive. Never skip verification. Use Run for everyday testing to avoid reinstalling tools.
+
+For a quick headless check after changes, run these separately. Check the output for script and resource errors even when the exit code is zero.
+
+~~~powershell
+& .\.tools\Godot_v4.8-stable_win64_console.exe --headless --import
+& .\.tools\Godot_v4.8-stable_win64_console.exe --headless --quit-after 3
+~~~
+
+## Phase 0 • Windows setup
+
+- [x] Configure `project.godot` for 1280 × 720, Compatibility, 30 FPS cap and 60 physics ticks per second.
+- [x] Verify editor archive, import `Main.tscn` and run the headless check.
+- [x] Run the debug window on Intel Iris Xe. The amber title and Junction Estate subtitle rendered on 15 Dec 2026. This is a launch screen only.
+- [ ] Verify the export archive, export `build/NairobiUnderground.exe` and check the standalone launch. Confirm the test exits cleanly and no project files are required beside the executable.
+
+## Phase 1 • First playable yard
+
+Complete in order. Use GDScript, simple geometry and keyboard/mouse first. The target laptop has an i5-1135G7, Iris Xe and 16 GB RAM.
+
+- [ ] **1.1 Yard** — Instance `tests/TestYard.tscn` from Main. Replace the launch labels with a lit ground plane, collision, boundary walls, a ramp, two parking bays, a narrow obstruction and named safe spawn markers. Confirm scale is one metre per unit.
+- [ ] **1.2 Input** — Define named actions in Input Map. WASD moves and steers, Shift sprints, Space jumps or handbrakes, E interacts, mouse looks, C changes camera distance, Esc pauses, and holding R for two seconds recovers a stopped car.
+- [ ] **1.3 Character** — Add `actors/Player.tscn` with CharacterBody3D, capsule, gravity, slope handling and a collision-aware spring arm. Test sprinting, jumping, wall contact, camera clipping and focus loss.
+- [ ] **1.4 Vehicle** — Add `vehicles/Hatchback.tscn` with a right-hand driver seat, RigidBody3D chassis, four suspension rays and door markers. Tune steering, grip, acceleration, braking, reverse from rest and the parking brake on the ramp.
+- [ ] **1.5 Transfer** — Give `core/ControlRouter.gd` exclusive input ownership. Transition OnFoot → Entering → Driving → Exiting → OnFoot. Require a visible door within 2 m and speed below 0.5 m/s. Switch character collision and camera once per transfer. Test right, left and rear exit points for ground and capsule clearance. Stay seated if blocked.
+- [ ] **1.6 Feedback** — Show the current interaction prompt on foot and speed in km/h while driving. Explain blocked exits. Recover on a free marker. Keep the vehicle in the world when the player walks away.
+- [ ] **1.7 Verify** — Run 20 enter/exit cycles. Test rapid E, held E, both doors blocked, a moving car, slope, rollover, pause, focus loss and walking out of sight. Confirm no loading screen, duplicated player, lost camera or unintended car movement. Repeat in the exported build. Report steering feel and measured performance before expanding the map.
+
+## Remaining milestones
+
+| Phase | Work | Evidence to record |
+| --- | --- | --- |
+| 2 | Build the 400 m square Junction Estate road loop, garage, stage, bridge, market and pitch using design section 2. | Drive both directions and walk both pitch routes. |
+| 3 | Implement Before Kickoff, versioned saves, car persistence and one-time rewards. | Reload before and after handover, recover from a damaged save and verify one payout. |
+| 4 | Build the passing gates and mixed driving/running relay. | Retry each event and verify saved best scores. |
+| 5 | Add licensed art, sound, limited traffic and pedestrians. | Run three 90-second routes plus ten minutes of free roam. Record 95th percentile frame time, hitches and peak private RAM. Target ≤35 ms and <2 GB. |
+| 6 | Package Windows release, controls, licenses and known issues. | Launch from a fresh folder without the editor or network and repeat the core loop. |
+
+## End every handoff
+
+Update only completed checkboxes. Append a dated entry with owner, files changed, tests run, actual results, unresolved issues and the next concrete task. Keep planned targets separate from measured results. State whether the export reflects the current source. Report any untested behavior to the owner.
