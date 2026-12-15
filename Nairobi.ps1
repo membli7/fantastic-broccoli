@@ -75,7 +75,7 @@ if ($Action -eq 'Standalone') {
     # dedicated test export so the normal game never ships a test entry point.
     $stage = Join-Path $build 'verification'
     [void][IO.Directory]::CreateDirectory($stage)
-    foreach ($name in @('actors','core','ui','vehicles','tests','world','Main.tscn')) {
+    foreach ($name in @('actors','activities','core','ui','vehicles','tests','world','Main.tscn')) {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $stage -Recurse -Force
     }
     $utf8 = New-Object System.Text.UTF8Encoding($false)

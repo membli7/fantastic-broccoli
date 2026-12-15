@@ -17,6 +17,7 @@ func _initialize() -> void:
 	var scene := load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene
 	var main := scene.instantiate()
 	var district := main.get_node("World/District")
+	main.get_node("BeforeKickoff").free()
 	district.free()
 	var fixture := (load("res://tests/TestYard.tscn") as PackedScene).instantiate()
 	fixture.name = "District"
@@ -558,6 +559,7 @@ func stress_loop(main: Node, router: Router) -> void:
 
 func verify_estate(scene: PackedScene) -> void:
 	var main := scene.instantiate()
+	main.get_node("BeforeKickoff").free()
 	root.add_child(main)
 	await ticks(12)
 	var district := main.get_node("World/District")

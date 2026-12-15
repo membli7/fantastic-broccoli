@@ -15,6 +15,8 @@
 
 [ext_resource type="Script" path="res://ui/YardHUD.gd" id="8_hud"]
 
+[ext_resource type="Script" path="res://activities/BeforeKickoff.gd" id="9_job"]
+
 [sub_resource type="SphereShape3D" id="CameraProbe"]
 radius = 0.22
 
@@ -58,6 +60,9 @@ script = ExtResource("7_transfer")
 
 [node name="YardHUD" type="CanvasLayer" parent="."]
 script = ExtResource("8_hud")
+
+[node name="BeforeKickoff" type="Node" parent="."]
+script = ExtResource("9_job")
 
 [node name="PauseNotice" type="Label" parent="."]
 visible = false

@@ -4,6 +4,7 @@ extends SceneTree
 func _initialize() -> void:
 	var main := (load("res://Main.tscn") as PackedScene).instantiate()
 	main.get_node("World/District").free()
+	main.get_node("BeforeKickoff").free()
 	var fixture := (load("res://tests/TestYard.tscn") as PackedScene).instantiate()
 	fixture.name = "District"
 	main.get_node("World").add_child(fixture)
@@ -62,6 +63,7 @@ func _initialize() -> void:
 
 func district_preview() -> void:
 	var main := (load("res://Main.tscn") as PackedScene).instantiate()
+	main.get_node("BeforeKickoff").free()
 	root.add_child(main)
 	await physics_frame
 	var camera := root.get_camera_3d()

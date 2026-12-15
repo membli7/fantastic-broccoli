@@ -10,6 +10,8 @@ const Router = preload("res://core/ControlRouter.gd")
 @onready var rig = $"../CameraRig"
 var seated := false
 var ticket := 0
+var activity: Callable
+var activity_hint: Callable
 
 
 func _ready() -> void:
@@ -46,6 +48,8 @@ func _near_door() -> bool:
 
 func request() -> void:
 	if ticket:
+		return
+	if not seated and activity.is_valid() and activity.call():
 		return
 	if not _slow():
 		notice.emit("Stop the car first")
@@ -91,15 +95,28 @@ func _finish() -> void:
 	else:
 		valid = valid and _near_door()
 		if valid:
-			player.add_collision_exception_with(car)
-			player.get_node("CollisionShape3D").disabled = true
-			player.hide()
-			player.global_position = car.get_node("DriverSeat").global_position
-			rig.follow(car.get_node("FollowTarget"), car)
-			seated = true
+			_seat()
 	player.set_physics_process(not seated)
 	router.finish_transfer(ticket, valid)
 	ticket = 0
+
+
+func _seat() -> void:
+	player.set_physics_process(false)
+	player.velocity = Vector3.ZERO
+	player.add_collision_exception_with(car)
+	player.get_node("CollisionShape3D").disabled = true
+	player.hide()
+	player.global_position = car.get_node("DriverSeat").global_position
+	rig.follow(car.get_node("FollowTarget"), car)
+	seated = true
+
+
+func restore_driver() -> void:
+	var restoration := router.begin_transfer(Router.Actor.VEHICLE)
+	if restoration:
+		_seat()
+		router.finish_transfer(restoration, true)
 
 
 func _restore_contact() -> void:
@@ -126,6 +143,10 @@ func hint() -> String:
 		if car.global_basis.y.y < 0.7:
 			return recovery
 		return "%s  Exit    /    %s" % [_binding("interact"), recovery]
+	if activity_hint.is_valid():
+		var action: String = activity_hint.call()
+		if action != "":
+			return "%s  %s" % [_binding("interact"),action]
 	if _slow() and car.global_basis.y.y >= 0.7 and _near_door():
 		return "%s  Enter hatchback" % _binding("interact")
 	return ""
