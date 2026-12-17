@@ -9,9 +9,19 @@ var _turn := 0.0
 var _pedal := 0.0
 var _brake := true
 var _reverse_wait := 0.0
+var damage := 0
+var upgrades := 0
+var wet := false
+var prior := Vector3.ZERO
+var cooldown := 0.0
 
 
 func _ready() -> void:
+	spec = spec.duplicate()
+	wet = has_node("../District/Midnight") or has_node("../Midnight")
+	if wet:
+		max_contacts_reported = 8
+		configure(0,0)
 	mass = spec.mass_kg
 	var spawn := get_node_or_null("../District/CarSpawn") as Marker3D
 	if spawn:
@@ -20,6 +30,15 @@ func _ready() -> void:
 		ray.target_position = Vector3.DOWN * spec.unloaded_length
 		$Bodywork.make_wheel(ray, spec.wheel_radius)
 
+
+func configure(wear: int, parts: int) -> void:
+	damage = clampi(wear,0,100)
+	upgrades = parts
+	spec.acceleration = (6.1 if parts & 1 else 5.0)*(1.0-damage*0.002)
+	spec.braking = 10.5 if parts & 2 else 9.0
+	spec.grip = (1.12 if parts & 4 else 1.00) if wet else 1.15
+	spec.speed_limit = 18.0-damage*0.035
+	$Bodywork.condition(damage,(parts & 8)!=0)
 
 func drive(turn: float, pedal: float, handbrake: bool) -> void:
 	_turn = clampf(turn, -1, 1)
@@ -41,6 +60,13 @@ func forward_speed() -> float:
 func _physics_process(delta: float) -> void:
 	if freeze:
 		return
+	if wet:
+		cooldown = maxf(0,cooldown-delta)
+		var hit := prior.distance_to(linear_velocity)
+		if cooldown==0 and hit>3.0 and get_contact_count()>0 and prior.length()>1.5:
+			configure(damage+roundi((hit-2)*2.5),upgrades)
+			cooldown = 0.8
+		prior = linear_velocity
 	var speed := forward_speed()
 	var limit := deg_to_rad(spec.max_steer) / (1.0 + absf(speed) * 0.065)
 	steering = move_toward(steering, -_turn * limit, spec.steer_rate * delta)
@@ -50,6 +76,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_reverse_wait = spec.reverse_delay if speed < -0.08 else _reverse_wait + delta
 	var stopping := _brake or (_pedal < 0 and _reverse_wait < spec.reverse_delay) or (_pedal > 0 and speed < -0.08)
+	$Bodywork.brake_lights.visible = stopping and (not _brake or absf(speed)>0.1)
 	contacts = 0
 	for i in rays.size():
 		_wheel(rays[i], steering if i < 2 else 0.0, stopping, delta)

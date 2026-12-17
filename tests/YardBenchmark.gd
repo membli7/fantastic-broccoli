@@ -3,6 +3,7 @@ extends SceneTree
 # Real wall-clock samples from the exported yard with the normal FPS cap.
 func _initialize() -> void:
 	var main := (load("res://Main.tscn") as PackedScene).instantiate()
+	main.get_node("Session/GameInput").pause_on_focus_loss = false
 	main.get_node("World/District").free()
 	main.get_node("BeforeKickoff").free()
 	var fixture := (load("res://tests/TestYard.tscn") as PackedScene).instantiate()
@@ -63,6 +64,7 @@ func _initialize() -> void:
 
 func district_preview() -> void:
 	var main := (load("res://Main.tscn") as PackedScene).instantiate()
+	main.get_node("Session/GameInput").pause_on_focus_loss = false
 	var preview_slot := "user://preview-%d.json" % Time.get_ticks_usec()
 	main.get_node("BeforeKickoff").set("slot",preview_slot)
 	root.add_child(main)
@@ -87,6 +89,16 @@ func district_preview() -> void:
 		await physics_frame
 	job.step = 0
 	job.events.tick(0)
+	for mode in ["grid","blackout"]:
+		if mode=="grid":
+			job.story._start_race()
+		else:
+			job.story._start_chase(true)
+		for i in 36:
+			await RenderingServer.frame_post_draw
+		if root.get_texture().get_image().save_png(folder.path_join(mode+".png")) != OK:
+			push_error("Night preview failed")
+	job.story.leave()
 	main.get_node("BeforeKickoff").marker.hide()
 	main.get_node("BeforeKickoff").set_physics_process(false)
 	var camera := root.get_camera_3d()

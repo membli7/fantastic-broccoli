@@ -15,6 +15,17 @@ var folder := OS.get_environment("NAIROBI_PREVIEW")
 var slot := "user://district-run-%d.json" % OS.get_process_id()
 
 func _initialize() -> void:
+	if "--night" in OS.get_cmdline_user_args():
+		slot = folder.path_join("night-%d.json" % OS.get_process_id())
+		await _scene()
+		var passed := await _night_test()
+		await _cleanup()
+		if passed:
+			print("LAST_LIGHT_OK")
+		else:
+			push_error("Night test failed: "+stage)
+		quit(0 if passed else 1)
+		return
 	if "--playtest" in OS.get_cmdline_user_args():
 		slot = folder.path_join("playtest-%d.json" % OS.get_process_id())
 		await _scene()
@@ -82,7 +93,7 @@ func _cleanup() -> void:
 	main.queue_free()
 	await process_frame
 	await process_frame
-	for suffix in ["",".bak",".tmp"]:
+	for suffix in ["",".bak",".tmp",".v1"]:
 		if FileAccess.file_exists(slot+suffix):
 			DirAccess.remove_absolute(slot+suffix)
 
@@ -243,3 +254,135 @@ func _drive(path: Curve2D,limit: int) -> bool:
 	push_error("Drive stalled at %s" % car.position)
 	quit(1)
 	return false
+
+func _reload() -> void:
+	main.queue_free()
+	await process_frame
+	await process_frame
+	await _scene()
+
+func _night_test() -> bool:
+	var job = main.get_node("BeforeKickoff")
+	var story = job.story
+	stage = "legacy migration"
+	var data: Dictionary = job._snapshot()
+	for key in ["parts","damage","night_stage","crew","race_ms"]:
+		data.erase(key)
+	data.schema = 1
+	data.ksh = 510
+	data.reputation = 7
+	data.passing_best = 4
+	data.relay_ms = 32100
+	var legacy := FileAccess.open(slot,FileAccess.WRITE)
+	legacy.store_string(JSON.stringify(data))
+	legacy.close()
+	await _reload()
+	job = main.get_node("BeforeKickoff")
+	story = job.story
+	if job.ksh!=510 or job.reputation!=7 or job.events.passing_best!=4 or job.events.relay_ms!=32100 or not FileAccess.file_exists(slot+".v1"):
+		return false
+	stage = "shop"
+	story.shop(4)
+	story.shop(4)
+	story.shop(5)
+	if car.get("upgrades")!=1 or job.ksh!=160:
+		return false
+	story.shop(1)
+	await _enter()
+	var approach := Curve2D.new()
+	for p in [Vector2(48,85),Vector2(48,94),Vector2(57,110),Vector2(57,160)]:
+		approach.add_point(p)
+	await _drive(approach,0)
+	car.call("park")
+	for i in 270:
+		await physics_frame
+		if story.stage==2 and story.countdown<=0:
+			break
+	print("Grid ",car.position," stage ",story.stage)
+	if story.stage!=2 or story.drivers.size()!=2:
+		return false
+	stage = "race"
+	for i in 3600:
+		await physics_frame
+		if story.drivers[0].finished and story.drivers[1].finished:
+			break
+	for rival in story.drivers:
+		print("Rival ",rival.crew," pos ",rival.body.position," time ",rival.time)
+		if not rival.finished:
+			print("Blocked ",rival.body.linear_velocity," yaw ",rival.body.rotation," pass ",rival.pass_timer)
+			for b in job.district.get_node("StreetLife").buses:
+				print(b.body.position)
+			return false
+	story.retry()
+	for i in 185:
+		await physics_frame
+	var path := Curve2D.new()
+	for p in [Vector2(57,160),Vector2(57,281),Vector2(59,294),Vector2(66,303),Vector2(76,307),Vector2(84,308),Vector2(231,308)]:
+		path.add_point(p)
+	await _drive(path,0)
+	car.call("park")
+	for i in 30:
+		await physics_frame
+	print("Race finish ",car.position," stage ",story.stage," time ",story.best)
+	if story.stage!=3 or not story.night.blackout or story.best<=0:
+		return false
+	await _reload()
+	job = main.get_node("BeforeKickoff")
+	story = job.story
+	stage = "chase reload"
+	if story.stage!=3 or not transfer.seated or car.get("upgrades")!=1:
+		return false
+	story.drivers[0].place(car.position+Vector3.LEFT*5,-PI/2)
+	story.caught = 4.99
+	await physics_frame
+	await physics_frame
+	if not story.message.begins_with("Caught"):
+		return false
+	var run := Curve2D.new()
+	for p in [Vector2(225,308),Vector2(306,308),Vector2(319,306),Vector2(328,299),Vector2(332,290),Vector2(333,281),Vector2(333,266),Vector2(328,256),Vector2(319,250),Vector2(305,250)]:
+		run.add_point(p)
+	await _drive(run,0)
+	car.call("park")
+	for i in 90:
+		await physics_frame
+	print("Soko ",car.position," lost ",story.lost," market ",story.market)
+	if not story.market:
+		return false
+	transfer.request()
+	for i in 10:
+		await physics_frame
+	main.get_node("CameraRig").rotation.y = PI/2
+	stage = "escape"
+	if not await _walk([Vector2(305,250),Vector2(297,250),Vector2(297,240),Vector2(297,225),Vector2(289,224)]):
+		return false
+	for i in 1500:
+		await physics_frame
+		if story.stage==4:
+			break
+	print("Cover ",player.position," lost ",story.lost," stage ",story.stage)
+	if story.stage!=4:
+		return false
+	stage = "re-enter"
+	if not await _walk([Vector2(297,224),Vector2(297,250),Vector2(305,250),Vector2(305,252),Vector2(308,252)]):
+		return false
+	print('Door ',player.position,' car ',car.position,' speed ',car.linear_velocity)
+	await _enter()
+	stage = "return"
+	story.retry()
+	for i in 15:
+		await physics_frame
+	var home := Curve2D.new()
+	for point in [Vector2(308,250),Vector2(320,250),Vector2(329,244),Vector2(333,233),Vector2(333,94),Vector2(331,82),Vector2(320,70),Vector2(306,67),Vector2(84,67),Vector2(65,71),Vector2(50,78),Vector2(48,85)]:
+		home.add_point(point)
+	await _drive(home,0)
+	car.call("park")
+	for i in 120:
+		await physics_frame
+	print('Home ',car.position, ' ',story.stage,' ',job.ksh,' ',story.message)
+	if not story.paid or job.ksh!=1160 or job.reputation!=32 or story.night.blackout:
+		return false
+	await _reload()
+	job = main.get_node("BeforeKickoff")
+	print("Reload ",job.ksh," rep ",job.reputation," best ",job.story.best)
+	return job.story.paid and job.story.best>0 and job.ksh==1160 and job.reputation==32
+

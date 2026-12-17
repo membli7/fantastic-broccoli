@@ -15,6 +15,39 @@ window/vsync/vsync_mode=0
 
 [input]
 
+garage={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":71)]
+}
+shop_1={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":49)]
+}
+shop_2={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":50)]
+}
+shop_3={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":51)]
+}
+shop_4={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":52)]
+}
+shop_5={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":53)]
+}
+shop_6={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":54)]
+}
+shop_7={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":55)]
+}
+
 event_retry={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":84)]

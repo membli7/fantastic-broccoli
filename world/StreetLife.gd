@@ -10,10 +10,27 @@ var cube := BoxMesh.new()
 var van_meshes := {}
 var crowd_mesh := MultiMesh.new()
 var engine: AudioStreamPlayer3D
+var impact: AudioStreamPlayer3D
+var previous_velocity := Vector3.ZERO
+var squeal: AudioStreamPlayer3D
 var car: RigidBody3D
 var player: CharacterBody3D
 var crossing_count := 0
 var yields := 0
+var closed := false
+
+func race_closure(value: bool) -> void:
+	closed = value
+	if not closed:
+		return
+	# Stage traffic on the southern service road while the grid forms.
+	for i in buses.size():
+		var bus: Dictionary = buses[i]
+		var lane: Curve2D = bus.lane
+		bus.at = lane.get_closest_offset(Vector2(125+(i%4)*48,70))
+		_pose(bus)
+		bus.body.linear_velocity = Vector3.ZERO
+		bus.body.angular_velocity = Vector3.ZERO
 
 func _ready() -> void:
 	car = get_node("../../Hatchback")
@@ -29,7 +46,7 @@ func _ready() -> void:
 			lane.add_point(route[posmod(j,route.size())]+Vector2(-tangent.y,tangent.x)*3)
 		for i in 4:
 			var offset := lane.get_baked_length()*i/4.0 + (42 if direction == 1 else 71)
-			var bus := {"body":_van(i),"lane":lane,"at":offset,"speed":0.0,"limit":6.0+i*0.7}
+			var bus := {"body":_traffic_vehicle(i),"lane":lane,"at":offset,"limit":6.0+i*0.7}
 			buses.append(bus)
 			_pose(bus)
 	for i in 2:
@@ -107,6 +124,60 @@ func _van(i: int) -> Node3D:
 	van.add_child(board)
 	return van
 
+func _traffic_vehicle(i: int) -> RigidBody3D:
+	var body := RigidBody3D.new()
+	body.mass = 2350.0
+	body.collision_layer = 4
+	body.collision_mask = 7
+	body.continuous_cd = true
+	body.can_sleep = false
+	# The traffic lanes are flat. Allow planar impact momentum and yaw.
+	body.axis_lock_linear_y = true
+	body.axis_lock_angular_x = true
+	body.axis_lock_angular_z = true
+	body.linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	body.linear_damp = 0
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(2.13,2.22,5.34)
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	collider.position.y = 1.34
+	body.add_child(collider)
+	add_child(body)
+	_van(i).reparent(body,false)
+	var lamps := Node3D.new()
+	lamps.name = "BrakeLights"
+	body.add_child(lamps)
+	for side in [-1,1]:
+		_part(lamps,Vector3(side*0.74,0.82,2.71),Vector3(0.4,0.25,0.03),"ff1505")
+	materials["ff1505"].emission_enabled = true
+	materials["ff1505"].emission = Color("ff1505")
+	materials["ff1505"].emission_energy_multiplier = 2.0
+	lamps.hide()
+	return body
+
+func _steer(bus: Dictionary, target: float, dt: float) -> void:
+	var body: RigidBody3D = bus.body
+	var lane: Curve2D = bus.lane
+	var forward := -body.global_basis.z
+	var speed := body.linear_velocity.dot(forward)
+	var right := body.global_basis.x
+	var aim := lane.sample_baked(fposmod(bus.at+5.5,lane.get_baked_length()))
+	var heading := Vector3(aim.x,body.position.y,-aim.y)-body.position
+	var error := forward.signed_angle_to(heading,Vector3.UP)
+	var turn := clampf(error*2.4,-0.75,0.75)
+	body.angular_velocity.y = move_toward(body.angular_velocity.y,turn,dt*2.8)
+	var drive := clampf((target-speed)*3.0,-7.5,2.1)
+	body.get_node("BrakeLights").visible = drive < -0.8 or target < 0.2
+	var grip := clampf(-body.linear_velocity.dot(right)*7.0,-6.0,6.0)
+	body.apply_central_force((forward*drive+right*grip).limit_length(8.0)*body.mass)
+
+func _safe_speed(distance: float, lead_speed: float) -> float:
+	# Reserve a reaction gap and brake at 4 m/s² behind a slower vehicle.
+	if distance <= 0:
+		return 0
+	return minf(distance*1.2+lead_speed,sqrt(lead_speed*lead_speed+8.0*distance))
+
 func _walker(points: Array) -> void:
 	var body := Node3D.new()
 	add_child(body)
@@ -161,6 +232,21 @@ func _pose(bus: Dictionary) -> void:
 	bus.body.position = Vector3(p.x,0.02,-p.y)
 	bus.body.rotation.y = atan2(-ahead.x,ahead.y)
 
+# A saved position can coincide with a default traffic spawn. Move only
+# the traffic at load time, before the first visible physics step.
+func clear_restored_positions() -> void:
+	for bus in buses:
+		var lane: Curve2D = bus.lane
+		for attempt in 10:
+			var clear: bool = bus.body.position.distance_to(car.position)>7 and bus.body.position.distance_to(player.position)>5
+			for racer in get_parent().get_children():
+				if racer is RigidBody3D and bus.body.position.distance_to(racer.position)<7:
+					clear = false
+			if clear:
+				break
+			bus.at = fposmod(bus.at+12.0,lane.get_baked_length())
+			_pose(bus)
+
 func _physics_process(dt: float) -> void:
 	var auto := _point(car)
 	var foot := _point(player)
@@ -190,18 +276,24 @@ func _physics_process(dt: float) -> void:
 		if p == goal:
 			w.next = (w.next+1)%w.path.size()
 	for bus in buses:
+		bus.at = bus.lane.get_closest_offset(_point(bus.body))
+	for bus in buses:
 		var lane: Curve2D = bus.lane
 		var target: float = bus.limit
 		var p := _point(bus.body)
+		if closed and p.y>110:
+			target = 0
 		var dir := p.direction_to(lane.sample_baked(fposmod(bus.at+1,lane.get_baked_length())))
 		for other in buses:
 			if other.lane == lane and other.body != bus.body:
 				var gap := fposmod(other.at-bus.at,lane.get_baked_length())
-				target = minf(target,maxf(0,gap-8)*0.7)
+				var lead := maxf(0,other.body.linear_velocity.dot(-other.body.global_basis.z))
+				target = minf(target,_safe_speed(gap-7.5-0.75*lead,lead))
 		for obstacle in [auto,foot]:
 			var delta: Vector2 = obstacle-p
 			if absf(dir.cross(delta)) < 2.7 and dir.dot(delta)>0:
-				target = minf(target,maxf(0,dir.dot(delta)-6))
+				var lead := maxf(0,dir.dot(Vector2(car.linear_velocity.x,-car.linear_velocity.z))) if obstacle == auto else 0.0
+				target = minf(target,_safe_speed(dir.dot(delta)-6.5-0.8*lead,lead))
 		for c in CROSSINGS:
 			var distance := dir.dot(c-p)
 			if distance > 0 and distance < 22 and absf(dir.cross(c-p)) < 5:
@@ -209,12 +301,19 @@ func _physics_process(dt: float) -> void:
 					if _point(w.body).distance_to(c)<7.98:
 						target = minf(target,maxf(0,distance-5))
 						yields += 1
-		bus.speed = move_toward(bus.speed,target,dt*(6 if target<bus.speed else 2))
-		bus.at = fposmod(bus.at+bus.speed*dt,lane.get_baked_length())
-		_pose(bus)
+		_steer(bus,target,dt)
 	if engine:
 		engine.position = car.position
-		engine.pitch_scale = 0.85+minf(1.6,car.linear_velocity.length()*0.11)
+		var speed := car.linear_velocity.length()
+		var gear := mini(3,int(speed/5))
+		engine.pitch_scale = lerpf(engine.pitch_scale,0.82+gear*0.16+(speed-gear*5)*0.17,dt*10)
+		squeal.volume_db = clampf(-38+absf(car.linear_velocity.dot(car.global_basis.x))*10,-60,-10) if speed>3 else -70
+		var change := (car.linear_velocity-previous_velocity).length()
+		if change>1.4 and car.get_contact_count()>0 and not impact.playing:
+			impact.volume_db = clampf(linear_to_db(change/12.0),-22,-2)
+			impact.pitch_scale = clampf(1.25-change*0.03,0.7,1.2)
+			impact.play()
+		previous_velocity = car.linear_velocity
 
 func _process(_delta: float) -> void:
 	# Only upload joint transforms once per displayed frame.
@@ -229,10 +328,11 @@ func _loop(kind: int) -> AudioStreamWAV:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 528+kind
 	var data := PackedByteArray()
-	data.resize(44100*2)
+	var frames := 4410 if kind == 3 else 44100
+	data.resize(frames*2)
 	var low := 0.0
 	var slow := 0.0
-	for i in 44100:
+	for i in frames:
 		var t := TAU*i/11025.0
 		low = lerpf(low,rng.randf_range(-1,1),0.24)
 		slow = lerpf(slow,low,0.045)
@@ -241,17 +341,34 @@ func _loop(kind: int) -> AudioStreamWAV:
 			sample = (low-slow+0.08*sin(375*t+5*sin(3*t)))*(0.95+0.45*sin(t*0.5))
 		elif kind == 2:
 			sample = 0.33*sin(55*t)+0.19*sin(110*t)+0.13*sin(165*t)+0.26*slow
-		data.encode_s16(i*2,int(clampf(sample,-1,1)*30000*minf(1,minf(i,44099-i)/90.0)))
+		elif kind == 3:
+			sample = (low*2.4+0.65*sin(78*t)+0.25*sin(213*t))*exp(-t*2.6)
+		elif kind == 4:
+			sample = rng.randf_range(-0.35,0.35)+low*0.3
+		elif kind == 5:
+			sample = 0.23*sin(917*t+4*sin(9*t))+0.28*low
+		data.encode_s16(i*2,int(clampf(sample,-1,1)*30000*minf(1,minf(i,frames-1-i)/90.0)))
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
 	stream.mix_rate = 11025
 	stream.data = data
-	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	stream.loop_end = 44100
+	if kind != 3:
+		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		stream.loop_end = frames
 	loops[kind] = stream
 	return stream
 
 func _soundscape() -> void:
+	car.max_contacts_reported = 8
+	impact = AudioStreamPlayer3D.new()
+	impact.stream = _loop(3)
+	impact.unit_size = 7
+	car.add_child(impact)
+	squeal = AudioStreamPlayer3D.new()
+	squeal.stream = _loop(5)
+	squeal.volume_db = -70
+	car.add_child(squeal)
+	squeal.play()
 	var bed := AudioStreamPlayer.new()
 	bed.stream = _loop(0)
 	bed.volume_db = -21

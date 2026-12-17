@@ -1,5 +1,7 @@
 # Nairobi Underground
 
+**NB — NO DOWNLOADS.** Use only files and tools already on this computer. Do not download or install anything.
+
 **Game design and technical plan • Draft 01**  
 Windows PC · Offline single player · Third-person 3D · Godot 4 Compatibility · GDScript
 

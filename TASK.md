@@ -1,5 +1,7 @@
 # Nairobi Underground • Agent handoff
 
+**NB — NO DOWNLOADS.** Use only files and tools already on this computer. Do not download or install anything.
+
 **Start here.** The goal is a single-player Windows game in which you can walk up to a parked car, drive across a fictional Nairobi neighborhood, get out and return to the same car. The first playable milestone is a test yard. The full design lives in [NAIROBI-UNDERGROUND.md](NAIROBI-UNDERGROUND.md).
 
 ## Before editing
@@ -15,7 +17,7 @@ In VS Code press **Ctrl+Shift+P**, choose **Tasks: Run Task**, then select a row
 
 | Task | PowerShell | When to use |
 | --- | --- | --- |
-| Nairobi: Setup | `.\Nairobi.ps1 Setup` | First install or interrupted setup. Ctrl+Shift+B also runs this task. |
+| Nairobi: Setup | Do not run | Ctrl+Shift+B also runs Setup, which can download files. |
 | Nairobi: Editor | `.\Nairobi.ps1 Editor` | Open Godot for scene editing. |
 | Nairobi: Run | `.\Nairobi.ps1 Run` | Launch the current scene tree for interactive testing. Close with Alt+F4. |
 | Nairobi: Check | `.\Nairobi.ps1 Check` | Run headless scene and control tests. |
@@ -24,7 +26,7 @@ In VS Code press **Ctrl+Shift+P**, choose **Tasks: Run Task**, then select a row
 | Nairobi: Release ZIPs | `.\Release.ps1` | Build the Windows playtest ZIP, verify extracted hashes and run the direct EXE core loop. Use this task for the signed runtime and adjacent game data. |
 | Nairobi: Export | `.\Nairobi.ps1 Export` | Build Windows x64 and run a 90-frame smoke test. |
 
-Setup pins standard Godot 4.8 stable, verifies SHA-256 and extracts the Windows templates from the official archive. Check the Setup terminal before starting another download. If interrupted, leave the partial file in place and rerun Setup after closing Godot. On checksum failure, verify the official digest and isolate the bad partial archive. Never skip verification. Use Run for everyday testing to avoid reinstalling tools.
+Use the existing local Godot 4.8 stable engine and templates. If they are missing, report the missing files. Use Run for everyday testing.
 
 For a quick headless check after changes, run these separately. Check the output for script and resource errors even when the exit code is zero.
 
@@ -215,3 +217,10 @@ Local evidence is in `build/district-20261217-142235/` (district.pck, district.l
 - Updated Release.ps1, release/VerifyPortable.ps1, release/PLAY.txt and release/KNOWN-ISSUES.txt. The EXE is byte-identical to the existing signed Godot 4.8 desktop engine. Its signature verifies the engine only. The engine discovers the matching game pack automatically and runs in game mode. The window shows DEBUG. No separately installed editor, scripts, installation or security policy changes are needed to play.
 - Extracted file hashes matched. Launching without arguments created the Nairobi Underground game window, confirmed by process-specific window enumeration, and preserved the existing save hash. A separate 90-frame run loaded Main.tscn on Iris Xe and exited 0. The external automated driver passed twice, including under network restrictions with the known certificate-store warning. It walked to dispatch, collected the ball, drove to Soko, exited, delivered, returned to the same car, re-entered and reloaded a temporary slot with one payout. No physical network disconnection was performed.
 - Evidence includes SHA256SUMS.txt, graphics.log and playtest logs in that release folder. Recheck using `.\release\VerifyPortable.ps1 -Folder build\release-20261217-145651 -Standalone`. The six planned phases now have a Windows playtest package. Manual handling and audio feedback remain useful for future tuning.
+
+## 17 Dec 2026 - Vehicle contact update by Codex
+
+- Use `build/release-20261217-154426/Fresh Standalone/NairobiUnderground.exe` with its sibling PCK. Earlier builds have non-solid moving traffic. No downloads or installs. Added the owner's no-downloads notice to all four Markdown files.
+- Updated StreetLife, BeforeKickoff, Bodywork and Hatchback. Moving matatus are 2,350 kg rigid bodies with lane steering, braking, lateral grip and collision response. They remain upright on the flat traffic loop. Added brake lights, synthesized impact audio and clearance around restored saves. Updated the release notes and credits.
+- Framework checks passed in source and exported PCK, including rear, side and head-on impacts at 17 m/s hatchback speed, braking behind a parked car, restored-position clearance, both road laps, missions, saves and challenges. The extracted game passed the delivery, re-entry and reload test.
+- YardBenchmark ignores focus changes only in unattended previews. The first rendered yard run had one 1,523 ms frame. The repeat averaged 30 FPS with a 34.39 ms maximum. Market p95 was 35.08 then 34.77 ms. These are short previews. The full Phase 5 benchmark predates the traffic changes. Next check manual handling and sound balance in the new build.

@@ -606,9 +606,63 @@ func verify_estate(scene: PackedScene) -> void:
 		await walk_path(player,waypoints,"stairs" if stairs else "ramp")
 		check(absf(player.position.y - 1.2) < 0.1, "Pitch elevation")
 	await walk_path(player,[Vector2(210,192),Vector2(180,192),Vector2(68,192),Vector2(68,110)],"west exit and sidewalk")
+	await verify_traffic(life,car)
 	print("DISTRICT_CHECK_FINISHED failures=", failures)
 	main.queue_free()
 	await ticks(3)
+
+
+func verify_traffic(life: Node, car: RigidBody3D) -> void:
+	var bus: RigidBody3D = life.buses[0].body
+	for other in life.buses.slice(1):
+		other.body.queue_free()
+	life.buses.resize(1)
+	await ticks(3)
+	place_car(car,bus.position+Vector3.UP*0.6)
+	var saved := car.position
+	life.clear_restored_positions()
+	check(car.position == saved and bus.position.distance_to(saved)>7,"Clear traffic around restored car")
+	place_car(car,Vector3(57,0.62,-180))
+	car.call("park")
+	place_car(bus,Vector3(57,0.02,-155))
+	bus.linear_velocity = Vector3.FORWARD*8
+	var signalled := false
+	for tick in 300:
+		var before := bus.linear_velocity.length()
+		await physics_frame
+		if bus.position.z < -165 and before > 1 and bus.linear_velocity.length() < before-0.015:
+			signalled = signalled or bus.get_node("BrakeLights").visible
+	check(signalled,"Approaching traffic signals braking")
+	check(bus.position.z > -175 and bus.linear_velocity.length()<0.25 and absf(car.position.z+180)<0.1,"Traffic brakes behind parked hatchback")
+	car.contact_monitor = true
+	car.max_contacts_reported = 12
+	for kind in ["rear","head-on","side"]:
+		place_car(bus,Vector3(57,0.02,-155))
+		bus.linear_velocity = Vector3.FORWARD*5
+		var start := Vector3(57,0.62,-144)
+		var direction := Vector3.FORWARD
+		if kind == "head-on":
+			start.z = -166
+			direction = Vector3.BACK
+		elif kind == "side":
+			start = Vector3(66,0.62,-157)
+			direction = Vector3.LEFT
+		place_car(car,start)
+		car.rotation.y = atan2(-direction.x,-direction.z)
+		car.linear_velocity = direction*17
+		car.call("drive",0,1,false)
+		var hit := false
+		var closing := 0.0
+		for tick in 75:
+			await physics_frame
+			if bus in car.get_colliding_bodies():
+				hit = true
+				closing = (car.linear_velocity-bus.linear_velocity).dot(direction)
+				break
+		car.call("park")
+		await ticks(8)
+		print("Traffic ",kind," contact=",hit," closing=",closing," gap=",(bus.position-car.position).dot(direction))
+		check(hit and closing<2.0 and (bus.position-car.position).dot(direction)>2.5,kind+" collision stops penetration")
 
 
 func job_scene(scene: PackedScene, path: String) -> Node:

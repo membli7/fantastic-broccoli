@@ -156,7 +156,7 @@ func hint() -> String:
 		if not _slow():
 			return ""
 		var recovery := "Hold %s 2s  Recover" % _binding("recover_car")
-		if controls.challenge == "relay":
+		if controls.challenge in ["relay","last_light"]:
 			return "%s  Exit" % _binding("interact")
 		if car.global_basis.y.y < 0.7:
 			return recovery

@@ -5,8 +5,8 @@ NAIROBI UNDERGROUND    /    Playtest notes
   is separate. If you see a project manager, close it and extract both
   NairobiUnderground files together again.
 - Keyboard and mouse only. Use Esc to resume after losing focus.
-- The city uses stylized geometry. Moving matatus and walkers are ambient
-  and can overlap the player. Their movement has no impact physics.
+- Moving matatus brake and collide with vehicles. Their suspension and
+  rollover are simplified. Pedestrians remain non-solid. There is no damage model.
 - Stop before leaving the car. If every exit is blocked, reposition it.
   Recovery needs a clear garage space and is disabled during challenges.
 - This build targets 1280 x 720 at 30 FPS. VSync is off, so tearing is possible.

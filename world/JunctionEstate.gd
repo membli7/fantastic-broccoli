@@ -33,6 +33,9 @@ func _ready() -> void:
 	life.name = "StreetLife"
 	add_child(life)
 	_batch()
+	var night := preload("res://world/Midnight.gd").new()
+	night.name = "Midnight"
+	add_child(night)
 
 
 func _details() -> void:
@@ -91,6 +94,7 @@ func _batch() -> void:
 	var mesh := BoxMesh.new()
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.38
 	mesh.material = mat
 	for cell in batches:
 		var group := MultiMeshInstance3D.new()
@@ -114,6 +118,7 @@ func signpost(words: String, e: float, n: float, y: float, yaw: float, height: f
 	label.font_size = 96
 	label.pixel_size = height / 72.0
 	label.outline_size = 9
+	label.shaded = false
 	label.visibility_range_end = 110
 	label.modulate = WHITE
 	label.position = Vector3(e,y,-n)

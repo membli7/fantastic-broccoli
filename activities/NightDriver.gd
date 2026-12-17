@@ -1,0 +1,138 @@
+extends RefCounted
+
+const MODEL = preload("res://vehicles/Hatchback.tscn")
+const CREWS := ["REDLINE","PHANTOM","KINGSWAY"]
+const COLORS := ["f42a42","a272ff","ffbb31"]
+var body: RigidBody3D
+var crew: int
+var path: Curve2D
+var offset := 0.0
+var finished := false
+var time := 0.0
+var side: float
+var seen := Vector3.ZERO
+var unseen := 0.0
+var jam := 0.0
+var reverse := 0.0
+var pass_timer := 0.0
+var tag := Label3D.new()
+
+func _init(district: Node, route: Curve2D, id: int, lane: float) -> void:
+	path = route
+	crew = id
+	side = lane
+	body = MODEL.instantiate()
+	body.get_node("Bodywork").paint = Color(COLORS[id])
+	district.add_child(body)
+	body.configure(0,[1,4,2][id])
+	body.spec.speed_limit = [17.0,16.5,19.5][id]
+	tag.text = CREWS[id]
+	tag.modulate = Color(COLORS[id])
+	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	tag.position.y = 2.3
+	tag.font_size = 40
+	tag.visibility_range_end = 58
+	body.add_child(tag)
+
+func place(at: Vector3, yaw: float) -> void:
+	body.global_transform = Transform3D(Basis(Vector3.UP,yaw),at)
+	body.linear_velocity = Vector3.ZERO
+	body.angular_velocity = Vector3.ZERO
+	body.prior = Vector3.ZERO
+	body.park()
+	body.sleeping = false
+
+func point() -> Vector2:
+	return Vector2(body.position.x,-body.position.z)
+
+func look(target: Vector3, host: Node3D) -> bool:
+	var eye := body.position+Vector3.UP*0.52
+	var delta := target-eye
+	if delta.length()>76 or (delta.length()>10 and -body.basis.z.dot(delta.normalized())<0.12):
+		return false
+	var query := PhysicsRayQueryParameters3D.create(eye,target,5)
+	query.exclude = [body.get_rid()]
+	var hit := body.get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty() and hit.collider!=host:
+		return false
+	seen = target
+	return true
+
+func _blocked(shift: float, length: float) -> bool:
+	var eye := body.position+body.basis.x*shift
+	var ray := PhysicsRayQueryParameters3D.create(eye,eye-body.basis.z*length,5)
+	ray.exclude = [body.get_rid()]
+	return not body.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+func tick(dt: float, chase: bool, visible: bool, elapsed: float) -> void:
+	var p := point()
+	var end := path.get_baked_length()
+	var near := path.get_closest_offset(p)
+	if near<offset+24 or chase:
+		offset = maxf(offset,near)
+	if not chase and offset>=end-0.01 and not finished:
+		finished = true
+		time = elapsed
+	# Drivers continue through the timing line to leave the bridge clear.
+	var ahead := minf(near+8.5,end)
+	var tangent := path.sample_baked(ahead)-path.sample_baked(maxf(0,ahead-1))
+	var normal := Vector2(-tangent.y,tangent.x).normalized()
+	var speed := body.linear_velocity.length()
+	var goal := path.sample_baked(ahead)
+	var limit: float = [13.4,13.0,15.2][crew]
+	if chase:
+		var last := Vector2(seen.x,-seen.z)
+		unseen = 0 if visible else unseen+dt
+		if unseen>=8:
+			# Sweep the road on either side of the last observation.
+			var middle := path.get_closest_offset(last)
+			var direction := 1 if crew%2 else -1
+			last = path.sample_baked(clampf(middle+direction*12*cos((unseen-8)*0.45),0,end))
+		if visible or p.distance_to(last)<25 or near>end-2 or near>=path.get_closest_offset(last):
+			goal = last
+		limit = 15.5 if visible else 10.0
+		if visible:
+			var gap := p.distance_to(last)
+			limit = minf(limit,maxf(0,gap-5.8)*1.15)
+			if gap<6.1:
+				body.park()
+				return
+		if not visible and p.distance_to(last)<5:
+			body.park()
+			return
+	elif finished:
+		goal += Vector2(35,0)
+		if p.x>252:
+			body.park()
+			return
+	else:
+		pass_timer = maxf(0,pass_timer-dt)
+		if _blocked(0,6+speed*0.55) and pass_timer<=0:
+			if not _blocked(side*1.7,15):
+				pass_timer = 2.7
+			else:
+				limit = 4
+		var lane := side*(-1 if pass_timer>0 else 1)
+		if crew==0 and pass_timer<=0:
+			var player_car := body.get_node("../../Hatchback") as Node3D
+			var tail := body.to_local(player_car.global_position)
+			if tail.z>5 and tail.z<12 and absf(tail.x)<6:
+				lane = clampf(side-tail.x*0.45,-3,3)
+		goal += normal*lane
+		var bend := path.sample_baked(minf(end,ahead+13))-path.sample_baked(ahead)
+		if bend.length()>1 and absf(tangent.angle_to(bend))>0.17:
+			limit = [8.5,10.2,8.0][crew]
+	var heading := Vector2(-body.basis.z.x,body.basis.z.z)
+	var error := heading.angle_to(goal-p)
+	if absf(error)>0.33:
+		limit = minf(limit,7.8)
+	jam = jam+dt if speed<0.7 else 0.0
+	if jam>1.3:
+		reverse = 2.4
+		pass_timer = 5.8
+		jam = 0
+	if reverse>0:
+		reverse -= dt
+		body.drive(clampf(error*2,-1,1),-1,false)
+	else:
+		body.drive(clampf(-error*2.55,-1,1),clampf((limit-speed)*0.67,-1,1),false)

@@ -9,7 +9,8 @@ const ORGANIZER := Vector3(269,1.2,-210)
 const PARK := Vector3(305,0,-250)
 const GATE := Vector3(284,1.2,-224)
 const TITLES := ["Meet the dispatcher at the garage", "Collect the match ball", "Drive to the market approach", "Park at Soko and walk onto the pitch", "Give the ball to the organizer", "Free roam"]
-var slot := "user://junction-slot1.json"
+var slot := "user://midnight-slot1.json"
+@onready var story := preload("res://activities/LastLight.gd").new()
 var store: Store
 var step := 0
 var paid := false
@@ -41,6 +42,8 @@ func _ready() -> void:
 	events.name = "Challenges"
 	add_child(events)
 	events.setup(self)
+	add_child(story)
+	story.setup(self)
 	$"../Session/GameInput".pause_changed.connect(_pause)
 
 
@@ -116,7 +119,7 @@ func _near(point: Vector3) -> bool:
 
 
 func hint() -> String:
-	if not initialized or transfer.seated or store.locked:
+	if not initialized or transfer.seated or store.locked or story.stage or story.menu:
 		return ""
 	if step == 5 and events.offer() != "":
 		return events.offer()
@@ -130,6 +133,8 @@ func hint() -> String:
 
 
 func interact() -> bool:
+	if story.stage or story.menu:
+		return false
 	if step == 5 and not store.locked and events.interact():
 		return true
 	if hint().is_empty():
@@ -175,6 +180,8 @@ func _physics_process(delta: float) -> void:
 		_restore()
 		initialized = true
 		events.resume()
+		story.resume()
+		district.get_node("StreetLife").clear_restored_positions()
 		_was_driving = transfer.seated
 		_display()
 		return
@@ -186,6 +193,7 @@ func _physics_process(delta: float) -> void:
 		_display()
 		return
 	events.tick(delta)
+	story.tick(delta)
 	if step == 2 and transfer.seated and Rect2(300,239,38,22).has_point(Vector2(car.position.x,-car.position.z)):
 		_advance(3)
 	elif step == 3 and not transfer.seated and _in_lot() and player.is_on_floor() and player.position.y > 1.1 and Rect2(205,175,80,60).has_point(Vector2(player.position.x,-player.position.z)):
@@ -228,6 +236,14 @@ func _display() -> void:
 		caption = events.status()
 	elif step == 5 and _message_time <= 0 and not store.locked:
 		caption = "JUNCTION   /   KSh %d   /   REP %d   /   Best %.1f s\n%s" % [ksh,reputation,best_ms/1000.0,goal]
+	if story.available():
+		caption = story.status()
+		marker.visible = story.target.is_finite() and story.target.distance_to(player.position)>2
+		if marker.visible:
+			marker.position = story.target+Vector3.UP*3.1
+			marker.text = "%d m\nv" % roundi(story.target.distance_to(player.position))
+		if _message_time>0:
+			caption += "\n"+_message
 	if objective.text != caption:
 		objective.text = caption
 		objective.reset_size()
@@ -274,6 +290,7 @@ func _snapshot() -> Dictionary:
 		data.mode = "foot"
 		data.player = events.return_player
 		data.car = events.return_car
+	story.write(data)
 	return data
 
 
@@ -321,6 +338,7 @@ func _restore() -> void:
 	if record.is_empty():
 		return
 	_apply(record)
+	story.load_record(record)
 	events.load_scores(record)
 	if store.recovered:
 		_warn("Recovered the last valid backup")
