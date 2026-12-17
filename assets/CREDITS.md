@@ -18,6 +18,8 @@ All Phase 5 assets are original procedural work created for Nairobi Underground 
 | vehicles/Bodywork.gd | Crew liveries, roof stripes, scuffs and headlights |
 | world/RainSurface.gdshader, Masonry.gdshader and Clouds.gdshader | Locally generated surface grain, wet asphalt, skyline windows and cloud cover |
 | core/Coachwork.gd, actors/Player.gd, vehicles/Glass.gdshader and GroundShade.gdshader | Rounded vehicle and character parts, tinted glass, contact shadow and tail lamp reflections |
+| vehicles/Enamel.gdshader and Transit.gdshader | Contoured hatchback paint, arches, roof stripes and matatu detailing |
+| world/Flats.gdshader and JunctionEstate.gd | Apartment glazing, room lights, balconies, tanks, shopfronts and garage fittings |
 | ui/NightMap.gd and activities/LastLight.gd | District map, race gates and garage interface |
 
 These assets are part of the project source. No separate third-party asset license or attribution is required for these procedural additions. Godot and its built-in resources retain their own licenses.

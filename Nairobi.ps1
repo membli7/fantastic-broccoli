@@ -120,7 +120,7 @@ if ($Action -eq 'Verify') {
         $report = Join-Path $build 'yard-timing.log'
         $env:NAIROBI_PREVIEW = $build
         Invoke-Engine --main-pack $pack --log-file $report --script (Join-Path $PSScriptRoot 'tests/YardBenchmark.gd') --quit-after 720
-        foreach ($view in 'estate','bridge','market','garage','grid','blackout','garage_menu') {
+        foreach ($view in 'estate','bridge','market','garage','grid','blackout','garage_menu','body','apartments','matatu') {
             if (!(Test-Path -LiteralPath (Join-Path $build "$view.png"))) { throw "Missing $view preview" }
         }
         Assert-EngineLog $report

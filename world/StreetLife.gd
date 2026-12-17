@@ -85,15 +85,22 @@ func _bodywork(i: int) -> MultiMesh:
 	var van := Node3D.new()
 	_part(van,Vector3(0,1,0),Vector3(2.1,1.35,5.3),PAINT[i])
 	_part(van,Vector3(0,1.88,0),Vector3(2.04,0.93,5.12),"183349")
-	_part(van,Vector3(0,2.37,0),Vector3(2.12,0.16,5.31),"fff3d0")
+	_part(van,Vector3(0,2.37,0.10),Vector3(2.12,0.16,5.11),"fff3d0")
 	_part(van,Vector3(0,1.31,0),Vector3(2.13,0.18,5.33),"ffc326")
+	for z in [-1,1]:
+		_part(van,Vector3(0,0.434,z*2.676),Vector3(2.07,0.18,0.12),"20232b")
+		_part(van,Vector3(0,0.676,z*2.672),Vector3(0.52,0.14,0.044),"eabe39" if z>0 else "f3f0de")
 	for s in [-1,1]:
+		_part(van,Vector3(s*1.122,1.69,-2.09),Vector3(0.18,0.31,0.16),"17212a")
+		_part(van,Vector3(s*0.879,2.537,0),Vector3(0.077,0.086,4.48),"242932")
+		_part(van,Vector3(s*1.057,0.75,0),Vector3(0.053,0.087,4.99),"e5ddbd")
+		_part(van,Vector3(s*1.016,1.97,0.081),Vector3(0.036,0.04,4.77),"131d2c")
 		for j in 5:
-			_part(van,Vector3(s*1.03,1.88,j-2),Vector3(0.05,0.91,0.08),"fff3d0")
+			_part(van,Vector3(s*1.008,1.88,j-2),Vector3(0.05,0.91,0.08),"fff3d0").rotation.z = s*0.038
 		for z in [-1,1]:
 			_part(van,Vector3(0.74*s,0.82,z*2.66),Vector3(0.39,0.24,0.08),"ff5233" if z>0 else "fff4bd")
-	var paint := StandardMaterial3D.new()
-	paint.vertex_color_use_as_albedo = true
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://vehicles/Transit.gdshader")
 	var boxes := preload("res://core/Coachwork.gd").rounded(Vector3.ONE,0.055)
 	boxes.surface_set_material(0,paint)
 	var batch := MultiMesh.new()
@@ -126,13 +133,29 @@ func _van(i: int) -> Node3D:
 				var disc := _part(wheels,Vector3(s*0.96,0.38,z),Vector3.ONE,"111518" if tire else "98a4ad")
 				disc.mesh = rim
 				disc.rotation.z = PI/2
-	preload("res://core/RigidVisual.gd").combine(wheels,100)
+			for j in 6:
+				var a := j*TAU/6
+				var hole := _part(wheels,Vector3(s*1.116,0.38+0.154*cos(a),z+0.154*sin(a)),Vector3(0.018,0.062,0.072),"171b22")
+				hole.rotation.x = a
+	preload("res://core/RigidVisual.gd").combine(wheels,86)
+	var shade := MeshInstance3D.new()
+	var patch := PlaneMesh.new()
+	patch.size = Vector2(3.4,7.78)
+	var finish := ShaderMaterial.new()
+	finish.shader = preload("res://vehicles/GroundShade.gdshader")
+	patch.material = finish
+	shade.mesh = patch
+	shade.position.y = 0.057
+	shade.visibility_range_end = 62
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	van.add_child(shade)
 	var board := Label3D.new()
 	board.text = ["11  SOKO","24  DARAJA","08  JUA","37  UWANJA"][i]
 	board.font_size = 48
 	board.pixel_size = 0.004
-	board.position = Vector3(0,2.13,-2.58)
-	board.rotation.y = PI
+	board.position = Vector3(0,2.13,-2.43)
+	board.rotation = Vector3(0,PI,0)
+	board.rotate_object_local(Vector3.RIGHT,0.217)
 	board.visibility_range_end = 60
 	van.add_child(board)
 	return van
@@ -209,11 +232,10 @@ func _walker(points: Array) -> void:
 func _batch_walkers() -> void:
 	# Keep the animated joint transforms, but submit all ten walkers together.
 	var batch := MultiMeshInstance3D.new()
-	var boxes := BoxMesh.new()
 	var paint := StandardMaterial3D.new()
 	paint.vertex_color_use_as_albedo = true
-	boxes.material = paint
-	crowd_mesh.mesh = boxes
+	rounded_person.surface_set_material(0,paint)
+	crowd_mesh.mesh = rounded_person
 	crowd_mesh.transform_format = MultiMesh.TRANSFORM_3D
 	crowd_mesh.use_colors = true
 	var count := 0

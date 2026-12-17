@@ -89,6 +89,31 @@ func district_preview() -> void:
 		await physics_frame
 	job.step = 0
 	job.events.tick(0)
+	await physics_frame
+	job.events._place_car(Vector3(48,0.64,-85),0,true)
+	job.set_physics_process(false)
+	job.marker.hide()
+	var camera_node := root.get_camera_3d()
+	var rig_node := main.get_node("CameraRig")
+	var pose := camera_node.transform
+	rig_node.set_physics_process(false)
+	camera_node.reparent(main)
+	main.get_node("YardHUD").hide()
+	for shot in ["body","apartments","matatu"]:
+		camera_node.position = Vector3(51.7,1.46,-88.5) if shot=="body" else Vector3(76,3.6,-94)
+		camera_node.look_at(Vector3(48,0.72,-85) if shot=="body" else Vector3(98,6,-119))
+		if shot=="matatu":
+			var van = job.district.get_node("StreetLife").buses[0].body
+			camera_node.position = van.to_global(Vector3(4.4,1.6,-8.4))
+			camera_node.look_at(van.position+Vector3.UP*1.2)
+		for i in 10:
+			await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(folder.path_join(shot+".png"))
+	camera_node.reparent(rig_node.get_node("SpringArm3D"))
+	camera_node.transform = pose
+	rig_node.set_physics_process(true)
+	main.get_node("YardHUD").show()
+	job.set_physics_process(true)
 	for mode in ["garage_menu","grid","blackout"]:
 		await physics_frame
 		if mode=="garage_menu":

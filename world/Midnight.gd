@@ -22,19 +22,6 @@ func _ready() -> void:
 	var amber := Color("ffce87")
 	var teal := Color("40ffde")
 	var rose := Color("ff438a")
-	for x in [18,98,145,192,239,286,367]:
-		for n in [24,119,158,269,355]:
-			if x == 286 and n == 269:
-				continue
-			for f in 2+(x+n)%5:
-				for k in range(-8,9,4):
-					if (x+n+f+k)%3 == 0:
-						continue
-					for side in [-1,1]:
-						var tint := amber if (k+f+n)%3 else Color("90b4ca")
-						_glow(Vector3(x+k,1.8+3.2*f,-n+10.22*side),Vector3(2.7,1.24,0.05),tint)
-						if k<8:
-							_glow(Vector3(x+13.22*side,1.8+3.2*f,-n+k+2),Vector3(0.05,1.24,2.7),tint)
 	for x in [47,73,317,343]:
 		for n in [121,166,211,266]:
 			if x == 317 and n == 266:
@@ -42,6 +29,8 @@ func _ready() -> void:
 			var pos := Vector3(x+2*signf(200-x),6.36,-n)
 			_glow(pos,Vector3(0.8,0.11,0.4),amber)
 			lamps.append(pos)
+	for j in range(60,91,5):
+		_glow(Vector3(41.6,5.31,-j),Vector3(0.93,0.036,0.5),Color("dfedff"))
 	for n in [65,75,85]:
 		_glow(Vector3(42.53,5.8,-n),Vector3(0.1,0.2,9.6),teal)
 	for n in [230,236,242]:
@@ -123,6 +112,7 @@ func _weather() -> void:
 
 func switch_off(value: bool) -> void:
 	blackout = value
+	get_parent().apartments.set_shader_parameter("powered",not value)
 	get_parent().pavement.set_shader_parameter("powered",not value)
 	grid.visible = not value
 	for light in pitch:

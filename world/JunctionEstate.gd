@@ -13,6 +13,7 @@ const GREEN := Color("61864a")
 const DARK := Color("20303a")
 var route := PackedVector2Array()
 var batches := {}
+var apartments := ShaderMaterial.new()
 var pavement := ShaderMaterial.new()
 @onready var solids := StaticBody3D.new()
 
@@ -119,7 +120,7 @@ func _details() -> void:
 				trees.set_instance_color(idx,tint)
 				idx += 1
 		group.multimesh = trees
-		group.visibility_range_end = 184
+		group.visibility_range_end = 150
 		add_child(group)
 
 
@@ -129,7 +130,7 @@ func block(e: float, n: float, y: float, w: float, h: float, d: float, color: Co
 	if color.a > 0:
 		# A world-wide bounding box forced every window and roof into every
 		# camera and shadow pass. Cull local groups as a unit instead.
-		var cell := Vector3i(floori(e/100),floori(n/100),int(color==ROAD))
+		var cell := Vector3i(floori(e/100),floori(n/100),2 if solid and w==26 and d==20 else int(color==ROAD))
 		if not batches.has(cell):
 			batches[cell] = []
 		batches[cell].append([pose.scaled_local(size),color])
@@ -167,6 +168,10 @@ func _batch() -> void:
 		add_child(sky)
 	pavement.shader = preload("res://world/RainSurface.gdshader")
 	pavement.set_shader_parameter("grain",texture)
+	apartments.shader = preload("res://world/Flats.gdshader")
+	apartments.set_shader_parameter("grain",texture)
+	var flat := BoxMesh.new()
+	flat.material = apartments
 	var mesh := BoxMesh.new()
 	mesh.material = surface
 	var road := BoxMesh.new()
@@ -176,14 +181,14 @@ func _batch() -> void:
 		var multi := MultiMesh.new()
 		multi.transform_format = MultiMesh.TRANSFORM_3D
 		multi.use_colors = true
-		multi.mesh = road if cell.z else mesh
+		multi.mesh = [mesh,road,flat][cell.z]
 		var parts: Array = batches[cell]
 		multi.instance_count = parts.size()
 		for i in parts.size():
 			multi.set_instance_transform(i,parts[i][0])
 			multi.set_instance_color(i,parts[i][1])
 		group.multimesh = multi
-		if cell.z or cell.x<0 or cell.x>3 or cell.y<0 or cell.y>3:
+		if cell.z==1 or cell.x<0 or cell.x>3 or cell.y<0 or cell.y>3:
 			group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(group)
 	batches.clear()
@@ -245,7 +250,21 @@ func _landmarks() -> void:
 		block(40.1,n,2,0.18,4,8,DARK)
 		for j in 9:
 			block(40.22,n,0.25+j*0.42,0.1,0.08,8,BLUE)
+		for side in [-1,1]:
+			block(40.24,n+side*4.15,2.08,0.43,4.16,0.27,Color("687276"))
+			block(40.38,n+side*4.15,0.52,0.21,1.04,0.33,GOLD)
+			for k in 3:
+				block(40.51,n+side*4.15,0.2+k*0.33,0.03,0.132,0.334,DARK)
+		block(40.25,n,4.08,0.46,0.23,8.65,Color("979898"))
+		block(40.37,n,0.45,0.12,0.068,0.7,Color("929999"))
 	block(40,75,5.9,5,0.38,32,GOLD)
+	for j in range(60,91,5):
+		block(41.1,j,5.59,2.19,0.21,0.14,DARK)
+		block(41.6,j,5.39,0.98,0.14,0.55,DARK)
+	for j in 3:
+		block(34+2.1*j,70,6.61,1.68,1.22,1.91,Color("868d8d"))
+		for k in 5:
+			block(34.86+2.1*j,70,6.23+k*0.15,0.04,0.064,1.47,DARK)
 	signpost("JUNCTION   /   GARAGE",40.2,75,4.95,PI/2,1.15)
 	signpost("KARIBU",40.3,85,2,PI/2,0.85)
 	# Matatu stage and striped shelters alongside the northern approach.
@@ -361,32 +380,64 @@ func _access(edge: float, n: float, run: float, side: int, stairs: bool) -> void
 
 
 func _blocks() -> void:
-	var palette := [RED,TEAL,Color("dd9941"),Color("c9a57e"),BLUE]
+	var vessel := CylinderMesh.new()
+	vessel.height = 2.42
+	vessel.top_radius = 1.14
+	vessel.bottom_radius = 1.25
+	vessel.radial_segments = 12
+	var plastic := StandardMaterial3D.new()
+	plastic.albedo_color = Color("253539")
+	vessel.material = plastic
+	var palette := [Color("a87963"),Color("72918c"),Color("c7986e"),Color("d1c7ac"),Color("8092a0")]
 	for x in [18,98,145,192,239,286,367]:
 		for n in [24,119,158,269,355]:
 			if x == 286 and n == 269:
 				continue
 			var floors: int = 2 + (x+n)%5
 			var height := floors*3.2
-			block(x,n,height/2,26,height,20,palette[(x+n)%5],true)
-			block(x,n,height,27,0.4,21,WHITE)
+			var style: int = (3*x+n*7)%5
+			var wall: Color = palette[style]
+			block(x,n,height/2,26,height,20,wall,true)
+			block(x,n,0.045,29,0.09,24.2,Color("908d83"))
+			for end in [-1,1]:
+				block(x+end*14.42,n,0.087,0.16,0.07,24.2,Color("c2beb4"))
+				block(x,n+end*12.01,0.087,28.94,0.07,0.18,Color("c2beb4"))
+			if n in [119,158,269] and x in [18,98,286,367]:
+				var shops := ["KIBANDA","MAMA NIA","KINYOZI","DUKA","CHAPATI","DAWA"]
+				var shop: String = shops[(x*7+n)%shops.size()]
+				block(x-6.45,n-11.54,2.787,7.84,0.68,0.17,DARK)
+				signpost(shop,x-6.45,n-11.64,2.775,0,0.4)
+			block(x,n,height,26.7,0.36,20.7,WALK)
 			block(x+6,n,height+1.4,5,2.8,5,DARK)
+			block(x+6,n,height+2.83,5.4,0.15,5.4,WALK)
+			# Rooftop tank, parapet and radio aerial.
+			var tank := MeshInstance3D.new()
+			tank.mesh = vessel
+			tank.position = Vector3(x-5,height+1.45,-n+3)
+			tank.visibility_range_end = 104
+			add_child(tank)
+			block(x+5,n,height+4.1,0.076,3.7,0.076,DARK)
 			for s in [-1,1]:
-				block(x,n+10.29*s,1.24,2.32,2.48,0.18,DARK)
-				block(x,n+10.83*s,2.62,4.2,0.12,1.48,TEAL)
-				block(x,n+10.4*s,1.2,0.06,2.4,0.06,WHITE)
-				for f in floors:
-					block(x,n+10.31*s,1.03+f*3.2,25.6,0.13,0.52,WALK)
-					block(x+13.31*s,n,1.03+f*3.2,0.52,0.13,20,WALK)
-			for f in floors:
-				for s in [-1,1]:
-					block(x,n+10.1*s,1.8+f*3.2,23,1.5,0.15,DARK)
-					block(x+13.1*s,n,1.8+f*3.2,0.15,1.5,17,DARK)
-			for s in [-1,1]:
-				for j in range(-10,11,4):
-					block(x+j,n+10.2*s,height/2,0.48,height,0.32,WHITE)
-				for j in range(-8,9,4):
-					block(x+13.2*s,n+j,height/2,0.32,height,0.48,WHITE)
+				block(x,n+9.85*s,height+0.42,26,0.62,0.26,wall)
+				block(x+12.87*s,n,height+0.42,0.26,0.62,20,wall)
+				block(x,n+10.14*s,1.28,2.94,2.56,0.28,DARK)
+				block(x,n+10.31*s,1.21,2.48,2.42,0.08,Color("345057"))
+				block(x,n+10.39*s,1.21,0.064,2.42,0.09,Color("919ba1"))
+				block(x,n+10.76*s,2.7,25.8,0.14,1.54,TEAL if style%2 else RED)
+				block(x,n+11.51*s,2.61,25.8,0.23,0.09,WHITE)
+				for f in range(1,floors):
+					var y := f*3.2
+					block(x,n+10.1*s,y,26.2,0.16,0.25,WALK)
+					block(x+13.1*s,n,y,0.25,0.16,20,WALK)
+					if style==3:
+						continue
+					var bx: float = x+(-6.5 if (s==1)!=(style==2) else 6.5)
+					block(bx,n+10.72*s,y,6.9,0.2,1.6,WALK)
+					block(bx,n+11.46*s,y+0.4,6.9,0.7,0.12,wall)
+					block(bx,n+11.46*s,y+1.06,6.92,0.066,0.07,DARK)
+					for t in [-1,1]:
+						block(bx+t*3.4,n+10.72*s,y+0.55,0.1,1.04,1.53,wall)
+						block(bx+t*1.2,n+11.46*s,y+0.88,0.052,0.38,0.05,DARK)
 	for x in [46,75,315,345]:
 		for n in range(130,262,22):
 			if x == 315 and n > 225:
