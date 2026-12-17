@@ -58,7 +58,7 @@ Complete in order. Use GDScript, simple geometry and keyboard/mouse first. The t
 | 2 | **Complete** — 400 m square Junction Estate blockout with road loop, garage, stage, bridge, market and pitch. | Both driving directions and both walking routes passed in source and exported PCK. See the Phase 2 handoff. |
 | 3 | **Complete** — Before Kickoff, versioned saves, parked vehicle persistence and one-time rewards. | Source and exported PCK passed reloads before and after handover, damaged-save recovery, failed-write and replay tests. |
 | 4 | **Complete** — Passing gates and mixed driving/running relay. | Both retries and saved records passed the 17 Dec 2026 source checks. |
-| 5 | **Implemented, performance target open** — Original scenery, synthesized audio, traffic and pedestrians. | Three routes and ten minutes of free roam measured. Two routes exceeded 35 ms p95. See the 17 Dec handoff. |
+| 5 | **Complete** — Original scenery, synthesized audio, traffic and pedestrians. | All three routes and ten minutes of free roam passed on AC power. Worst segment p95 was 34.708 ms. Peak private memory was 461.37 MB. |
 | 6 | Package Windows release, controls, licenses and known issues. | Launch from a fresh folder without the editor or network and repeat the core loop. |
 
 ## End every handoff
@@ -185,3 +185,18 @@ Update only completed checkboxes. Append a dated entry with owner, files changed
 - The intermediate export in build/district-20261217-140846 recorded route p95 values of 35.057, 34.994 and 35.172 ms. A 139.98 ms market frame and 117.404 ms free-roam start frame were recorded. This trial was stopped before free roam finished. It cannot establish acceptance for the revised district.
 - Then split world/JunctionEstate.gd geometry into 100 m cells, switched world/JunctionEstate.tscn to one shadow projection and updated world/StreetLife.gd to upload the pedestrian batch once per displayed frame. Source and exported PCK passed Nairobi Verify with zero regression failures. Rendered previews checked. The short battery-powered market preview measured 35.91 ms p95 across 90 frames. No new standalone EXE was built.
 - Pending AC power for the full timed run on these changes. Run .\Benchmark.ps1 after plugging in. Check summary.csv, district.log and memory.csv for all three 90-second routes, ten minutes of free roam, stalls and memory growth before closing Phase 5.
+
+## 17 Dec 2026 - Phase 5 accepted by Codex
+
+Ran `.\Benchmark.ps1` from clean revision `404bdd3` on AC power. A fresh Windows PCK ran in Godot 4.8 outside the editor on Intel Iris Xe at 1280 × 720, Compatibility, VSync off, 30 FPS cap. After one warm-up, the automated driver repeated the garage-to-pitch trip three times and drove four full laps plus part of a fifth during ten minutes of free roam. The command exited 0 with DISTRICT_RUN_OK.
+
+| Segment | Frames | p95 ms | Maximum ms | Frames ≥100 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Route 1 | 2700 | 34.399 | 39.013 | 0 |
+| Route 2 | 2700 | 34.294 | 39.691 | 0 |
+| Route 3 | 2700 | 34.604 | 44.064 | 0 |
+| Free roam, 600 s | 18001 | 34.708 | 39.825 | 0 |
+
+Cross-checked the raw CSV files against the report. Across 26,101 frames, 97.55% finished within 35 ms and combined p95 was 34.637 ms. Private memory sampled every 500 ms peaked at 461,369,344 bytes including startup. Free-roam memory averaged approximately 239.4 MB in the first minute and 234.6 MB in the last. No sustained growth or 100 ms stalls were observed.
+
+Local evidence is in `build/district-20261217-142235/` (district.pck, district.log, summary.csv, frames.csv and memory.csv). Only TASK.md changed during acceptance. The PCK reflects the tested gameplay. The standalone EXE remains older. Manual audio balance and steering feel remain unassessed. Next is Phase 6 Windows packaging and the independent offline launch and playthrough.
