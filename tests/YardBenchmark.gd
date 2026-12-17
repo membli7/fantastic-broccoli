@@ -89,13 +89,20 @@ func district_preview() -> void:
 		await physics_frame
 	job.step = 0
 	job.events.tick(0)
-	for mode in ["grid","blackout"]:
-		if mode=="grid":
+	for mode in ["garage_menu","grid","blackout"]:
+		await physics_frame
+		if mode=="garage_menu":
+			job.story.garage.text = job.story._menu_text()
+			job.story.garage.show()
+		elif mode=="grid":
+			job.story.garage.hide()
 			job.story._start_race()
 		else:
 			job.story._start_chase(true)
 		for i in 36:
 			await RenderingServer.frame_post_draw
+		if mode=="blackout" and job.car.position.distance_to(job.story.BRIDGE)>6:
+			push_error("Chase did not resume on bridge")
 		if root.get_texture().get_image().save_png(folder.path_join(mode+".png")) != OK:
 			push_error("Night preview failed")
 	job.story.leave()

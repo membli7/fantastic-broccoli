@@ -6,10 +6,14 @@ NAIROBI UNDERGROUND    /    Playtest notes
   NairobiUnderground files together again.
 - Keyboard and mouse only. Use Esc to resume after losing focus.
 - Moving matatus brake and collide with vehicles. Their suspension and
-  rollover are simplified. Pedestrians remain non-solid. There is no damage model.
+  rollover are simplified. Pedestrians remain non-solid. Hatchback damage affects
+  performance and lights. Body damage is cosmetic, without mesh deformation.
 - Stop before leaving the car. If every exit is blocked, reposition it.
   Recovery needs a clear garage space and is disabled during challenges.
 - This build targets 1280 x 720 at 30 FPS. VSync is off, so tearing is possible.
   The earlier performance results were measured on AC power on an Iris Xe.
 - A save from a newer schema is protected. Back it up and use the matching
-  build. An interrupted relay restarts the course.
+  build. An interrupted relay restarts the course. Last Light reloads a
+  race from the grid and a pursuit from the bridge. Use T if stuck.
+- Pursuers use road waypoints and line of sight. They may get stuck after
+  an impact or lose you if you leave the signed route.

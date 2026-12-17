@@ -1,11 +1,30 @@
-NAIROBI UNDERGROUND    /    Junction Estate playtest    /    Windows x64
+NAIROBI UNDERGROUND    /    Midnight Blackout    /    Windows x64
 
 Extract the whole ZIP. Double-click NairobiUnderground.exe to play.
 Keep NairobiUnderground.pck next to it with the same name. If you want a
 desktop shortcut, create one to the EXE instead of moving the EXE alone.
 No installation, account or internet connection is needed.
 
-FIRST DELIVERY
+LAST LIGHT
+Stop at Junction Garage with your car nearby. Press G to open the garage.
+Press 2 to cycle rival pairs, then 1 to start. Enter your hatchback with E.
+Drive north and stop between the mint posts. After the countdown, take the
+five gates in order. Turn right onto the bridge. The power fails at the line.
+
+Stay ahead of the two pursuit cars. Follow the road east and then south to
+Soko, turn into the lot and stop. Exit with E, cross the bollards and slip
+south behind the market stalls. Break sight for 8 seconds and stay hidden for
+15 more. A sighting resets the clock. Stay moving if cornered. Five seconds
+pinned in sight sends you back to the bridge. Return to the car, reverse out
+of the lot and follow the road home. Stop at the garage to collect the reward.
+
+First escape earns KSh 1,000 and 25 reputation. Replays pay KSh 150.
+Add KSh 200 for first place or KSh 100 for second on either run.
+T retries the current stage. Q leaves the event. At the garage press 3 to
+repair, 4 for engine, 5 for brakes, 6 for wet tires or 7 for roof stripes.
+The map shows north up, your heading in mint and the destination in gold.
+
+OPTIONAL DELIVERY    /    BEFORE KICKOFF
 Walk to DISPATCH at the garage and press E. Pick up the ball by the shutter.
 Return to the hatchback and press E beside a clear side door. Follow the left
 lane north to the matatu stage, turn right toward the blue railway bridge,
@@ -36,8 +55,10 @@ Q          Leave the current challenge
 
 SAVES
 Progress saves automatically to your Windows profile. To back it up, close
-the game, open this folder in File Explorer and copy junction-slot1.json
+the game, open this folder in File Explorer and copy midnight-slot1.json
 and its .bak file if present.
 %APPDATA%\Godot\app_userdata\Nairobi Underground
-The playtest shares this slot with other builds of Nairobi Underground.
+If the new slot is absent, the game reads older junction-slot1.json progress.
+It keeps that original file intact. Finish an active delivery or leave a
+challenge before starting Last Light.
 If saving fails, check available space and folder permissions before retrying.

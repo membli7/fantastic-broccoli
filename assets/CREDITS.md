@@ -14,5 +14,8 @@ All Phase 5 assets are original procedural work created for Nairobi Underground 
 | --- | --- |
 | world/JunctionEstate.gd | Layered skyline, streetlights, tree canopies, market counters, shop lettering and striped shelter trim |
 | world/StreetLife.gd | Matatu bodies, liveries, brake lights, route boards, walking figures, synthesized impacts, traffic noise, crowd swell and engine tones |
+| world/Midnight.gd | Window and sign lighting, rain streaks, emergency markers and synthesized storm audio |
+| vehicles/Bodywork.gd | Crew liveries, roof stripes, scuffs and headlights |
+| ui/NightMap.gd and activities/LastLight.gd | District map, race gates and garage interface |
 
 These assets are part of the project source. No separate third-party asset license or attribution is required for these procedural additions. Godot and its built-in resources retain their own licenses.

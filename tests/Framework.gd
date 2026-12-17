@@ -636,6 +636,7 @@ func verify_traffic(life: Node, car: RigidBody3D) -> void:
 	check(bus.position.z > -175 and bus.linear_velocity.length()<0.25 and absf(car.position.z+180)<0.1,"Traffic brakes behind parked hatchback")
 	car.contact_monitor = true
 	car.max_contacts_reported = 12
+	car.call("configure",0,0)
 	for kind in ["rear","head-on","side"]:
 		place_car(bus,Vector3(57,0.02,-155))
 		bus.linear_velocity = Vector3.FORWARD*5
@@ -663,7 +664,7 @@ func verify_traffic(life: Node, car: RigidBody3D) -> void:
 		await ticks(8)
 		print("Traffic ",kind," contact=",hit," closing=",closing," gap=",(bus.position-car.position).dot(direction))
 		check(hit and closing<2.0 and (bus.position-car.position).dot(direction)>2.5,kind+" collision stops penetration")
-
+	check(car.get("damage")>0, "Traffic impacts damage the hatchback")
 
 func job_scene(scene: PackedScene, path: String) -> Node:
 	var game := scene.instantiate()

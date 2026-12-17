@@ -194,6 +194,7 @@ func _enter() -> void:
 		quit(1)
 
 func _trip() -> void:
+	var first_tick := Engine.get_physics_frames()
 	stage = "garage"
 	await _enter()
 	var path := Curve2D.new()
@@ -217,7 +218,7 @@ func _trip() -> void:
 		quit(1)
 		return
 	stage = "pitch"
-	print("Pitch ",player.position," seconds ",_seconds() if label != "" else Time.get_ticks_msec()/1000.0)
+	print("Pitch ",player.position," simulated seconds ",(Engine.get_physics_frames()-first_tick)/60.0," seconds ",_seconds() if label != "" else Time.get_ticks_msec()/1000.0)
 
 func _walk(points: Array) -> bool:
 	for goal in points:
@@ -261,12 +262,21 @@ func _reload() -> void:
 	await process_frame
 	await _scene()
 
+func _key(code: Key) -> void:
+	for pressed in [true,false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = code
+		event.pressed = pressed
+		root.push_input(event)
+		await physics_frame
+		await physics_frame
+
 func _night_test() -> bool:
 	var job = main.get_node("BeforeKickoff")
 	var story = job.story
 	stage = "legacy migration"
 	var data: Dictionary = job._snapshot()
-	for key in ["parts","damage","night_stage","crew","race_ms"]:
+	for key in ["parts","damage","night_stage","crew","race_ms","race_rank"]:
 		data.erase(key)
 	data.schema = 1
 	data.ksh = 510
@@ -282,12 +292,21 @@ func _night_test() -> bool:
 	if job.ksh!=510 or job.reputation!=7 or job.events.passing_best!=4 or job.events.relay_ms!=32100 or not FileAccess.file_exists(slot+".v1"):
 		return false
 	stage = "shop"
-	story.shop(4)
-	story.shop(4)
-	story.shop(5)
+	await _key(KEY_G)
+	if not story.menu or not story.garage.visible:
+		return false
+	for expected in [1,2,0]:
+		await _key(KEY_2)
+		if story.crew!=expected:
+			return false
+	await _key(KEY_4)
+	await _key(KEY_4)
+	await _key(KEY_5)
 	if car.get("upgrades")!=1 or job.ksh!=160:
 		return false
-	story.shop(1)
+	await _key(KEY_1)
+	if story.stage!=1 or story.menu:
+		return false
 	await _enter()
 	var approach := Curve2D.new()
 	for p in [Vector2(48,85),Vector2(48,94),Vector2(57,110),Vector2(57,160)]:
@@ -313,7 +332,9 @@ func _night_test() -> bool:
 			for b in job.district.get_node("StreetLife").buses:
 				print(b.body.position)
 			return false
-	story.retry()
+	await _key(KEY_T)
+	if story.countdown<=0:
+		return false
 	for i in 185:
 		await physics_frame
 	var path := Curve2D.new()
@@ -368,7 +389,7 @@ func _night_test() -> bool:
 	print('Door ',player.position,' car ',car.position,' speed ',car.linear_velocity)
 	await _enter()
 	stage = "return"
-	story.retry()
+	await _key(KEY_T)
 	for i in 15:
 		await physics_frame
 	var home := Curve2D.new()
@@ -384,5 +405,18 @@ func _night_test() -> bool:
 	await _reload()
 	job = main.get_node("BeforeKickoff")
 	print("Reload ",job.ksh," rep ",job.reputation," best ",job.story.best)
-	return job.story.paid and job.story.best>0 and job.ksh==1160 and job.reputation==32
+	if not job.story.paid or job.story.best<=0 or job.ksh!=1160 or job.reputation!=32:
+		return false
+	stage = "garage upgrades and shared rewards"
+	car.call("configure",40,1)
+	job.story.shop(3)
+	job.story.shop(5)
+	job.story.shop(6)
+	job.story.shop(7)
+	if job.ksh!=380 or car.get("damage")!=0 or car.get("upgrades")!=15:
+		return false
+	job._advance(5)
+	await _reload()
+	job = main.get_node("BeforeKickoff")
+	return job.paid and job.story.paid and job.ksh==880 and job.reputation==42 and car.get("upgrades")==15
 

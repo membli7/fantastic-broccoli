@@ -133,7 +133,9 @@ func hint() -> String:
 
 
 func interact() -> bool:
-	if story.stage or story.menu:
+	if story.menu or (story.stage==2 and story.countdown>0):
+		return true
+	if story.stage:
 		return false
 	if step == 5 and not store.locked and events.interact():
 		return true
@@ -151,9 +153,9 @@ func _advance(next: int) -> void:
 	if next == 1:
 		record.elapsed_ms = 0
 	if next == 5:
-		record.completed = [Store.JOB]
-		record.claimed = [Store.JOB]
 		if first:
+			record.completed.append(Store.JOB)
+			record.claimed.append(Store.JOB)
 			record.ksh += 500
 			record.reputation += 10
 		var time := maxi(1,roundi(elapsed*1000))
@@ -240,7 +242,7 @@ func _display() -> void:
 		caption = story.status()
 		marker.visible = story.target.is_finite() and story.target.distance_to(player.position)>2
 		if marker.visible:
-			marker.position = story.target+Vector3.UP*3.1
+			marker.position = story.target+Vector3.UP*(7.0 if story.stage==2 else 3.1)
 			marker.text = "%d m\nv" % roundi(story.target.distance_to(player.position))
 		if _message_time>0:
 			caption += "\n"+_message

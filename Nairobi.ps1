@@ -119,8 +119,8 @@ if ($Action -eq 'Verify') {
         Write-Host 'Exported PCK suite passed. Starting rendered benchmark.'
         $report = Join-Path $build 'yard-timing.log'
         $env:NAIROBI_PREVIEW = $build
-        Invoke-Engine --main-pack $pack --log-file $report --script (Join-Path $PSScriptRoot 'tests/YardBenchmark.gd') --quit-after 650
-        foreach ($view in 'estate','bridge','market','garage') {
+        Invoke-Engine --main-pack $pack --log-file $report --script (Join-Path $PSScriptRoot 'tests/YardBenchmark.gd') --quit-after 720
+        foreach ($view in 'estate','bridge','market','garage','grid','blackout','garage_menu') {
             if (!(Test-Path -LiteralPath (Join-Path $build "$view.png"))) { throw "Missing $view preview" }
         }
         Assert-EngineLog $report

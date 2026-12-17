@@ -83,6 +83,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if get_tree().paused or router.active_actor() == Router.Actor.NONE:
 		return
+	if challenge != "":
+		_holding = false
+		_elapsed = 0.0
 	if challenge == "passing":
 		_jump = false
 		_interact = false

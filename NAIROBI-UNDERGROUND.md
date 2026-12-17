@@ -5,6 +5,12 @@
 **Game design and technical plan • Draft 01**  
 Windows PC · Offline single player · Third-person 3D · Godot 4 Compatibility · GDScript
 
+## Midnight Blackout update • 17 December 2026
+
+Junction Estate now opens at night. Press G at Junction Garage and choose 1 to start Last Light. Press 2 before starting to change the two opponents. Redline defends its lane, Phantom carries speed through bends and Kingsway favors straight roads. Follow five gates to the bridge, escape the pursuit at Soko and return for payment. The garage sells repairs, engine and brake upgrades, wet tires and roof stripes. The optional Before Kickoff delivery still unlocks the football and relay activities.
+
+The original design below records the earlier phase sequence. See [the play guide](release/PLAY.txt) for current controls, checkpoints, payouts and migration from the original save.
+
 ## 1. The first five minutes
 
 You arrive at a garage as the floodlights come on across the estate. A teammate has left the match ball behind. Pick it up, get into your right-hand-drive hatchback and follow the sound of a crowd toward the railway bridge. The road ends at a row of bollards. Park, get out and cut through the market on foot. Hand over the ball at the pitch. Take the stairs back to the road and find your car exactly where you left it.

@@ -337,7 +337,7 @@ func tick(dt: float) -> void:
 			if job.transfer.seated and at_garage():
 				_finish()
 
-	job.transfer.controls.challenge = ID if stage else ""
+	job.transfer.controls.challenge = "countdown" if menu or (stage==2 and countdown>0) else (ID if stage else "")
 
 func status() -> String:
 	var text := ""

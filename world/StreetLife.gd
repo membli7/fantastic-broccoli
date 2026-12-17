@@ -46,7 +46,7 @@ func _ready() -> void:
 			lane.add_point(route[posmod(j,route.size())]+Vector2(-tangent.y,tangent.x)*3)
 		for i in 4:
 			var offset := lane.get_baked_length()*i/4.0 + (42 if direction == 1 else 71)
-			var bus := {"body":_traffic_vehicle(i),"lane":lane,"at":offset,"limit":6.0+i*0.7}
+			var bus := {"body":_traffic_vehicle(i),"lane":lane,"at":offset,"limit":8.6+i*0.35}
 			buses.append(bus)
 			_pose(bus)
 	for i in 2:
