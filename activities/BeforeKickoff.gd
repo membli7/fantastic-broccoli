@@ -90,7 +90,9 @@ func _build() -> void:
 			_piece(person,Vector3(0.31*s,1.27,0),Vector3(0.16,0.29,0.24),shirt)
 			_piece(person,Vector3(0.31*s,0.94,0),Vector3(0.14,0.37,0.18),skin)
 			_piece(person,Vector3(0.07*s,1.6,0.154),Vector3(0.038,0.04,0.01),navy)
+		preload("res://core/RigidVisual.gd").combine(person,100)
 		var nameplate := Label3D.new()
+		nameplate.visibility_range_end = 45
 		nameplate.text = "DISPATCH" if location == DESK else "ORGANIZER"
 		nameplate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		person.add_child(nameplate)
@@ -221,12 +223,14 @@ func _display() -> void:
 		goal = "Save protected   /   Progress disabled"
 	elif _message_time > 0:
 		goal = _message
-	objective.text = "BEFORE KICKOFF    /    KSh %d    /    REP %d\n%s" % [ksh,reputation,goal]
+	var caption := "BEFORE KICKOFF    /    KSh %d    /    REP %d\n%s" % [ksh,reputation,goal]
 	if events.active != "" and not store.locked:
-		objective.text = events.status()
+		caption = events.status()
 	elif step == 5 and _message_time <= 0 and not store.locked:
-		objective.text = "JUNCTION   /   KSh %d   /   REP %d   /   Best %.1f s\n%s" % [ksh,reputation,best_ms/1000.0,goal]
-	objective.reset_size()
+		caption = "JUNCTION   /   KSh %d   /   REP %d   /   Best %.1f s\n%s" % [ksh,reputation,best_ms/1000.0,goal]
+	if objective.text != caption:
+		objective.text = caption
+		objective.reset_size()
 
 
 func _pause(value: bool) -> void:

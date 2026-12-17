@@ -1,5 +1,7 @@
 extends Node3D
 
+const Visual = preload("res://core/RigidVisual.gd")
+
 const PAINT := Color("e54626")
 const DARK := Color("161f29")
 const GLASS := Color("26475c")
@@ -48,6 +50,7 @@ func _ready() -> void:
 		panel(Vector3(s*0.87,0.04,0), Vector3(0.02,0.07,3.83), IVORY)
 		for z in [0.12,1.2]:
 			panel(Vector3(s*0.875,0.19,z), Vector3(0.04,0.05,0.21), DARK)
+	Visual.combine(self)
 
 
 func make_wheel(ray: RayCast3D, radius: float) -> void:
@@ -68,3 +71,4 @@ func make_wheel(ray: RayCast3D, radius: float) -> void:
 		var spoke := BoxMesh.new()
 		spoke.size = Vector3(0.29,0.04,0.35)
 		part(wheel, spoke, Vector3.ZERO, ALLOY).rotation.x = i * PI/3
+	Visual.combine(wheel)

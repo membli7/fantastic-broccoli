@@ -1,5 +1,7 @@
 extends CharacterBody3D
 
+const Visual = preload("res://core/RigidVisual.gd")
+
 const WALK := 4.0
 const SPRINT := 7.0
 const GRAVITY := 19.6
@@ -93,3 +95,6 @@ func _build_runner() -> void:
 		arm.position = Vector3(side*0.31,1.35,0)
 		_part(arm, Vector3(0,-0.09,0), Vector3(0.16,0.29,0.25), AMBER)
 		_part(arm, Vector3(0,-0.4,0), Vector3(0.13,0.35,0.15), SKIN)
+		Visual.combine(leg)
+		Visual.combine(arm)
+	Visual.combine(runner)

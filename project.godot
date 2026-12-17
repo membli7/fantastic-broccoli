@@ -105,4 +105,5 @@ common/physics_ticks_per_second=60
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+lights_and_shadows/directional_shadow/size=2048
 environment/defaults/default_clear_color=Color(0.035, 0.063, 0.105, 1)

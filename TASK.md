@@ -58,7 +58,7 @@ Complete in order. Use GDScript, simple geometry and keyboard/mouse first. The t
 | 2 | **Complete** — 400 m square Junction Estate blockout with road loop, garage, stage, bridge, market and pitch. | Both driving directions and both walking routes passed in source and exported PCK. See the Phase 2 handoff. |
 | 3 | **Complete** — Before Kickoff, versioned saves, parked vehicle persistence and one-time rewards. | Source and exported PCK passed reloads before and after handover, damaged-save recovery, failed-write and replay tests. |
 | 4 | **Complete** — Passing gates and mixed driving/running relay. | Both retries and saved records passed the 17 Dec 2026 source checks. |
-| 5 | Add licensed art, sound, limited traffic and pedestrians. | Run three 90-second routes plus ten minutes of free roam. Record 95th percentile frame time, hitches and peak private RAM. Target ≤35 ms and <2 GB. |
+| 5 | **Implemented, performance target open** — Original scenery, synthesized audio, traffic and pedestrians. | Three routes and ten minutes of free roam measured. Two routes exceeded 35 ms p95. See the 17 Dec handoff. |
 | 6 | Package Windows release, controls, licenses and known issues. | Launch from a fresh folder without the editor or network and repeat the core loop. |
 
 ## End every handoff
@@ -161,3 +161,20 @@ Update only completed checkboxes. Append a dated entry with owner, files changed
 - Verified mission progression, reloads, one-time reward and replay, failed-write behavior, corrupt-save fallback, invalid-location fallback and future-schema protection through the existing automated suite. Only TASK.md changed in this recheck.
 - No new export was built. The earlier exported-PCK passing log remains historical evidence; the standalone executable was not refreshed or retested. Manual end-to-end play and standalone verification remain outstanding.
 - Next concrete task: manually play Before Kickoff from acceptance through delivery and reload, then verify the current standalone package when Windows permits its launch.
+
+## 17 Dec 2026 - Phase 5 district and performance checks by Codex
+
+- Added skyline, market counters, shop signs, shelter trim, streetlights and fuller trees in world/JunctionEstate.gd. world/StreetLife.gd builds two parked and eight moving matatus, ten walkers, marked crossing queues and synthesized traffic, engine and pitch crowd loops. Original assets are listed in assets/CREDITS.md. Moving traffic and walkers are ambient and have no physical impact response. No runtime respawning or removal of the player's car.
+- Updated project.godot and world/JunctionEstate.tscn for VSync off, a 30 FPS cap and lighter sun shadows. VSync off can allow tearing. Batched each van's fixed parts. Removed a pole that blocked the relay. Source and fresh Windows PCK checks passed with Nairobi Verify, including traffic spacing, crossing activity, both driving directions, walking, saves, retries and records. Inspected the rendered market preview. Audio balance and manual play remain unassessed.
+- Added Benchmark.ps1, DistrictReport.ps1, tests/DistrictRun.gd, test exclusions and a VS Code task. The driver disables focus pausing only for its own session via core/GameInput.gd. It enters at the garage, drives to Soko, parks, walks to the pitch and pans until 90 seconds. Free roam drives repeated laps. The test uses temporary slots. Private bytes are sampled every 500 ms.
+- Measured a fresh PCK outside the editor with Godot 4.8 on AC power, Intel Iris Xe, Compatibility, 1280 × 720. After one warm-up the following results were recorded under build/district-20261217-133532/ in district.log, frames.csv, memory.csv and summary.csv. This local PCK reflects the retained gameplay changes. The standalone EXE was not refreshed.
+
+| Segment | Frames | p95 ms | Maximum ms | Frames ≥100 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Route 1 | 2700 | 35.245 | 40.954 | 0 |
+| Route 2 | 2701 | 35.225 | 40.114 | 0 |
+| Route 3 | 2701 | 34.968 | 40.954 | 0 |
+| Free roam, 600 s | 18001 | 34.914 | 45.065 | 0 |
+
+- Peak sampled private memory including startup was 467,066,880 bytes. Free roam stayed near 259–260 MB over four complete laps and part of a fifth. No 100 ms stalls were measured. The combined p95 was 35.009 ms and 94.96% of frames met 35 ms. DistrictReport failed the timing target. Two later pacing experiments also missed individual route targets and were reverted. Their partial logs are not acceptance evidence.
+- Next task is to profile CPU and GPU frame timing on the west road, bridge and market approach, then repeat the same benchmark. Keep the target at 35 ms and peak private memory below 2 GB.

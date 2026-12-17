@@ -7,6 +7,8 @@ var buses: Array[Dictionary] = []
 var walkers: Array[Dictionary] = []
 var materials := {}
 var cube := BoxMesh.new()
+var van_meshes := {}
+var crowd_mesh := MultiMesh.new()
 var engine: AudioStreamPlayer3D
 var car: RigidBody3D
 var player: CharacterBody3D
@@ -42,6 +44,7 @@ func _ready() -> void:
 			_walker([p+Vector2(0,side*12),p,q,q-Vector2(0,side*12),q,p])
 	for x in [52,68,322,338]:
 		_walker([Vector2(x,139),Vector2(x,218)])
+	_batch_walkers()
 	if DisplayServer.get_name() != "headless":
 		_soundscape()
 
@@ -59,9 +62,10 @@ func _part(parent: Node3D, pos: Vector3, size: Vector3, tint: String) -> MeshIns
 	parent.add_child(mesh)
 	return mesh
 
-func _van(i: int) -> Node3D:
+func _bodywork(i: int) -> MultiMesh:
+	if van_meshes.has(i):
+		return van_meshes[i]
 	var van := Node3D.new()
-	add_child(van)
 	_part(van,Vector3(0,1,0),Vector3(2.1,1.35,5.3),PAINT[i])
 	_part(van,Vector3(0,1.88,0),Vector3(2.04,0.93,5.12),"183349")
 	_part(van,Vector3(0,2.37,0),Vector3(2.12,0.16,5.31),"fff3d0")
@@ -72,6 +76,27 @@ func _van(i: int) -> Node3D:
 		for z in [-1,1]:
 			_part(van,Vector3(0.96*s,0.38,z*1.75),Vector3(0.27,0.75,0.76),"152431")
 			_part(van,Vector3(0.74*s,0.82,z*2.66),Vector3(0.39,0.24,0.08),"ff5233" if z>0 else "fff4bd")
+	var paint := StandardMaterial3D.new()
+	paint.vertex_color_use_as_albedo = true
+	var boxes := BoxMesh.new()
+	boxes.material = paint
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_colors = true
+	batch.mesh = boxes
+	batch.instance_count = van.get_child_count()
+	for j in batch.instance_count:
+		var piece := van.get_child(j) as MeshInstance3D
+		batch.set_instance_transform(j,piece.transform)
+		batch.set_instance_color(j,piece.material_override.albedo_color)
+	van.free()
+	van_meshes[i] = batch
+	return batch
+
+func _van(i: int) -> Node3D:
+	var van := MultiMeshInstance3D.new()
+	van.multimesh = _bodywork(i)
+	add_child(van)
 	var board := Label3D.new()
 	board.text = ["11  SOKO","24  DARAJA","08  JUA","37  UWANJA"][i]
 	board.font_size = 48
@@ -96,6 +121,35 @@ func _walker(points: Array) -> void:
 	var start: Vector2 = points[0].lerp(points[1],0.08*i)
 	body.position = Vector3(start.x,0.055,-start.y)
 	walkers.append({"body":body,"path":points,"next":1,"limbs":limbs,"stride":0.0,"pace":1.22+i*0.033})
+
+func _batch_walkers() -> void:
+	# Keep the animated joint transforms, but submit all ten walkers together.
+	var batch := MultiMeshInstance3D.new()
+	var boxes := BoxMesh.new()
+	var paint := StandardMaterial3D.new()
+	paint.vertex_color_use_as_albedo = true
+	boxes.material = paint
+	crowd_mesh.mesh = boxes
+	crowd_mesh.transform_format = MultiMesh.TRANSFORM_3D
+	crowd_mesh.use_colors = true
+	var count := 0
+	for w in walkers:
+		w.first = count
+		w.parts = w.body.get_children()
+		count += w.parts.size()
+	crowd_mesh.instance_count = count
+	for w in walkers:
+		for i in w.parts.size():
+			var part := w.parts[i] as MeshInstance3D
+			crowd_mesh.set_instance_color(w.first+i,part.material_override.albedo_color)
+			part.mesh = null
+		_update_pose(w)
+	batch.multimesh = crowd_mesh
+	add_child(batch)
+
+func _update_pose(w: Dictionary) -> void:
+	for i in w.parts.size():
+		crowd_mesh.set_instance_transform(w.first+i,w.body.transform*w.parts[i].transform)
 
 func _point(body: Node3D) -> Vector2:
 	return Vector2(body.position.x,-body.position.z)
@@ -133,6 +187,7 @@ func _physics_process(dt: float) -> void:
 		w.stride += dt*8
 		for j in 4:
 			w.limbs[j].rotation.x = sin(w.stride)*0.44*(1 if j in [0,3] else -1)
+		_update_pose(w)
 		if p == goal:
 			w.next = (w.next+1)%w.path.size()
 	for bus in buses:

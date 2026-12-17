@@ -85,20 +85,27 @@ func block(e: float, n: float, y: float, w: float, h: float, d: float, color: Co
 
 
 func _batch() -> void:
+	var group := MultiMeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mesh.material = mat
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.use_colors = true
+	multi.mesh = mesh
+	var count := 0
 	for color in batches:
-		var group := MultiMeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = color
-		mesh.material = mat
-		var multi := MultiMesh.new()
-		multi.transform_format = MultiMesh.TRANSFORM_3D
-		multi.mesh = mesh
-		multi.instance_count = batches[color].size()
-		for i in multi.instance_count:
-			multi.set_instance_transform(i,batches[color][i])
-		group.multimesh = multi
-		add_child(group)
+		count += batches[color].size()
+	multi.instance_count = count
+	var i := 0
+	for color in batches:
+		for pose in batches[color]:
+			multi.set_instance_transform(i,pose)
+			multi.set_instance_color(i,color)
+			i += 1
+	group.multimesh = multi
+	add_child(group)
 	batches.clear()
 
 
@@ -108,6 +115,7 @@ func signpost(words: String, e: float, n: float, y: float, yaw: float, height: f
 	label.font_size = 96
 	label.pixel_size = height / 72.0
 	label.outline_size = 9
+	label.visibility_range_end = 110
 	label.modulate = WHITE
 	label.position = Vector3(e,y,-n)
 	label.rotation.y = yaw
