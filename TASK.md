@@ -238,3 +238,9 @@ Local evidence is in `build/district-20261217-142235/` (district.pck, district.l
 
 - Updated the existing Fresh Standalone folder in place via Release.ps1. No ZIP, installation or download. Coachwork, Bodywork, Player, StreetLife, Midnight and JunctionEstate now use rounded shapes, lights, planted verges and a cloud dome. Five local shaders provide material, cloud, glass and ground effects. Reflections are approximate. Assets are listed in assets/CREDITS.md.
 - Nairobi.ps1 Verify passed in source and exported PCK. Both executable mission checks passed. Rendered previews are in build/grid.png and build/kickoff.png. DistrictRun --quick now records frame times when rendered. The game EXE run in build/graphics-20261217-185400 recorded 2541 frames over 84.70 s at 720p, 35.527 ms p95, 74.402 ms max and no frames over 100 ms. Market preview p95 was 35.16 ms. Both p95 readings slightly miss the 35 ms goal. Full free-roam and pursuit timing remain unverified on this version.
+
+## 17 Dec 2026 - Vehicle and streetscape detail by Codex
+
+- Updated Fresh Standalone in place with Release.ps1. No ZIP, downloads or installs. Bodywork, Enamel, Glass, GroundShade, Transit, StreetLife, JunctionEstate, Flats and Midnight now build tapered cars, detailed matatus, rounded walkers, new apartment and garage facades. Room lighting follows blackout state. These facades simulate interiors. Collision shapes and tuning remain unchanged.
+- Nairobi.ps1 Verify passed both source and exported gameplay suites. YardBenchmark adds body.png, apartments.png and matatu.png in build. Market preview p95 was 35.45 ms. Release.ps1 passed Before Kickoff and Last Light on the updated EXE.
+- Two 720p garage-to-pitch runs in build/graphics-20261217-194730 and build/graphics-20261217-194901 recorded p95 of 34.851 and 34.834 ms. The first had 167 and 491 ms stalls on the west road. Neither repeated on the second run. Monitor on longer drives. These runs exclude live chase timing.
