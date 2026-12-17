@@ -64,9 +64,7 @@ func _physics_process(delta: float) -> void:
 
 func _part(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
 	var part := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	part.mesh = mesh
+	part.mesh = preload("res://core/Coachwork.gd").rounded(size,0.085)
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	part.material_override = material

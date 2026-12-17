@@ -19,7 +19,7 @@ func _ready() -> void:
 			pitch.append(child)
 	if DisplayServer.get_name() == "headless":
 		return
-	var amber := Color("ffba60")
+	var amber := Color("ffce87")
 	var teal := Color("40ffde")
 	var rose := Color("ff438a")
 	for x in [18,98,145,192,239,286,367]:
@@ -31,7 +31,7 @@ func _ready() -> void:
 					if (x+n+f+k)%3 == 0:
 						continue
 					for side in [-1,1]:
-						var tint := amber if (k+f+n)%3 else Color("76b9f4")
+						var tint := amber if (k+f+n)%3 else Color("90b4ca")
 						_glow(Vector3(x+k,1.8+3.2*f,-n+10.22*side),Vector3(2.7,1.24,0.05),tint)
 						if k<8:
 							_glow(Vector3(x+13.22*side,1.8+3.2*f,-n+k+2),Vector3(0.05,1.24,2.7),tint)
@@ -100,7 +100,7 @@ func _weather() -> void:
 	rain.initial_velocity_min = 9
 	rain.initial_velocity_max = 13
 	var streak := BoxMesh.new()
-	streak.size = Vector3(0.009,0.23,0.009)
+	streak.size = Vector3(0.014,0.26,0.014)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = Color("6885ad")
@@ -120,6 +120,7 @@ func _weather() -> void:
 
 func switch_off(value: bool) -> void:
 	blackout = value
+	get_parent().pavement.set_shader_parameter("powered",not value)
 	grid.visible = not value
 	for light in pitch:
 		light.visible = not value

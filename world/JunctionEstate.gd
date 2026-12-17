@@ -2,7 +2,7 @@ extends Node3D
 
 # Plan coordinates use east and north in metres. Godot north is -Z.
 const ROAD := Color("38414a")
-const SAND := Color("bf885f")
+const SAND := Color("625849")
 const WALK := Color("cfbfa3")
 const WHITE := Color("fff1ce")
 const GOLD := Color("ffb424")
@@ -13,6 +13,7 @@ const GREEN := Color("61864a")
 const DARK := Color("20303a")
 var route := PackedVector2Array()
 var batches := {}
+var pavement := ShaderMaterial.new()
 @onready var solids := StaticBody3D.new()
 
 
@@ -65,10 +66,41 @@ func _details() -> void:
 			block(x,n,3.3,0.14,6.6,0.14,DARK,true)
 			block(x+s,n,6.6,2.2,0.14,0.14,DARK)
 			block(x+2*s,n,6.48,0.74,0.16,0.38,WHITE)
-	for n in [130,152,174,196,218]:
-		for x in [46,75,315,345]:
-			for j in 5:
-				block(x+2.5*cos(j*1.26),n+2*sin(j*1.26),5.4+0.6*sin(j*3.2),2.8,1.6,2.6,Color("a782ce") if j%2 else Color("8162b0"),false,j*0.6)
+	var crown := SphereMesh.new()
+	crown.radial_segments = 10
+	crown.rings = 5
+	var leaves := StandardMaterial3D.new()
+	leaves.vertex_color_use_as_albedo = true
+	leaves.roughness = 0.92
+	crown.material = leaves
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 512
+	for x in [46,75,315,345]:
+		var group := MultiMeshInstance3D.new()
+		var trees := MultiMesh.new()
+		trees.transform_format = MultiMesh.TRANSFORM_3D
+		trees.use_colors = true
+		trees.mesh = crown
+		trees.instance_count = (5 if x==315 else 6)*17
+		var idx := 0
+		for n in range(130,262,22):
+			if x==315 and n>225:
+				continue
+			var height := rng.randf_range(5.1,6.1)
+			for j in 17:
+				var a := j*2.4
+				var d := 2.6*sqrt(j/17.0)
+				var center := Vector3(x+cos(a)*d,height+1.7-d*0.71+rng.randf_range(-0.48,0.48),-n+sin(a)*d)
+				var size := Vector3(3.4-d*0.46,2.6-d*0.31,3.2-d*0.45)
+				trees.set_instance_transform(idx,Transform3D(Basis(Vector3.UP,a).scaled_local(size),center))
+				var tint := Color("29483f").lerp(Color("638051"),rng.randf())
+				if j%5==0:
+					tint = Color("866799")
+				trees.set_instance_color(idx,tint)
+				idx += 1
+		group.multimesh = trees
+		group.visibility_range_end = 184
+		add_child(group)
 
 
 func block(e: float, n: float, y: float, w: float, h: float, d: float, color: Color, solid := false, yaw := 0.0, slope := 0.0) -> void:
@@ -77,7 +109,7 @@ func block(e: float, n: float, y: float, w: float, h: float, d: float, color: Co
 	if color.a > 0:
 		# A world-wide bounding box forced every window and roof into every
 		# camera and shadow pass. Cull local groups as a unit instead.
-		var cell := Vector2i(floori(e/100),floori(n/100))
+		var cell := Vector3i(floori(e/100),floori(n/100),int(color==ROAD))
 		if not batches.has(cell):
 			batches[cell] = []
 		batches[cell].append([pose.scaled_local(size),color])
@@ -91,17 +123,27 @@ func block(e: float, n: float, y: float, w: float, h: float, d: float, color: Co
 
 
 func _batch() -> void:
+	var surface := ShaderMaterial.new()
+	surface.shader = preload("res://world/RainSurface.gdshader")
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.063
+	noise.fractal_octaves = 5
+	var tile := noise.get_seamless_image(256,256)
+	tile.generate_mipmaps()
+	var texture := ImageTexture.create_from_image(tile)
+	surface.set_shader_parameter("grain",texture)
+	pavement = surface.duplicate(false)
+	pavement.set_shader_parameter("asphalt",true)
 	var mesh := BoxMesh.new()
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.38
-	mesh.material = mat
+	mesh.material = surface
+	var road := BoxMesh.new()
+	road.material = pavement
 	for cell in batches:
 		var group := MultiMeshInstance3D.new()
 		var multi := MultiMesh.new()
 		multi.transform_format = MultiMesh.TRANSFORM_3D
 		multi.use_colors = true
-		multi.mesh = mesh
+		multi.mesh = road if cell.z else mesh
 		var parts: Array = batches[cell]
 		multi.instance_count = parts.size()
 		for i in parts.size():
@@ -307,6 +349,6 @@ func _blocks() -> void:
 		for n in range(130,262,22):
 			if x == 315 and n > 225:
 				continue
-			block(x,n,2.3,0.55,4.6,0.55,DARK,true)
-			block(x,n,5,6,2.7,5,Color("62518c"))
-			block(x+1,n,6.8,4,1.6,4,Color("9575ba"))
+			block(x,n,2.3,0.55,4.6,0.55,Color("493937"),true)
+			for s in [-1,1]:
+				block(x+s*0.73,n,4.18,0.22,2.65,0.24,Color("493937"),false,0,-s*0.65)
