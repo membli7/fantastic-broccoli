@@ -14,6 +14,7 @@ var beams: Array[SpotLight3D] = []
 var trim := Node3D.new()
 var scars := Node3D.new()
 var paint := PAINT
+var glass := ShaderMaterial.new()
 
 
 func part(parent: Node3D, mesh: Mesh, at: Vector3, color: Color) -> MeshInstance3D:
@@ -39,13 +40,17 @@ func panel(at: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
 func shell(at: Vector3, size: Vector3, tint: Color, radius: float, tilt := 0.0) -> void:
 	var piece := part(self,Coachwork.rounded(size,radius),at,tint)
 	piece.rotation.x = tilt
+	if tint == GLASS:
+		piece.material_override = glass
+		return
 	var finish: StandardMaterial3D = materials[tint]
-	finish.roughness = 0.14 if tint==GLASS else 0.24
-	finish.metallic = 0.38 if tint==GLASS else 0.32
+	finish.roughness = 0.24
+	finish.metallic = 0.32
 	finish.clearcoat_enabled = true
 	finish.clearcoat = 0.85
 
 func _ready() -> void:
+	glass.shader = preload("res://vehicles/Glass.gdshader")
 	panel(Vector3(0,-0.09,0), Vector3(1.69,0.26,3.82), DARK)
 	panel(Vector3(0,-0.22,0), Vector3(1.71,0.13,3.86), DARK)
 	panel(Vector3(0,0.53,0.4), Vector3(1.41,0.48,2.13), DARK)
@@ -81,6 +86,16 @@ func _ready() -> void:
 	shell(Vector3(0,0.55,-0.8),Vector3(1.53,0.69,0.075),GLASS,0.035,0.53)
 	shell(Vector3(0,0.55,1.59),Vector3(1.54,0.68,0.07),GLASS,0.034,-0.42)
 	shell(Vector3(0,0.855,0.39),Vector3(1.58,0.095,2.21),paint,0.045)
+	var shade := MeshInstance3D.new()
+	var patch := PlaneMesh.new()
+	patch.size = Vector2(2.75,5.85)
+	var shader := ShaderMaterial.new()
+	shader.shader = preload("res://vehicles/GroundShade.gdshader")
+	patch.material = shader
+	shade.mesh = patch
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shade.position.y = -0.55
+	add_child(shade)
 	var plate := Label3D.new()
 	plate.text = "KJU  417M"
 	plate.font_size = 56

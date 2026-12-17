@@ -149,5 +149,5 @@ func _process(dt: float) -> void:
 		var light := pool[i]
 		var p := lamps[i]
 		light.position = p
-		light.light_color = Color("45fadb") if p.x<50 else (Color("ff6196") if p.x==298 else Color("ffb965"))
+		light.light_color = Color("45fadb") if p.x<46 else (Color("ff6196") if p.x==298 else Color("ffb965"))
 		light.light_energy = 4*clampf((48-eye.distance_to(p))/20,0,1)
