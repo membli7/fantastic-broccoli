@@ -72,9 +72,12 @@ func block(e: float, n: float, y: float, w: float, h: float, d: float, color: Co
 	var pose := Transform3D(Basis(Vector3.UP,yaw) * Basis(Vector3.BACK,slope),Vector3(e,y,-n))
 	var size := Vector3(w,h,d)
 	if color.a > 0:
-		if not batches.has(color):
-			batches[color] = []
-		batches[color].append(pose.scaled_local(size))
+		# A world-wide bounding box forced every window and roof into every
+		# camera and shadow pass. Cull local groups as a unit instead.
+		var cell := Vector2i(floori(e/100),floori(n/100))
+		if not batches.has(cell):
+			batches[cell] = []
+		batches[cell].append([pose.scaled_local(size),color])
 	if solid:
 		var shape := BoxShape3D.new()
 		shape.size = size
@@ -85,27 +88,23 @@ func block(e: float, n: float, y: float, w: float, h: float, d: float, color: Co
 
 
 func _batch() -> void:
-	var group := MultiMeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mesh.material = mat
-	var multi := MultiMesh.new()
-	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.use_colors = true
-	multi.mesh = mesh
-	var count := 0
-	for color in batches:
-		count += batches[color].size()
-	multi.instance_count = count
-	var i := 0
-	for color in batches:
-		for pose in batches[color]:
-			multi.set_instance_transform(i,pose)
-			multi.set_instance_color(i,color)
-			i += 1
-	group.multimesh = multi
-	add_child(group)
+	for cell in batches:
+		var group := MultiMeshInstance3D.new()
+		var multi := MultiMesh.new()
+		multi.transform_format = MultiMesh.TRANSFORM_3D
+		multi.use_colors = true
+		multi.mesh = mesh
+		var parts: Array = batches[cell]
+		multi.instance_count = parts.size()
+		for i in parts.size():
+			multi.set_instance_transform(i,parts[i][0])
+			multi.set_instance_color(i,parts[i][1])
+		group.multimesh = multi
+		add_child(group)
 	batches.clear()
 
 

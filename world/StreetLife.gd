@@ -187,7 +187,6 @@ func _physics_process(dt: float) -> void:
 		w.stride += dt*8
 		for j in 4:
 			w.limbs[j].rotation.x = sin(w.stride)*0.44*(1 if j in [0,3] else -1)
-		_update_pose(w)
 		if p == goal:
 			w.next = (w.next+1)%w.path.size()
 	for bus in buses:
@@ -216,6 +215,11 @@ func _physics_process(dt: float) -> void:
 	if engine:
 		engine.position = car.position
 		engine.pitch_scale = 0.85+minf(1.6,car.linear_velocity.length()*0.11)
+
+func _process(_delta: float) -> void:
+	# Only upload joint transforms once per displayed frame.
+	for w in walkers:
+		_update_pose(w)
 
 # Original seamless mono PCM loops, generated once per process.
 static var loops := {}

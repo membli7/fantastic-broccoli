@@ -25,7 +25,7 @@ rotation_degrees = Vector3(-33,-46,0)
 light_color = Color(1,0.83,0.59,1)
 light_energy = 0.94
 shadow_enabled = true
-directional_shadow_mode = 1
+directional_shadow_mode = 0
 directional_shadow_max_distance = 60.0
 
 [node name="PlayerSpawn" type="Marker3D" parent="."]
