@@ -19,20 +19,20 @@ try {
     $checks = [ordered]@{playtest='WINDOWS_PLAYTEST_OK'}
     if ($Standalone) { $checks['night'] = 'LAST_LIGHT_OK' }
     foreach ($check in $checks.Keys) {
-    $log = Join-Path $root ($check + '-' + [guid]::NewGuid().ToString('N') + '.log')
-    $arguments = '--headless --fixed-fps 60 --log-file "{0}" --script "{1}" --quit-after 22000 -- --{2}' -f $log,$driver,$check
-    if (!$Standalone) { $arguments = '--main-pack NairobiUnderground.pck ' + $arguments }
-    $game = Start-Process -FilePath $binary -WorkingDirectory $PWD.Path -WindowStyle Hidden -ArgumentList $arguments -PassThru
-    if (!$game.WaitForExit(120000)) {
-        $game.Kill()
-        throw 'Portable game test timed out'
-    }
-    if ($game.ExitCode -ne 0 -or !(Test-Path -LiteralPath $log) -or
-        !(Select-String -LiteralPath $log -Pattern ('^' + $checks[$check] + '$') -Quiet) -or
-        (Select-String -LiteralPath $log -Pattern '^(SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store\.$))' -Quiet)) {
-        throw "Inspect $log"
-    }
-    Get-Content -LiteralPath $log
+        $log = Join-Path $root ($check + '-' + [guid]::NewGuid().ToString('N') + '.log')
+        $arguments = '--headless --fixed-fps 60 --log-file "{0}" --script "{1}" --quit-after 22000 -- --{2}' -f $log,$driver,$check
+        if (!$Standalone) { $arguments = '--main-pack NairobiUnderground.pck ' + $arguments }
+        $game = Start-Process -FilePath $binary -WorkingDirectory $PWD.Path -WindowStyle Hidden -ArgumentList $arguments -PassThru
+        if (!$game.WaitForExit(120000)) {
+            $game.Kill()
+            throw 'Portable game test timed out'
+        }
+        if ($game.ExitCode -ne 0 -or !(Test-Path -LiteralPath $log) -or
+            !(Select-String -LiteralPath $log -Pattern ('^' + $checks[$check] + '$') -Quiet) -or
+            (Select-String -LiteralPath $log -Pattern '^(SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store\.$))' -Quiet)) {
+            throw "Inspect $log"
+        }
+        Get-Content -LiteralPath $log
     }
 } finally {
     $env:NAIROBI_PREVIEW = $previous
