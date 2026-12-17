@@ -6,7 +6,7 @@ const PAINT := ["167d80","db5037","e6a827","504b88"]
 var buses: Array[Dictionary] = []
 var walkers: Array[Dictionary] = []
 var materials := {}
-var cube := BoxMesh.new()
+var rounded_person := preload("res://core/Coachwork.gd").rounded(Vector3.ONE,0.34)
 var van_meshes := {}
 var crowd_mesh := MultiMesh.new()
 var engine: AudioStreamPlayer3D
@@ -71,7 +71,7 @@ func _part(parent: Node3D, pos: Vector3, size: Vector3, tint: String) -> MeshIns
 		mat.albedo_color = Color(tint)
 		materials[tint] = mat
 	var mesh := MeshInstance3D.new()
-	mesh.mesh = cube
+	mesh.mesh = rounded_person
 	mesh.material_override = materials[tint]
 	mesh.position = pos
 	mesh.scale = size
@@ -91,12 +91,11 @@ func _bodywork(i: int) -> MultiMesh:
 		for j in 5:
 			_part(van,Vector3(s*1.03,1.88,j-2),Vector3(0.05,0.91,0.08),"fff3d0")
 		for z in [-1,1]:
-			_part(van,Vector3(0.96*s,0.38,z*1.75),Vector3(0.27,0.75,0.76),"152431")
 			_part(van,Vector3(0.74*s,0.82,z*2.66),Vector3(0.39,0.24,0.08),"ff5233" if z>0 else "fff4bd")
 	var paint := StandardMaterial3D.new()
 	paint.vertex_color_use_as_albedo = true
-	var boxes := BoxMesh.new()
-	boxes.material = paint
+	var boxes := preload("res://core/Coachwork.gd").rounded(Vector3.ONE,0.055)
+	boxes.surface_set_material(0,paint)
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.use_colors = true
@@ -114,6 +113,20 @@ func _van(i: int) -> Node3D:
 	var van := MultiMeshInstance3D.new()
 	van.multimesh = _bodywork(i)
 	add_child(van)
+	var wheels := Node3D.new()
+	van.add_child(wheels)
+	for s in [-1,1]:
+		for z in [-1.75,1.75]:
+			for tire in [true,false]:
+				var rim := CylinderMesh.new()
+				rim.height = 0.29 if tire else 0.30
+				rim.top_radius = 0.38 if tire else 0.235
+				rim.bottom_radius = rim.top_radius
+				rim.radial_segments = 16
+				var disc := _part(wheels,Vector3(s*0.96,0.38,z),Vector3.ONE,"111518" if tire else "98a4ad")
+				disc.mesh = rim
+				disc.rotation.z = PI/2
+	preload("res://core/RigidVisual.gd").combine(wheels,100)
 	var board := Label3D.new()
 	board.text = ["11  SOKO","24  DARAJA","08  JUA","37  UWANJA"][i]
 	board.font_size = 48
@@ -183,8 +196,8 @@ func _walker(points: Array) -> void:
 	add_child(body)
 	var i := walkers.size()
 	_part(body,Vector3(0,1.13,0),Vector3(0.49,0.67,0.32),PAINT[i%4])
-	_part(body,Vector3(0,1.64,0),Vector3.ONE*0.34,"884933" if i%2 else "573022")
-	_part(body,Vector3(0,1.82,0),Vector3(0.36,0.12,0.37),"261827")
+	_part(body,Vector3(0,1.64,0),Vector3(0.27,0.34,0.28),"884933" if i%2 else "573022")
+	_part(body,Vector3(0,1.82,0),Vector3(0.29,0.14,0.31),"261827")
 	var limbs := []
 	for s in [-1,1]:
 		limbs.append(_part(body,Vector3(0.13*s,0.43,0),Vector3(0.19,0.86,0.25),"193149"))
@@ -372,20 +385,4 @@ func _soundscape() -> void:
 	var bed := AudioStreamPlayer.new()
 	bed.stream = _loop(0)
 	bed.volume_db = -21
-	add_child(bed)
-	bed.play()
-	for body in [self,car]+buses.map(func(b): return b.body):
-		var sound := AudioStreamPlayer3D.new()
-		var crowd: bool = body == self
-		sound.stream = _loop(1 if crowd else 2)
-		sound.max_distance = 105 if crowd else 48
-		sound.unit_size = 27 if crowd else 6
-		sound.volume_db = -12 if crowd else -19
-		if crowd:
-			sound.position = Vector3(245,4,-205)
-		if body == car:
-			engine = sound
-			add_child(sound)
-		else:
-			body.add_child(sound)
-		sound.play()
+	add_child(be

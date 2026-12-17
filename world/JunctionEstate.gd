@@ -66,6 +66,20 @@ func _details() -> void:
 			block(x,n,3.3,0.14,6.6,0.14,DARK,true)
 			block(x+s,n,6.6,2.2,0.14,0.14,DARK)
 			block(x+2*s,n,6.48,0.74,0.16,0.38,WHITE)
+	# Offset footpath seams and low planting strips outside driving lanes.
+	for n in range(115,267,3):
+		for x in [51.9,68.1,321.9,338.1]:
+			if x==321.9 and n>235:
+				continue
+			block(x,n,0.054,3.14,0.003,0.021,Color("71685e"))
+	for x in [46,75,315,345]:
+		for n in range(130,262,22):
+			if x==315 and n>225:
+				continue
+			block(x,n,0.014,4.3,0.025,13,Color("354630"))
+			for side in [-1,1]:
+				block(x+side*2.12,n,0.064,0.12,0.12,13,WALK)
+				block(x,n+side*6.5,0.064,4.3,0.12,0.12,WALK)
 	var crown := SphereMesh.new()
 	crown.radial_segments = 10
 	crown.rings = 5
@@ -81,11 +95,17 @@ func _details() -> void:
 		trees.transform_format = MultiMesh.TRANSFORM_3D
 		trees.use_colors = true
 		trees.mesh = crown
-		trees.instance_count = (5 if x==315 else 6)*17
+		trees.instance_count = (5 if x==315 else 6)*29
 		var idx := 0
 		for n in range(130,262,22):
 			if x==315 and n>225:
 				continue
+			for j in 12:
+				var bush := Vector3(x+rng.randf_range(-0.7,0.7),0.29,-n+j-5.5)
+				var scale_factor := rng.randf_range(0.65,1.2)
+				trees.set_instance_transform(idx,Transform3D(Basis.from_scale(Vector3(2.2,1.0,1.9)*scale_factor),bush))
+				trees.set_instance_color(idx,Color("38542a").lerp(Color("648742"),rng.randf()))
+				idx += 1
 			var height := rng.randf_range(5.1,6.1)
 			for j in 17:
 				var a := j*2.4
@@ -132,6 +152,19 @@ func _batch() -> void:
 	tile.generate_mipmaps()
 	var texture := ImageTexture.create_from_image(tile)
 	surface.set_shader_parameter("grain",texture)
+	if DisplayServer.get_name()!="headless":
+		var sky := MeshInstance3D.new()
+		var dome := SphereMesh.new()
+		dome.radius = 900
+		dome.height = 1800
+		var clouds := ShaderMaterial.new()
+		clouds.shader = preload("res://world/Clouds.gdshader")
+		clouds.set_shader_parameter("grain",texture)
+		dome.material = clouds
+		sky.mesh = dome
+		sky.position = Vector3(200,0,-200)
+		sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(sky)
 	pavement = surface.duplicate(false)
 	pavement.set_shader_parameter("asphalt",true)
 	var mesh := BoxMesh.new()
@@ -336,6 +369,13 @@ func _blocks() -> void:
 			block(x,n,height/2,26,height,20,palette[(x+n)%5],true)
 			block(x,n,height,27,0.4,21,WHITE)
 			block(x+6,n,height+1.4,5,2.8,5,DARK)
+			for s in [-1,1]:
+				block(x,n+10.29*s,1.24,2.32,2.48,0.18,DARK)
+				block(x,n+10.83*s,2.62,4.2,0.12,1.48,TEAL)
+				block(x,n+10.4*s,1.2,0.06,2.4,0.06,WHITE)
+				for f in floors:
+					block(x,n+10.31*s,1.03+f*3.2,25.6,0.13,0.52,WALK)
+					block(x+13.31*s,n,1.03+f*3.2,0.52,0.13,20,WALK)
 			for f in floors:
 				for s in [-1,1]:
 					block(x,n+10.1*s,1.8+f*3.2,23,1.5,0.15,DARK)

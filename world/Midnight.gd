@@ -90,7 +90,7 @@ func _glow(p: Vector3, size: Vector3, tint: Color, powered := true) -> void:
 func _weather() -> void:
 	rain = CPUParticles3D.new()
 	thunder = AudioStreamPlayer.new()
-	rain.amount = 360
+	rain.amount = 520
 	rain.lifetime = 0.85
 	rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	rain.emission_box_extents = Vector3(13,1,13)
@@ -100,10 +100,13 @@ func _weather() -> void:
 	rain.initial_velocity_min = 9
 	rain.initial_velocity_max = 13
 	var streak := BoxMesh.new()
-	streak.size = Vector3(0.014,0.26,0.014)
+	streak.size = Vector3(0.009,0.16,0.009)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color("6885ad")
+	mat.albedo_color = Color("63778b")
+	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	mat.distance_fade_min_distance = 1.0
+	mat.distance_fade_max_distance = 2.2
 	streak.material = mat
 	rain.mesh = streak
 	rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
