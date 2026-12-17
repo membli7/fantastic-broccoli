@@ -15,6 +15,17 @@ var folder := OS.get_environment("NAIROBI_PREVIEW")
 var slot := "user://district-run-%d.json" % OS.get_process_id()
 
 func _initialize() -> void:
+	if "--playtest" in OS.get_cmdline_user_args():
+		slot = folder.path_join("playtest-%d.json" % OS.get_process_id())
+		await _scene()
+		var ok := await _playtest()
+		await _cleanup()
+		if ok:
+			print("WINDOWS_PLAYTEST_OK")
+		else:
+			push_error("Playtest failed at "+stage)
+		quit(0 if ok else 1)
+		return
 	report = FileAccess.open(folder.path_join("frames.csv"),FileAccess.WRITE)
 	report.store_line("section,elapsed_ms,frame_ms,location")
 	RenderingServer.frame_post_draw.connect(_sample)
@@ -125,6 +136,44 @@ func _end() -> void:
 	label = ""
 	report.flush()
 
+func _playtest() -> bool:
+	var job = main.get_node("BeforeKickoff")
+	main.get_node("CameraRig").rotation.y = PI/2
+	stage = "dispatch"
+	for point in [Vector2(43,80),Vector2(43,75),Vector2(46.3,85.21)]:
+		if not await _walk([point]):
+			return false
+		if point.x == 43:
+			transfer.request()
+			await physics_frame
+	if job.step != 2:
+		return false
+	print("Accepted and collected ball")
+	await _trip()
+	var parked := car.position
+	if job.step != 4 or transfer.seated:
+		return false
+	transfer.request()
+	await physics_frame
+	if job.step != 5 or job.ksh != 500 or job.reputation != 10:
+		return false
+	stage = "return"
+	if not await _walk([Vector2(280,224),Vector2(297,224),Vector2(297,250),Vector2(305,250),Vector2(305,252),Vector2(308,252)]):
+		return false
+	if parked.distance_to(car.position)>0.1:
+		return false
+	await _enter()
+	if not transfer.seated or not job.checkpoint():
+		return false
+	print("Delivered once and re-entered the same parked car")
+	main.queue_free()
+	await process_frame
+	await process_frame
+	await _scene()
+	job = main.get_node("BeforeKickoff")
+	stage = "reload"
+	return transfer.seated and job.step == 5 and job.paid and job.ksh == 500 and job.reputation == 10 and car.position.distance_to(parked)<0.2
+
 func _enter() -> void:
 	transfer.request()
 	for i in 6:
@@ -153,7 +202,14 @@ func _trip() -> void:
 		return
 	main.get_node("CameraRig").rotation.y = PI/2
 	stage = "market_walk"
-	for goal in [Vector2(305,250),Vector2(297,250),Vector2(297,224),Vector2(280,224),Vector2(270,210)]:
+	if not await _walk([Vector2(305,250),Vector2(297,250),Vector2(297,224),Vector2(280,224),Vector2(270,210)]):
+		quit(1)
+		return
+	stage = "pitch"
+	print("Pitch ",player.position," seconds ",_seconds() if label != "" else Time.get_ticks_msec()/1000.0)
+
+func _walk(points: Array) -> bool:
+	for goal in points:
 		for i in 500:
 			var diff := Vector2(goal.x-player.position.x,-goal.y-player.position.z)
 			if diff.length()<0.35:
@@ -162,10 +218,8 @@ func _trip() -> void:
 			await physics_frame
 		if player.position.distance_to(Vector3(goal.x,player.position.y,-goal.y))>0.6:
 			push_error("Walk blocked at %s" % player.position)
-			quit(1)
-			return
-	stage = "pitch"
-	print("Pitch ",player.position," seconds ",_seconds() if label != "" else Time.get_ticks_msec()/1000.0)
+			return false
+	return true
 
 func _drive(path: Curve2D,limit: int) -> bool:
 	var length := path.get_baked_length()

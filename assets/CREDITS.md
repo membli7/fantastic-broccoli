@@ -1,5 +1,11 @@
 # Junction Estate asset credits
 
+Nairobi Underground is a JUNCTION ESTATE Windows playtest built with Godot 4.8.
+The project team created the district, hatchback, runner, match ball, dispatcher,
+organizer, challenge gates, signs and interface using Godot primitives and code.
+The accompanying GODOT-LICENSES.txt contains the engine license and component
+notices generated from the bundled engine for the Windows playtest.
+
 All Phase 5 assets are original procedural work created for Nairobi Underground by Codex on 17 December 2026. The game generates them locally from the source files below. No third-party recordings, models, textures, brands or music are bundled.
 
 | Source | Work |

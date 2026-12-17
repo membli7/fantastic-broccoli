@@ -1,0 +1,42 @@
+NAIROBI UNDERGROUND    /    Junction Estate playtest    /    Windows x64
+
+Extract the whole ZIP before playing. Double-click Play.cmd in the portable
+edition or NairobiUnderground.exe in the standalone edition. No installation,
+account or internet connection is needed. Keep the extracted files together.
+
+FIRST DELIVERY
+Walk to DISPATCH at the garage and press E. Pick up the ball by the shutter.
+Return to the hatchback and press E beside a clear side door. Follow the left
+lane north to the matatu stage, turn right toward the blue railway bridge,
+then follow the road south to Soko. Stop in the marked market lot. Press E,
+walk between the bollards and take the stairs or ramp to the pitch.
+Press E near the organizer. The first delivery pays KSh 500 and 10 reputation.
+Walk back to your parked car. Replays at the garage improve your best time.
+
+CONTROLS
+W A S D     Walk relative to the camera
+Shift       Hold to sprint
+Space       Jump on foot or apply the handbrake while driving
+E           Interact, enter or leave a stopped car
+W / S       Accelerate / brake, then hold S at rest to reverse
+A / D       Steer left / right
+R           Hold two seconds while stopped in the car to recover in free roam
+Left click  Capture the mouse, then move it to look around
+C           Switch camera distance
+Esc         Pause or resume. Switching windows pauses the game.
+Alt + F4    Close the game
+
+AFTER DELIVERY
+Press E at the passing marker on the pitch or the relay marker at Soko.
+Passing    Aim with A/D. Hold Space for power, then release. Five attempts.
+Relay      Run through the gates, drive over the bridge, stop and finish on foot.
+T          Retry the current challenge
+Q          Leave the current challenge
+
+SAVES
+Progress saves automatically to your Windows profile. To back it up, close
+the game, open this folder in File Explorer and copy junction-slot1.json
+and its .bak file if present.
+%APPDATA%\Godot\app_userdata\Nairobi Underground
+The playtest shares this slot with other builds of Nairobi Underground.
+If saving fails, check available space and folder permissions before retrying.

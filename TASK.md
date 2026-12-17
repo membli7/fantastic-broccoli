@@ -21,6 +21,7 @@ In VS Code press **Ctrl+Shift+P**, choose **Tasks: Run Task**, then select a row
 | Nairobi: Check | `.\Nairobi.ps1 Check` | Run headless scene and control tests. |
 | Nairobi: District Benchmark | `.\Benchmark.ps1` | Plug in and allow about 16 minutes. Runs a fresh Windows PCK at 1280 × 720. Logs and CSV files go under build/district-<timestamp>. |
 | Nairobi: Pack | `.\Nairobi.ps1 Pack` | Check and replace the Windows package without launching it. |
+| Nairobi: Release ZIPs | `.\Release.ps1` | Use existing tools to build standalone and portable archives, verify extracted hashes and run the portable core loop. |
 | Nairobi: Export | `.\Nairobi.ps1 Export` | Build Windows x64 and run a 90-frame smoke test. |
 
 Setup pins standard Godot 4.8 stable, verifies SHA-256 and extracts the Windows templates from the official archive. Check the Setup terminal before starting another download. If interrupted, leave the partial file in place and rerun Setup after closing Godot. On checksum failure, verify the official digest and isolate the bad partial archive. Never skip verification. Use Run for everyday testing to avoid reinstalling tools.
@@ -59,7 +60,7 @@ Complete in order. Use GDScript, simple geometry and keyboard/mouse first. The t
 | 3 | **Complete** — Before Kickoff, versioned saves, parked vehicle persistence and one-time rewards. | Source and exported PCK passed reloads before and after handover, damaged-save recovery, failed-write and replay tests. |
 | 4 | **Complete** — Passing gates and mixed driving/running relay. | Both retries and saved records passed the 17 Dec 2026 source checks. |
 | 5 | **Complete** — Original scenery, synthesized audio, traffic and pedestrians. | All three routes and ten minutes of free roam passed on AC power. Worst segment p95 was 34.708 ms. Peak private memory was 461.37 MB. |
-| 6 | Package Windows release, controls, licenses and known issues. | Launch from a fresh folder without the editor or network and repeat the core loop. |
+| 6 | **Packaged. Portable playtest passed. Standalone blocked.** | Verify the standalone EXE on a policy-approved offline Windows machine. See the Phase 6 handoff. |
 
 ## End every handoff
 
@@ -200,3 +201,10 @@ Ran `.\Benchmark.ps1` from clean revision `404bdd3` on AC power. A fresh Windows
 Cross-checked the raw CSV files against the report. Across 26,101 frames, 97.55% finished within 35 ms and combined p95 was 34.637 ms. Private memory sampled every 500 ms peaked at 461,369,344 bytes including startup. Free-roam memory averaged approximately 239.4 MB in the first minute and 234.6 MB in the last. No sustained growth or 100 ms stalls were observed.
 
 Local evidence is in `build/district-20261217-142235/` (district.pck, district.log, summary.csv, frames.csv and memory.csv). Only TASK.md changed during acceptance. The PCK reflects the tested gameplay. The standalone EXE remains older. Manual audio balance and steering feel remain unassessed. Next is Phase 6 Windows packaging and the independent offline launch and playthrough.
+
+## 17 Dec 2026 - Phase 6 Windows playtest by Codex
+
+- Built and extracted both Windows x64 ZIPs in `build/release-20261217-144750/`. SHA256SUMS.txt records the archive hashes. All extracted files matched their sources. No installation, downloads or protection changes. Use the portable ZIP on this laptop. Extract all files and run Play.cmd. The older build/NairobiUnderground.exe was left untouched.
+- Release.ps1, .vscode/tasks.json, release/, export_presets.cfg and assets/CREDITS.md provide packaging, controls, credits, known issues and engine notices from Godot 4.8. The standalone ZIP embeds game data. The portable ZIP includes the signed Godot desktop binary and a separate PCK. It opens in game mode without an editor window but includes editor capabilities.
+- Play.cmd started the extracted game and a separate 90-frame rendered launch exited 0 on Iris Xe. The external tests/DistrictRun.gd playtest drove the extracted portable PCK using its bundled engine under network restrictions. It walked to dispatch, collected the ball, drove from garage to market, exited, delivered, returned to the same parked car, re-entered and reloaded the scene with KSh 500 and 10 reputation. Two runs reported WINDOWS_PLAYTEST_OK using isolated temporary slots. The restricted headless environment logged the known certificate-store warning. Recheck with `.\release\VerifyPortable.ps1 -Folder build\release-20261217-144750`.
+- Windows Application Control denied both the unsigned release template and the extracted standalone game. No standalone playthrough is claimed. The computer was not physically disconnected. Remaining acceptance is to launch an approved standalone build from a fresh extraction without the editor or network and repeat the core loop.

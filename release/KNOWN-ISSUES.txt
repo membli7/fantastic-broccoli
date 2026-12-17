@@ -1,0 +1,15 @@
+NAIROBI UNDERGROUND    /    Playtest notes
+
+- Windows Application Control blocked the unsigned standalone release on
+  the development laptop. Follow your device policy. The portable package
+  includes the signed Godot 4.8 desktop binary and starts it in game mode
+  with the supplied PCK. Use Play.cmd in that edition.
+- Keyboard and mouse only. Use Esc to resume after losing focus.
+- The city uses stylized geometry. Moving matatus and walkers are ambient
+  and can overlap the player. Their movement has no impact physics.
+- Stop before leaving the car. If every exit is blocked, reposition it.
+  Recovery needs a clear garage space and is disabled during challenges.
+- This build targets 1280 x 720 at 30 FPS. VSync is off, so tearing is possible.
+  The earlier performance results were measured on AC power on an Iris Xe.
+- A save from a newer schema is protected. Back it up and use the matching
+  build. An interrupted relay restarts the course.
