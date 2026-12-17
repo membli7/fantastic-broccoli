@@ -1,9 +1,9 @@
 NAIROBI UNDERGROUND    /    Playtest notes
 
-- Windows Application Control blocked the unsigned standalone release on
-  the development laptop. Follow your device policy. The portable package
-  includes the signed Godot 4.8 desktop binary and starts it in game mode
-  with the supplied PCK. Use Play.cmd in that edition.
+- The EXE is the signed Godot 4.8 desktop engine in game mode. Windows
+  may identify it as Godot and the window may say DEBUG. The game data
+  is separate. If you see a project manager, close it and extract both
+  NairobiUnderground files together again.
 - Keyboard and mouse only. Use Esc to resume after losing focus.
 - The city uses stylized geometry. Moving matatus and walkers are ambient
   and can overlap the player. Their movement has no impact physics.

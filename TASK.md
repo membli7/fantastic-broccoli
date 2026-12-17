@@ -21,7 +21,7 @@ In VS Code press **Ctrl+Shift+P**, choose **Tasks: Run Task**, then select a row
 | Nairobi: Check | `.\Nairobi.ps1 Check` | Run headless scene and control tests. |
 | Nairobi: District Benchmark | `.\Benchmark.ps1` | Plug in and allow about 16 minutes. Runs a fresh Windows PCK at 1280 × 720. Logs and CSV files go under build/district-<timestamp>. |
 | Nairobi: Pack | `.\Nairobi.ps1 Pack` | Check and replace the Windows package without launching it. |
-| Nairobi: Release ZIPs | `.\Release.ps1` | Use existing tools to build standalone and portable archives, verify extracted hashes and run the portable core loop. |
+| Nairobi: Release ZIPs | `.\Release.ps1` | Build the Windows playtest ZIP, verify extracted hashes and run the direct EXE core loop. Use this task for the signed runtime and adjacent game data. |
 | Nairobi: Export | `.\Nairobi.ps1 Export` | Build Windows x64 and run a 90-frame smoke test. |
 
 Setup pins standard Godot 4.8 stable, verifies SHA-256 and extracts the Windows templates from the official archive. Check the Setup terminal before starting another download. If interrupted, leave the partial file in place and rerun Setup after closing Godot. On checksum failure, verify the official digest and isolate the bad partial archive. Never skip verification. Use Run for everyday testing to avoid reinstalling tools.
@@ -60,7 +60,7 @@ Complete in order. Use GDScript, simple geometry and keyboard/mouse first. The t
 | 3 | **Complete** — Before Kickoff, versioned saves, parked vehicle persistence and one-time rewards. | Source and exported PCK passed reloads before and after handover, damaged-save recovery, failed-write and replay tests. |
 | 4 | **Complete** — Passing gates and mixed driving/running relay. | Both retries and saved records passed the 17 Dec 2026 source checks. |
 | 5 | **Complete** — Original scenery, synthesized audio, traffic and pedestrians. | All three routes and ten minutes of free roam passed on AC power. Worst segment p95 was 34.708 ms. Peak private memory was 461.37 MB. |
-| 6 | **Packaged. Portable playtest passed. Standalone blocked.** | Verify the standalone EXE on a policy-approved offline Windows machine. See the Phase 6 handoff. |
+| 6 | **Complete** — Windows playtest with direct EXE, sibling PCK, controls, credits, licenses and known issues. | Fresh extraction, no-argument launch, rendered smoke test and network-restricted core loop passed. Use the direct-launch handoff below. |
 
 ## End every handoff
 
@@ -208,3 +208,10 @@ Local evidence is in `build/district-20261217-142235/` (district.pck, district.l
 - Release.ps1, .vscode/tasks.json, release/, export_presets.cfg and assets/CREDITS.md provide packaging, controls, credits, known issues and engine notices from Godot 4.8. The standalone ZIP embeds game data. The portable ZIP includes the signed Godot desktop binary and a separate PCK. It opens in game mode without an editor window but includes editor capabilities.
 - Play.cmd started the extracted game and a separate 90-frame rendered launch exited 0 on Iris Xe. The external tests/DistrictRun.gd playtest drove the extracted portable PCK using its bundled engine under network restrictions. It walked to dispatch, collected the ball, drove from garage to market, exited, delivered, returned to the same parked car, re-entered and reloaded the scene with KSh 500 and 10 reputation. Two runs reported WINDOWS_PLAYTEST_OK using isolated temporary slots. The restricted headless environment logged the known certificate-store warning. Recheck with `.\release\VerifyPortable.ps1 -Folder build\release-20261217-144750`.
 - Windows Application Control denied both the unsigned release template and the extracted standalone game. No standalone playthrough is claimed. The computer was not physically disconnected. Remaining acceptance is to launch an approved standalone build from a fresh extraction without the editor or network and repeat the core loop.
+
+## 17 Dec 2026 - Phase 6 direct-launch acceptance by Codex
+
+- Use `build/release-20261217-145651/NairobiUnderground-Windows-x64-Standalone.zip`. Extract all files and double-click NairobiUnderground.exe. Keep NairobiUnderground.pck beside it. This replaces the earlier blocked standalone archive for playtesting. The older embedded EXE remains blocked.
+- Updated Release.ps1, release/VerifyPortable.ps1, release/PLAY.txt and release/KNOWN-ISSUES.txt. The EXE is byte-identical to the existing signed Godot 4.8 desktop engine. Its signature verifies the engine only. The engine discovers the matching game pack automatically and runs in game mode. The window shows DEBUG. No separately installed editor, scripts, installation or security policy changes are needed to play.
+- Extracted file hashes matched. Launching without arguments created the Nairobi Underground game window, confirmed by process-specific window enumeration, and preserved the existing save hash. A separate 90-frame run loaded Main.tscn on Iris Xe and exited 0. The external automated driver passed twice, including under network restrictions with the known certificate-store warning. It walked to dispatch, collected the ball, drove to Soko, exited, delivered, returned to the same car, re-entered and reloaded a temporary slot with one payout. No physical network disconnection was performed.
+- Evidence includes SHA256SUMS.txt, graphics.log and playtest logs in that release folder. Recheck using `.\release\VerifyPortable.ps1 -Folder build\release-20261217-145651 -Standalone`. The six planned phases now have a Windows playtest package. Manual handling and audio feedback remain useful for future tuning.

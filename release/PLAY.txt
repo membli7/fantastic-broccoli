@@ -1,8 +1,9 @@
 NAIROBI UNDERGROUND    /    Junction Estate playtest    /    Windows x64
 
-Extract the whole ZIP before playing. Double-click Play.cmd in the portable
-edition or NairobiUnderground.exe in the standalone edition. No installation,
-account or internet connection is needed. Keep the extracted files together.
+Extract the whole ZIP. Double-click NairobiUnderground.exe to play.
+Keep NairobiUnderground.pck next to it with the same name. If you want a
+desktop shortcut, create one to the EXE instead of moving the EXE alone.
+No installation, account or internet connection is needed.
 
 FIRST DELIVERY
 Walk to DISPATCH at the garage and press E. Pick up the ball by the shutter.
