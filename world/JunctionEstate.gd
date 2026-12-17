@@ -81,8 +81,8 @@ func _details() -> void:
 				block(x+side*2.12,n,0.064,0.12,0.12,13,WALK)
 				block(x,n+side*6.5,0.064,4.3,0.12,0.12,WALK)
 	var crown := SphereMesh.new()
-	crown.radial_segments = 10
-	crown.rings = 5
+	crown.radial_segments = 8
+	crown.rings = 3
 	var leaves := StandardMaterial3D.new()
 	leaves.vertex_color_use_as_albedo = true
 	leaves.roughness = 0.92
@@ -144,7 +144,7 @@ func block(e: float, n: float, y: float, w: float, h: float, d: float, color: Co
 
 func _batch() -> void:
 	var surface := ShaderMaterial.new()
-	surface.shader = preload("res://world/RainSurface.gdshader")
+	surface.shader = preload("res://world/Masonry.gdshader")
 	var noise := FastNoiseLite.new()
 	noise.frequency = 0.063
 	noise.fractal_octaves = 5
@@ -165,8 +165,8 @@ func _batch() -> void:
 		sky.position = Vector3(200,0,-200)
 		sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(sky)
-	pavement = surface.duplicate(false)
-	pavement.set_shader_parameter("asphalt",true)
+	pavement.shader = preload("res://world/RainSurface.gdshader")
+	pavement.set_shader_parameter("grain",texture)
 	var mesh := BoxMesh.new()
 	mesh.material = surface
 	var road := BoxMesh.new()
@@ -183,6 +183,8 @@ func _batch() -> void:
 			multi.set_instance_transform(i,parts[i][0])
 			multi.set_instance_color(i,parts[i][1])
 		group.multimesh = multi
+		if cell.z or cell.x<0 or cell.x>3 or cell.y<0 or cell.y>3:
+			group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(group)
 	batches.clear()
 

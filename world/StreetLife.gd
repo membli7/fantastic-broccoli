@@ -385,4 +385,20 @@ func _soundscape() -> void:
 	var bed := AudioStreamPlayer.new()
 	bed.stream = _loop(0)
 	bed.volume_db = -21
-	add_child(be
+	add_child(bed)
+	bed.play()
+	for body in [self,car]+buses.map(func(b): return b.body):
+		var sound := AudioStreamPlayer3D.new()
+		var crowd: bool = body == self
+		sound.stream = _loop(1 if crowd else 2)
+		sound.max_distance = 105 if crowd else 48
+		sound.unit_size = 27 if crowd else 6
+		sound.volume_db = -12 if crowd else -19
+		if crowd:
+			sound.position = Vector3(245,4,-205)
+		if body == car:
+			engine = sound
+			add_child(sound)
+		else:
+			body.add_child(sound)
+		sound.play()

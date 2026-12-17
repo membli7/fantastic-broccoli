@@ -42,7 +42,11 @@ func _initialize() -> void:
 	RenderingServer.frame_post_draw.connect(_sample)
 	await _scene()
 	print("Viewport ",root.size," quick=",quick," vsync=",DisplayServer.window_get_vsync_mode()," cap=",Engine.max_fps)
+	if quick and DisplayServer.get_name()!="headless":
+		_begin("graphics")
 	await _trip()
+	if label=="graphics":
+		_end()
 	print("Warm-up reached pitch, frames drawn ",Engine.get_frames_drawn())
 	if quick:
 		await _cleanup()
