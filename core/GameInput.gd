@@ -16,6 +16,7 @@ signal recovery_requested
 # The vehicle supplies its speed in m/s when available. Unknown speed blocks recovery.
 var speed_provider: Callable
 var challenge := ""
+var pause_on_focus_loss := true
 var _jump := false
 var _interact := false
 var _holding := false
@@ -35,7 +36,7 @@ func _reset(_previous := 0, _current := 0) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and pause_on_focus_loss:
 		_pause(true)
 
 

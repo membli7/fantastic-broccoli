@@ -28,7 +28,44 @@ func _ready() -> void:
 	_market()
 	_pitch()
 	_blocks()
+	_details()
+	var life := preload("res://world/StreetLife.gd").new()
+	life.name = "StreetLife"
+	add_child(life)
 	_batch()
+
+
+func _details() -> void:
+	# Distant ridge of towers and stepped rooflines beyond the playable bounds.
+	for i in 23:
+		var h := 18 + (i*37)%49
+		for side in [-1,1]:
+			var edge: int = 200+side*(265+i%3*13)
+			for p in [Vector2(edge,i*24-60),Vector2(i*24-60,edge)]:
+				block(p.x,p.y,h/2.0,18,h,18,Color("596f84"))
+				block(p.x,p.y,h+2,11,4,12,Color("475e73"))
+	for n in [271,282,293]:
+		for j in 6:
+			block(41.8,n-3.75+j*1.5,3.4,0.3,0.42,1.5,TEAL if j%2 else WHITE)
+	for index in 3:
+		var n := 230+index*6
+		block(294.54,n,1.53,0.12,1.16,4.1,DARK)
+		block(294.72,n,0.96,0.54,0.12,4.3,WHITE)
+		for j in 8:
+			block(294.76,n-1.75+j*0.5,1.15,0.36,0.27,0.42,[GOLD,GREEN,RED][j%3])
+		signpost(["CHAI","MATUNDA","VITABU"][index],294.68,n,2.08,PI/2,0.35)
+	for x in [47,73,317,343]:
+		for n in [121,166,211,266]:
+			if x == 317 and n == 266:
+				continue # Leave the market merge clear for the relay.
+			var s := signf(200-x)
+			block(x,n,3.3,0.14,6.6,0.14,DARK,true)
+			block(x+s,n,6.6,2.2,0.14,0.14,DARK)
+			block(x+2*s,n,6.48,0.74,0.16,0.38,WHITE)
+	for n in [130,152,174,196,218]:
+		for x in [46,75,315,345]:
+			for j in 5:
+				block(x+2.5*cos(j*1.26),n+2*sin(j*1.26),5.4+0.6*sin(j*3.2),2.8,1.6,2.6,Color("a782ce") if j%2 else Color("8162b0"),false,j*0.6)
 
 
 func block(e: float, n: float, y: float, w: float, h: float, d: float, color: Color, solid := false, yaw := 0.0, slope := 0.0) -> void:

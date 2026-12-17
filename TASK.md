@@ -19,6 +19,7 @@ In VS Code press **Ctrl+Shift+P**, choose **Tasks: Run Task**, then select a row
 | Nairobi: Editor | `.\Nairobi.ps1 Editor` | Open Godot for scene editing. |
 | Nairobi: Run | `.\Nairobi.ps1 Run` | Launch the current scene tree for interactive testing. Close with Alt+F4. |
 | Nairobi: Check | `.\Nairobi.ps1 Check` | Run headless scene and control tests. |
+| Nairobi: District Benchmark | `.\Benchmark.ps1` | Plug in and allow about 16 minutes. Runs a fresh Windows PCK at 1280 × 720. Logs and CSV files go under build/district-<timestamp>. |
 | Nairobi: Pack | `.\Nairobi.ps1 Pack` | Check and replace the Windows package without launching it. |
 | Nairobi: Export | `.\Nairobi.ps1 Export` | Build Windows x64 and run a 90-frame smoke test. |
 
@@ -56,7 +57,7 @@ Complete in order. Use GDScript, simple geometry and keyboard/mouse first. The t
 | --- | --- | --- |
 | 2 | **Complete** — 400 m square Junction Estate blockout with road loop, garage, stage, bridge, market and pitch. | Both driving directions and both walking routes passed in source and exported PCK. See the Phase 2 handoff. |
 | 3 | **Complete** — Before Kickoff, versioned saves, parked vehicle persistence and one-time rewards. | Source and exported PCK passed reloads before and after handover, damaged-save recovery, failed-write and replay tests. |
-| 4 | Build the passing gates and mixed driving/running relay. | Retry each event and verify saved best scores. |
+| 4 | **Complete** — Passing gates and mixed driving/running relay. | Both retries and saved records passed the 17 Dec 2026 source checks. |
 | 5 | Add licensed art, sound, limited traffic and pedestrians. | Run three 90-second routes plus ten minutes of free roam. Record 95th percentile frame time, hitches and peak private RAM. Target ≤35 ms and <2 GB. |
 | 6 | Package Windows release, controls, licenses and known issues. | Launch from a fresh folder without the editor or network and repeat the core loop. |
 

@@ -78,6 +78,14 @@
       "problemMatcher": []
     },
     {
+      "label": "Nairobi: District Benchmark",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-File", "${workspaceFolder}\\Benchmark.ps1"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
       "label": "Nairobi: Export",
       "type": "process",
       "command": "powershell.exe",

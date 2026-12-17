@@ -584,6 +584,13 @@ func verify_estate(scene: PackedScene) -> void:
 	var route: PackedVector2Array = district.get("route")
 	await lap(car,route,1)
 	await lap(car,route,-1)
+	var life = district.get_node("StreetLife")
+	check(life.buses.size() == 8 and life.walkers.size() == 10, "Street population")
+	check(life.crossing_count > 0 and life.yields > 0, "Pedestrian crossings and traffic yielding")
+	for bus in life.buses:
+		for other in life.buses:
+			if bus.body != other.body and bus.lane == other.lane:
+				check(bus.body.position.distance_to(other.body.position)>5.3, "Traffic spacing")
 	place_car(car,Vector3(308,0.64,-250))
 	car.call("park")
 	rig.rotation.y = 0
