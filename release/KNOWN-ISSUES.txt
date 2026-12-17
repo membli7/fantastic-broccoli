@@ -2,8 +2,8 @@ NAIROBI UNDERGROUND    /    Playtest notes
 
 - The EXE is the signed Godot 4.8 desktop engine in game mode. Windows
   may identify it as Godot and the window may say DEBUG. The game data
-  is separate. If you see a project manager, close it and extract both
-  NairobiUnderground files together again.
+  is separate. If you see a project manager, close it and check that both
+  NairobiUnderground files are together in the game folder.
 - Keyboard and mouse only. Use Esc to resume after losing focus.
 - Moving matatus brake and collide with vehicles. Their suspension and
   rollover are simplified. Pedestrians remain non-solid. Hatchback damage affects

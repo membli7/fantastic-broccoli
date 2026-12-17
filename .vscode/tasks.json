@@ -2,7 +2,7 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Nairobi: Release ZIPs",
+      "label": "Nairobi: Update Game Folder",
       "type": "process",
       "command": "powershell.exe",
       "args": ["-NoProfile", "-File", "${workspaceFolder}\\Release.ps1"],

@@ -2,6 +2,8 @@
 
 **NB — NO DOWNLOADS.** Use only files and tools already on this computer. Do not download or install anything.
 
+**NB — NO ZIPs.** Apply updates directly to `build/release-20261217-164535/Fresh Standalone/` with `.\Release.ps1`. Keep this path stable for shortcuts. Older packaging notes are historical.
+
 **Start here.** The goal is a single-player Windows game in which you can walk up to a parked car, drive across a fictional Nairobi neighborhood, get out and return to the same car. The first playable milestone is a test yard. The full design lives in [NAIROBI-UNDERGROUND.md](NAIROBI-UNDERGROUND.md).
 
 ## Before editing
@@ -23,7 +25,7 @@ In VS Code press **Ctrl+Shift+P**, choose **Tasks: Run Task**, then select a row
 | Nairobi: Check | `.\Nairobi.ps1 Check` | Run headless scene and control tests. |
 | Nairobi: District Benchmark | `.\Benchmark.ps1` | Plug in and allow about 16 minutes. Runs a fresh Windows PCK at 1280 × 720. Logs and CSV files go under build/district-<timestamp>. |
 | Nairobi: Pack | `.\Nairobi.ps1 Pack` | Check and replace the Windows package without launching it. |
-| Nairobi: Release ZIPs | `.\Release.ps1` | Build the Windows playtest ZIP, verify extracted hashes and run the direct EXE core loop. Use this task for the signed runtime and adjacent game data. |
+| Nairobi: Update Game Folder | `.\Release.ps1` | Update the existing game folder in place and verify both missions. |
 | Nairobi: Export | `.\Nairobi.ps1 Export` | Build Windows x64 and run a 90-frame smoke test. |
 
 Use the existing local Godot 4.8 stable engine and templates. If they are missing, report the missing files. Use Run for everyday testing.
@@ -224,3 +226,10 @@ Local evidence is in `build/district-20261217-142235/` (district.pck, district.l
 - Updated StreetLife, BeforeKickoff, Bodywork and Hatchback. Moving matatus are 2,350 kg rigid bodies with lane steering, braking, lateral grip and collision response. They remain upright on the flat traffic loop. Added brake lights, synthesized impact audio and clearance around restored saves. Updated the release notes and credits.
 - Framework checks passed in source and exported PCK, including rear, side and head-on impacts at 17 m/s hatchback speed, braking behind a parked car, restored-position clearance, both road laps, missions, saves and challenges. The extracted game passed the delivery, re-entry and reload test.
 - YardBenchmark ignores focus changes only in unattended previews. The first rendered yard run had one 1,523 ms frame. The repeat averaged 30 FPS with a 34.39 ms maximum. Market p95 was 35.08 then 34.77 ms. These are short previews. The full Phase 5 benchmark predates the traffic changes. Next check manual handling and sound balance in the new build.
+
+## 17 Dec 2026 - Midnight Blackout 0.0.2 by Codex
+
+- Current extracted game is in `build/release-20261217-164535/Fresh Standalone`. Keep NairobiUnderground.exe and NairobiUnderground.pck together. ZIP and SHA256SUMS.txt are one level up. No downloads or installs.
+- LastLight, NightDriver, Midnight and NightMap add the garage, race, pursuit and return. BeforeKickoff, SaveStore, GameInput, Transfer, vehicle scripts, StreetLife and JunctionEstate integrate saved progress, damage, upgrades, controls and night driving. The original junction-slot1.json stays intact. See release/PLAY.txt.
+- Nairobi.ps1 Verify passed the source and PCK suites and rendered previews. Release.ps1 validated the extracted files and both headless mission runs with temporary slots. DistrictRun checks migration, keys, rivals, capture, blackout, escape, re-entry, return via retry, purchases and saved rewards. Capture timing was staged. Manual pursuit handling and audio balance remain subjective.
+- Benchmark.ps1 on Iris Xe AC at 720p recorded 30 FPS on three routes and 29.92 FPS in ten minutes of free roam. See build/district-20261217-162445/summary.csv. Peak private memory was 486666240 bytes. All p95 values were under 35 ms. Six free-roam frames exceeded 100 ms, two near the garage and four near the bridge on different laps. The longest took 1032 ms. Investigate if repeatable. This benchmark excludes the race and pursuit.

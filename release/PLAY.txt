@@ -1,6 +1,6 @@
 NAIROBI UNDERGROUND    /    Midnight Blackout    /    Windows x64
 
-Extract the whole ZIP. Double-click NairobiUnderground.exe to play.
+Double-click NairobiUnderground.exe to play.
 Keep NairobiUnderground.pck next to it with the same name. If you want a
 desktop shortcut, create one to the EXE instead of moving the EXE alone.
 No installation, account or internet connection is needed.
