@@ -22,6 +22,9 @@ var city_limit := 0.0
 var city_braking := 0.0
 var city_grip := 0.0
 var traffic
+var tactic := ""
+var target_x := 0.0
+var target_speed := 0.0
 
 func highway_mode(active: bool) -> void:
 	if active==motorway:
@@ -121,7 +124,11 @@ func tick(dt: float, chase: bool, visible: bool, elapsed: float) -> void:
 		if visible or p.distance_to(last)<25 or near>end-2 or near>=path.get_closest_offset(last):
 			goal = last
 		limit = pursuit_speed if visible else 10.0
-		if visible:
+		if tactic!="":
+			# Aim along the straight even when screening a car behind us.
+			goal = Vector2(target_x,p.y+signf(body.basis.z.z)*maxf(10,speed*0.46))
+			limit = minf(body.spec.speed_limit,target_speed)
+		elif visible:
 			var gap := p.distance_to(last)
 			limit = minf(limit,maxf(0,gap-5.8)*1.15)
 			if motorway:
@@ -134,7 +141,7 @@ func tick(dt: float, chase: bool, visible: bool, elapsed: float) -> void:
 			if gap<6.1:
 				body.park()
 				return
-		if not visible and p.distance_to(last)<5:
+		if tactic=="" and not visible and p.distance_to(last)<5:
 			body.park()
 			return
 	elif finished:
@@ -161,7 +168,7 @@ func tick(dt: float, chase: bool, visible: bool, elapsed: float) -> void:
 			limit = [8.5,10.2,8.0][crew]
 	# On the straights, aim through the gap between slower cars. Match
 	# their speed if a collision has left the passing gap obstructed.
-	if motorway and visible and speed>12 and p.y<4400 and absf(body.basis.z.z)>0.94:
+	if motorway and (visible or tactic!="") and speed>12 and p.y<4400 and absf(body.basis.z.z)>0.94:
 		var direction := signf(body.basis.z.z)
 		var middle := (60.0 if p.x<195 else 330.0)-5.0*direction
 		var bypass := false
@@ -179,7 +186,10 @@ func tick(dt: float, chase: bool, visible: bool, elapsed: float) -> void:
 			if absf(other.position.x-middle)<2.2:
 				var pace := maxf(0,-other.linear_velocity.z*direction)
 				limit = minf(limit,sqrt(maxf(0,pace*pace+15*(separation-8))))
-			elif absf(goal.x-other.position.x)<1.75 and absf(p.x-other.position.x)<1.75:
+			elif tactic=="screen" and absf(goal.x-other.position.x)<1.9:
+				var pace := maxf(0,-other.linear_velocity.z*direction)
+				limit = minf(limit,sqrt(maxf(0,pace*pace+15*(separation-8))))
+			elif absf(goal.x-other.position.x)<1.9 and (tactic!="" or absf(p.x-other.position.x)<1.75):
 				goal = Vector2(middle,p.y+direction*speed*0.75)
 	var heading := Vector2(-body.basis.z.x,body.basis.z.z)
 	var error := heading.angle_to(goal-p)
@@ -194,4 +204,5 @@ func tick(dt: float, chase: bool, visible: bool, elapsed: float) -> void:
 		reverse -= dt
 		body.drive(clampf(error*2,-1,1),-1,false)
 	else:
-		body.drive(clampf(-error*2.55,-1,1),clampf((limit-speed)*0.67,-1,1),false)
+		var push: bool = tactic!="" and limit>speed+1 and speed<body.spec.speed_limit-0.5
+		body.drive(clampf(-error*2.55,-1,1),clampf((limit-speed)*0.67,-1,1),false,push)

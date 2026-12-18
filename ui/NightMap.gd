@@ -51,6 +51,10 @@ func _draw() -> void:
 		draw_circle(search,13,Color("ffbc4422"))
 		draw_arc(search,13,0,TAU,32,Color("ffbc44"),1.5,true)
 		draw_arc(search,15,-PI/2,TAU*job.police.escape_progress-PI/2,32,ICE,2,true)
+	if job.police.tactics.strip:
+		var spikes := map(job.police.tactics.strip.position)
+		draw_line(spikes-Vector2(8,0),spikes+Vector2(8,0),Color("ff6029"),4)
+		caption(spikes+Vector2(10,4),"SPIKES",Color("ff9664"))
 	for unit in job.police.patrols:
 		var patrol := map(unit.body.position)
 		if north>=320:

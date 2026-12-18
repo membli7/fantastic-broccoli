@@ -9,6 +9,7 @@ var life
 var highway
 var patrols: Array[Driver] = []
 var roadblock: Driver
+var tactics := preload("res://activities/PursuitTactics.gd").new()
 var block_time := 0.0
 var pressure := 0.0
 var last_seen := Vector3.ZERO
@@ -111,13 +112,13 @@ func _dispatch(offence: String, lane: Curve2D, point: Vector2) -> void:
 	banner.show()
 	last_seen = job.car.position
 
-func _spawn(lane: Curve2D, point: Vector2, distance: float, block: bool) -> bool:
+func _spawn(lane: Curve2D, point: Vector2, distance: float, block: bool, screen := false) -> bool:
 	var fast: bool = lane in highway.lanes
 	var at := lane.get_closest_offset(point)
 	var spawn := Vector3.ZERO
 	var heading := Vector2.ZERO
 	for attempt in 6:
-		var back := (distance+7*attempt)*(-1 if block else 1)
+		var back := (distance+7*attempt)*(-1 if block or screen else 1)
 		if fast and (at-back<0 or at-back>lane.get_baked_length()):
 			return false
 		var offset := fposmod(at-back,lane.get_baked_length())
@@ -126,9 +127,14 @@ func _spawn(lane: Curve2D, point: Vector2, distance: float, block: bool) -> bool
 		if fast and block:
 			# Block the inner lane, leaving the outer passing lane clear.
 			p += Vector2(heading.y,-heading.x)*2
+		elif screen:
+			var middle := p.x-0.5*heading.y
+			p.x = middle+(2.5 if point.x>=middle else -2.5)
 		spawn = Vector3(p.x,0.64,-p.y)
 		var clear := spawn.distance_to(job.car.position)>18
 		if fast and not life.motorway.clear_at(spawn,14):
+			clear = false
+		if screen and not tactics.clear_approach(life.motorway,spawn,heading.y,job.car.forward_speed()-9):
 			clear = false
 		if fast and block and not life.motorway.open_passage(spawn,5.5):
 			clear = false
@@ -159,7 +165,7 @@ func _spawn(lane: Curve2D, point: Vector2, distance: float, block: bool) -> bool
 		block_time = 9
 		unit.tag.text = "ROADBLOCK"
 	else:
-		var initial := clampf(job.car.linear_velocity.length()-3,8,68) if fast else 8.0
+		var initial := clampf(job.car.linear_velocity.length()-(9 if screen else 3),8,68) if fast else 8.0
 		unit.body.linear_velocity = -unit.body.basis.z*initial
 	if patrols.size()==2:
 		unit.tag.text = "INTERCEPTOR"
@@ -211,6 +217,9 @@ func _escalate(dt: float) -> void:
 	var distance := 72.0 if block else 32.0
 	if lane in highway.lanes:
 		distance = maxf(150,velocity.length()*5.5) if block else 60.0
+		if not block and tactics.straight(job.car) and _spawn(lane,point,85,false,true):
+			_callout("Interceptor ahead   /   Change lanes")
+			return
 	if _spawn(lane,point,distance,block):
 		_callout("Roadblock ahead! Change lanes" if block else "Interceptor joining pursuit")
 
@@ -286,6 +295,7 @@ func _chase(dt: float) -> void:
 			roadblock.tag.text = "POLICE"
 			roadblock = null
 			_callout("Block released   /   Third car in pursuit")
+	tactics.update(self,dt,driving and spotted)
 	for patrol in patrols:
 		if patrol==roadblock:
 			patrol.body.park()
@@ -304,6 +314,9 @@ func _chase(dt: float) -> void:
 	if stopped>0:
 		status = "Stopping   %.1f s" % maxf(0,STOP_TIME-stopped)
 		tint = Color("ff7884")
+	elif tactics.warning!="":
+		status = tactics.warning
+		tint = Color("ff9664")
 	elif escape_progress>0:
 		status = "Searching   /   Escape in %.1f s" % maxf(0,escape_time*(1-escape_progress))
 		tint = Color("62f5dd")
@@ -331,6 +344,7 @@ func _chase(dt: float) -> void:
 		_reset()
 
 func _reset() -> void:
+	tactics.reset()
 	_clear_chain()
 	if not patrols.is_empty():
 		for patrol in patrols:

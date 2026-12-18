@@ -170,6 +170,8 @@ func shop(choice: int) -> void:
 		job.car.configure(wear,parts)
 		notify_player("Save failed. Purchase cancelled.")
 		return
+	if choice==3:
+		job.car.puncture = 0
 	notify_player("Garage work complete")
 
 func _menu_text() -> String:

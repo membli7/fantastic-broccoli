@@ -13,6 +13,7 @@ var _pedal := 0.0
 var _brake := true
 var _reverse_wait := 0.0
 var damage := 0
+var puncture := 0.0
 var upgrades := 0
 var wet := false
 var prior := Vector3.ZERO
@@ -108,6 +109,9 @@ func _physics_process(delta: float) -> void:
 			cooldown = 0.8
 		prior = linear_velocity
 	var speed := forward_speed()
+	if puncture>0:
+		puncture = maxf(0,puncture-delta)
+		apply_central_force(-linear_velocity.slide(Vector3.UP)*mass*0.14)
 	if gearbox:
 		gearbox.advance(absf(speed),delta)
 		# Aerodynamic drag grows with velocity squared, including while coasting.
@@ -193,6 +197,8 @@ func _wheel(ray: RayCast3D, angle: float, stopping: bool, delta: float, rear: bo
 			traction -= get_gravity().slide(normal)
 		# Limit combined cornering and drive force by the load on this tire.
 		var grip := spec.grip*(1.0-0.42*_slide if rear and not stopping else 1.0)
+		if puncture>0:
+			grip *= 0.6
 		var tire := (traction * mass * 0.25).limit_length(load * grip)
 		apply_force(normal * load + tire, offset)
 	var hub := ray.get_node("Hub") as Node3D

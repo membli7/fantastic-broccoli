@@ -192,6 +192,11 @@ func _highway() -> bool:
 			block_at = -police.roadblock.body.position.z
 		var remaining := block_at+car.position.z
 		var x := 55.0
+		if police.patrols.size()>1:
+			var lead = police.patrols[1]
+			var ahead: float = car.position.z-lead.body.position.z
+			if ahead<30 and ahead> -7 and absf(lead.body.position.x-55)<2.0:
+				x = 52.5 if lead.body.position.x>=55 else 57.5
 		if remaining<130 and remaining> 10:
 			x = 53.1
 		for v in traffic.fleet:
