@@ -15,6 +15,8 @@ var rng := RandomNumberGenerator.new()
 var refresh := 0.0
 var last_focus := Vector2.INF
 var hazards: Array[Node3D] = []
+const SIGNAL := 0.65
+const CROSS_TIME := 2.15
 
 func setup(street: Node, highway: RefCounted) -> void:
 	life = street
@@ -88,6 +90,7 @@ func _make(style: int) -> Dictionary:
 	var van := style==2
 	var body: RigidBody3D = life._traffic_vehicle(rng.randi_range(0,3),van)
 	var brake := body.get_node("BrakeLights") as Node3D
+	var indicators := []
 	if not van:
 		body.mass = 1730 if style==1 else 1380
 		var box := body.get_child(0) as CollisionShape3D
@@ -100,9 +103,18 @@ func _make(style: int) -> Dictionary:
 		brake.position = Vector3(0,-0.06,-0.42)
 		brake.scale.y = 0.94
 	for side in [-1,1]:
+		var indicator := Node3D.new()
+		indicator.hide()
+		body.add_child(indicator)
+		indicators.append(indicator)
 		for rear in [false,true]:
 			var tint := "ce1d14" if rear else "dbf5ff"
 			var z := 2.73 if van else 2.255
+			var amber := "ff930a"
+			life._part(indicator,Vector3(side*0.86,0.86,z*1.025 if rear else -z*1.025),Vector3(0.16,0.105,0.08),amber)
+			life.materials[amber].emission_enabled = true
+			life.materials[amber].emission = Color(amber)
+			life.materials[amber].emission_energy_multiplier = 3
 			life._part(body,Vector3(side*0.72,0.82 if van else 0.76,z if rear else -z),Vector3(0.38,0.145,0.05),tint)
 			life.materials[tint].emission_enabled = true
 			life.materials[tint].emission = Color(tint)
@@ -126,7 +138,7 @@ func _make(style: int) -> Dictionary:
 		audio.max_distance = 42
 		audio.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_PHYSICS_STEP
 	body.add_child(audio)
-	return {"body":body,"brake":brake,"style":style,"lights":lights,"audio":audio}
+	return {"body":body,"brake":brake,"style":style,"lights":lights,"audio":audio,"indicators":indicators}
 
 func _spawn(index: int, at: float, focus: Vector2) -> void:
 	if fleet.size()>=MAX_ACTIVE:
@@ -159,6 +171,9 @@ func _spawn(index: int, at: float, focus: Vector2) -> void:
 	if style==2:
 		cruise -= 1.5
 	vehicle.merge({"lane":lane,"at":at,"cruise":cruise,"index":index},true)
+	vehicle.merge({"dest":-1,"timer":0.0,"cool":1.0,"passing":false,"offset":0.0,"yielding":false},true)
+	for lamp in vehicle.indicators:
+		lamp.hide()
 	body.freeze = false
 	body.collision_layer = 4
 	body.collision_mask = 7
@@ -227,6 +242,106 @@ func tick(dt: float) -> void:
 	for v in fleet:
 		_drive(v,dt)
 
+func _gap_clear(v: Dictionary, dest: int, forward: Vector3) -> bool:
+	var body: RigidBody3D = v.body
+	var speed := body.linear_velocity.dot(forward)
+	var right := forward.cross(Vector3.UP)
+	var side := 5.0 if dest%2==1 else -5.0
+	for other in fleet:
+		if other.body==body or (other.index!=dest and other.dest!=dest):
+			continue
+		var gap := forward.dot(other.body.position-body.position)
+		var projected := gap+(forward.dot(other.body.linear_velocity)-speed)*3.5
+		if minf(gap,projected)<25 and maxf(gap,projected)>-20:
+			return false
+	for actor in hazards:
+		var delta := actor.position-body.position
+		var lateral := right.dot(delta)-side
+		var drift := right.dot(actor.linear_velocity) if actor is RigidBody3D else 0.0
+		if minf(lateral,lateral+drift)>3.1 or maxf(lateral,lateral+drift)<-3.1:
+			continue
+		var gap := forward.dot(delta)
+		var pace := forward.dot(actor.linear_velocity) if actor is RigidBody3D else 0.0
+		var projected := gap+(pace-speed)*3.5
+		if minf(gap,projected)<24 and maxf(gap,projected)>-18:
+			return false
+	return true
+
+func _maneuver(v: Dictionary, dt: float, p: Vector2, tangent: Vector2, speed: float) -> void:
+	var body: RigidBody3D = v.body
+	var forward := Vector3(tangent.x,0,-tangent.y)
+	var right := forward.cross(Vector3.UP)
+	var outside: bool = v.index%2==0
+	var dest: int = v.index^1
+	var straight: bool = p.y>525 and p.y<road.BEND-150 and speed>10
+	v.cool = maxf(0,v.cool-dt)
+	var urgent := false
+	var nearby := false
+	var time_to_pass := INF
+	v.oncoming = false
+	for actor in hazards:
+		if not actor is RigidBody3D:
+			continue
+		var delta := actor.position-body.position
+		var behind := -delta.dot(forward)
+		var closing: float = forward.dot(actor.linear_velocity)-speed
+		if behind<0 and behind> -205 and closing< -speed-10 and absf(delta.dot(right))<2.8:
+			v.oncoming = true
+			urgent = true
+			time_to_pass = 0.0
+			continue
+		if absf(delta.dot(right))>8 or behind< -12 or behind>225 or closing<8:
+			continue
+		nearby = true
+		if absf(delta.dot(right))<2.9 and behind/closing<4.4:
+			urgent = true
+			time_to_pass = minf(time_to_pass,behind/closing)
+	v.yielding = urgent and straight
+	if v.dest<0 and straight and (v.cool<=0 or urgent):
+		var request := false
+		if urgent:
+			# Move only when there is time to finish before the faster car arrives.
+			request = time_to_pass>3.2
+		elif not nearby and outside:
+			for other in fleet:
+				if other.index!=v.index or other.dest>=0:
+					continue
+				var gap: float = other.at-v.at
+				if gap>26 and gap<90 and other.cruise<v.cruise-1.6:
+					request = true
+					break
+		elif not nearby and v.passing:
+			request = true
+			for other in fleet:
+				var gap := forward.dot(other.body.position-body.position)
+				if other.index==dest and gap> -28 and gap<95:
+					request = false
+		if request and _gap_clear(v,dest,forward):
+			v.dest = dest
+			v.timer = 0.0
+	if v.dest>=0:
+		v.timer += dt
+		if v.timer<=SIGNAL+dt and not _gap_clear(v,dest,forward):
+			v.dest = -1
+			v.cool = 1.5
+		elif v.timer>=SIGNAL+CROSS_TIME:
+			v.index = dest
+			v.lane = lanes[dest]
+			v.at = v.lane.get_closest_offset(p)
+			v.passing = outside
+			v.dest = -1
+			v.cool = 3.0
+			v.offset = 0.0
+	var blink: bool = v.dest>=0 and fmod(v.timer,0.64)<0.34
+	v.indicators[0].visible = blink and not outside
+	v.indicators[1].visible = blink and outside
+	var bias := 0.0
+	if v.dest>=0:
+		bias = (5.0 if outside else -5.0)*smoothstep(SIGNAL,SIGNAL+CROSS_TIME,v.timer)
+	elif v.yielding:
+		bias = -1.15 if outside else 0.8
+	v.offset = move_toward(v.offset,bias,dt*4.0)
+
 func _drive(v: Dictionary,dt: float) -> void:
 	var body: RigidBody3D = v.body
 	var lane: Curve2D = v.lane
@@ -239,12 +354,21 @@ func _drive(v: Dictionary,dt: float) -> void:
 	v.at = at
 	var forward := -body.basis.z
 	var speed := body.linear_velocity.dot(forward)
+	_maneuver(v,dt,p,tangent,speed)
+	lane = v.lane
+	at = v.at
 	var target := minf(v.cruise,_road_speed(p.y,tangent.y))
+	if v.passing:
+		target = minf(v.cruise+4.5,_road_speed(p.y,tangent.y))
+	if v.oncoming:
+		target = minf(target,8.0)
 	for other in fleet:
 		if other.body==body:
 			continue
-		var gap: float = other.at-at
-		if other.index==v.index and gap>0 and gap<135:
+		if other.index!=v.index and other.dest!=v.index and other.index!=v.dest:
+			continue
+		var gap: float = tangent.dot(life._point(other.body)-p)
+		if gap>0 and gap<135:
 			var lead: float = maxf(0,other.body.linear_velocity.dot(forward))
 			target = minf(target,life._safe_speed(gap-7-1.1*lead,lead))
 	for actor in hazards:
@@ -258,6 +382,7 @@ func _drive(v: Dictionary,dt: float) -> void:
 			var lead: float = maxf(0,actor.linear_velocity.dot(forward)) if actor is RigidBody3D else 0
 			target = minf(target,life._safe_speed(ahead-8-lead,lead))
 	var aim := lane.sample_baked(minf(at+maxf(6,speed*0.65),lane.get_baked_length()))
+	aim += Vector2(tangent.y,-tangent.x)*v.offset
 	var heading := Vector3(aim.x-body.position.x,0,-aim.y-body.position.z)
 	var error := forward.signed_angle_to(heading,Vector3.UP)
 	body.angular_velocity.y = clampf(error*3.4,-0.8,0.8)

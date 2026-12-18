@@ -3,7 +3,7 @@ extends "res://tests/DistrictRun.gd"
 func _initialize() -> void:
 	slot = "res://build/police-test-%d.json" % OS.get_process_id()
 	await _scene()
-	var passed := await _police_test()
+	var passed := await _maneuvers() if "--maneuvers" in OS.get_cmdline_user_args() else await _police_test()
 	await _cleanup()
 	if passed:
 		print("POLICE_OK")
@@ -177,6 +177,8 @@ func _highway() -> bool:
 	var traffic = police.life.motorway
 	var passed := {}
 	var heading_back := false
+	var yielded := false
+	var changes := 0
 	var block_at := INF
 	for i in 3700:
 		await physics_frame
@@ -187,6 +189,9 @@ func _highway() -> bool:
 		if remaining<130 and remaining> 10:
 			x = 53.1
 		for v in traffic.fleet:
+			yielded = yielded or v.yielding
+			if v.dest>=0 and v.timer<=1.0/60:
+				changes += 1
 			var ahead: float = car.position.z-v.body.position.z
 			if absf(ahead)<1.2:
 				if v.index<2:
@@ -210,7 +215,8 @@ func _highway() -> bool:
 		if -car.position.z>3700:
 			break
 	print("Chase peak ",peak," heat ",heat," damage ",car.damage," overtakes ",passed.size())
-	if peak<256 or heat<3 or car.damage>0 or passed.size()<4 or not heading_back:
+	print("Traffic signalled moves ",changes," yielded ",yielded)
+	if peak<256 or heat<3 or car.damage>0 or passed.size()<4 or not heading_back or not yielded:
 		return false
 	stage = "highway checkpoint"
 	car.park()
@@ -270,5 +276,94 @@ func _traffic_stop() -> bool:
 	print("Brake ",saw_braking," stopped ",stopped," passing ",passing)
 	return false
 
-
-
+func _maneuvers() -> bool:
+	await _enter()
+	var job = main.get_node("BeforeKickoff")
+	var traffic = job.police.life.motorway
+	# Isolate two northbound cars on a real straight and keep the stream
+	# from adding more during the measured pass.
+	stage = "signal, overtake, return left"
+	job.events._place_car(Vector3(67.5,0.64,-1720),PI,false)
+	player.position = car.position
+	traffic.last_focus = Vector2(67.5,1720)
+	traffic.refresh = 35
+	traffic._spawn(0,1180,traffic.last_focus)
+	traffic._spawn(0,1230,traffic.last_focus)
+	var fast: Dictionary = traffic.fleet[0]
+	var slow: Dictionary = traffic.fleet[1]
+	fast.cruise = 24.0
+	slow.cruise = 17.5
+	var right := false
+	var left := false
+	var passed := false
+	for i in 1100:
+		await physics_frame
+		right = right or (fast.indicators[1].visible and fast.body.position.x<53)
+		left = left or (fast.indicators[0].visible and fast.body.position.x>57)
+		if fast.body.position.z<slow.body.position.z and fast.body.position.x>56.8:
+			passed = true
+		if fast.body.position.distance_to(slow.body.position)<4.6:
+			return false
+		if passed and fast.index==0 and fast.body.position.x<52.85:
+			break
+	print("Overtake ",passed," indicators ",right," / ",left," final x ",fast.body.position.x)
+	if not (passed and right and left and fast.index==0 and fast.body.position.x<52.85):
+		return false
+	stage = "yield with an open passing lane"
+	var rear: Vector3 = fast.body.position+Vector3.BACK*165
+	rear.y = 0.64
+	job.events._place_car(rear,0,false)
+	car.linear_velocity = Vector3.FORWARD*67
+	car.drive(0,1,false)
+	traffic.last_focus = Vector2(rear.x,-rear.z)
+	for i in 12:
+		await physics_frame
+	if not fast.yielding or fast.dest!=1 or not fast.indicators[1].visible:
+		return false
+	stage = "rapid approach and blocked lane"
+	var behind: Vector3 = fast.body.position+Vector3.BACK*165
+	behind.y = 0.64
+	job.events._place_car(behind,0,false)
+	car.linear_velocity = Vector3.FORWARD*67
+	car.drive(0,1,false)
+	traffic.last_focus = Vector2(behind.x,-behind.z)
+	traffic._spawn(1,-fast.body.position.z-339,traffic.last_focus)
+	if traffic.fleet.size()!=3:
+		return false
+	var blocker: Dictionary = traffic.fleet.back()
+	blocker.cruise = fast.cruise
+	for i in 65:
+		await physics_frame
+		if i>1 and fast.dest>=0:
+			return false
+	print("Yield ",fast.yielding," x ",fast.body.position.x)
+	if not fast.yielding or fast.body.position.x>=52.25:
+		return false
+	stage = "steer, countersteer, release and drift"
+	transfer._drive(1,1,false)
+	var tap: float = car._turn
+	for i in 12:
+		transfer._drive(1,1,false)
+		await physics_frame
+	var held: float = car._turn
+	transfer._drive(-1,1,false)
+	if car._turn>=0 or tap<=0 or held<=tap or held>0.5:
+		return false
+	transfer._drive(0,1,false)
+	if not is_zero_approx(car._turn):
+		return false
+	transfer._drive(1,1,true)
+	await physics_frame
+	await physics_frame
+	if not car.drifting or car._turn!=1:
+		return false
+	stage = "oncoming traffic brakes"
+	var front: Vector3 = fast.body.position+Vector3.FORWARD*145
+	front.y = 0.64
+	job.events._place_car(front,PI,false)
+	car.linear_velocity = Vector3.BACK*55
+	car.drive(0,1,false)
+	traffic.last_focus = Vector2(front.x,-front.z)
+	for i in 10:
+		await physics_frame
+	return fast.oncoming and fast.brake.visible and fast.dest<0
