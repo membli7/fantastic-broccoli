@@ -154,10 +154,12 @@ func _deploy(police) -> bool:
 	for i in 15:
 		shell.part(strip,spike,Vector3((i-7)*0.2,0.15,0),Color("fff3bd"))
 	var signpost := Label3D.new()
-	signpost.text = "SPIKES\nv"
+	signpost.text = "▼"
+	signpost.font_size = 52
 	signpost.modulate = Color("ff7438")
-	signpost.position.y = 2
+	signpost.position.y = 1.15
 	signpost.layers = 2
+	signpost.no_depth_test = true
 	signpost.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	signpost.fixed_size = true
 	signpost.pixel_size = 0.0008
@@ -170,7 +172,8 @@ func _watch(police, dt: float) -> void:
 	var car: RigidBody3D = police.job.car
 	var gap := (car.position.z-strip.position.z)*strip_direction
 	strip_life -= dt
-	var dodge := "LEFT" if (strip.position.x-_middle(car))*strip_direction>0 else "RIGHT"
+	var center := Road.WEST if strip.position.x<Road.CENTER else Road.EAST
+	var dodge := "LEFT" if (strip.position.x-center)*strip_direction> -5 else "RIGHT"
 	warning = "Spikes   %d m   /   Move %s" % [maxi(0,roundi(gap)),dodge]
 	# Sweep each tyre across the strip so it cannot skip between physics ticks.
 	for i in previous.size():

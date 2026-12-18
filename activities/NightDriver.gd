@@ -175,9 +175,11 @@ func tick(dt: float, chase: bool, visible: bool, elapsed: float) -> void:
 		for hazard in traffic.hazards:
 			if hazard is RigidBody3D and absf(hazard.basis.z.z)<0.5 and absf(hazard.position.x-middle)<6 and absf(hazard.position.z+p.y)<150:
 				bypass = true
-				if (-hazard.position.z-p.y)*direction> -5:
+				var to_block: float = (-hazard.position.z-p.y)*direction
+				if to_block> -5:
 					var open_side := signf(middle-hazard.position.x)
-					goal = Vector2(middle+open_side*1.8,p.y+direction*speed*0.6)
+					var offset_x := open_side*1.15*(1-smoothstep(45,105,to_block))
+					goal = Vector2(middle+offset_x,p.y+direction*speed*0.6)
 				break
 		for v in traffic.fleet:
 			if bypass:

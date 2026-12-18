@@ -61,6 +61,16 @@ an interceptor joins. At 22 seconds, watch for a yellow roadblock on the
 map. Steer around the parked patrol using the open lane. It joins the
 chase when you approach or after 9 seconds.
 
+On highway straights above 115 km/h, an interceptor can take the lane
+ahead and slow down while another unit closes from behind. Change lanes
+once the lead car commits. A ram warning names the side of the attacker.
+Check the mirror and move away before it reaches your rear bumper.
+
+At Heat 3 above 140 km/h, watch for an orange spike strip on the map.
+The warning gives distance and the direction to dodge. Move smoothly
+into the open lane. A hit adds 15% damage and cuts grip for 6 seconds.
+Press G then 3 to pay for repairs and restore grip immediately.
+
 Lose every patrol to start the escape timer. The amber circle marks your
 last known position. Fill the mint ring by staying hidden for 8 seconds
 in the car or 5 seconds on foot. Press E when stopped to get out. Any
