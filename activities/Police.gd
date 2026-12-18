@@ -6,13 +6,21 @@ const STOP_TIME := 3.0
 const ESCAPE_TIME := 8.0
 var job
 var life
-var unit: Driver
+var patrols: Array[Driver] = []
+var roadblock: Driver
+var block_time := 0.0
+var pressure := 0.0
+var last_seen := Vector3.ZERO
+var radio := ""
+var radio_time := 0.0
+const BACKUP_AT := 10.0
+const BLOCK_AT := 22.0
 var banner := Label.new()
 var lamps: Array[OmniLight3D] = []
 var blue := false
 var speeding := 0.0
 var opposing := 0.0
-var lost := 0.0
+var escape_progress := 0.0
 var stopped := 0.0
 var elapsed := 0.0
 var result_time := 0.0
@@ -32,7 +40,7 @@ func _physics_process(dt: float) -> void:
 		_reset()
 		banner.hide()
 		return
-	if unit:
+	if not patrols.is_empty():
 		_chase(dt)
 		return
 	banner.visible = result_time>0 or job.transfer.seated
@@ -77,15 +85,30 @@ func _violation(point: Vector2, motion: Vector2, distance: float, tangent: Vecto
 	return ""
 
 func _dispatch(offence: String, lane: Curve2D, point: Vector2) -> void:
+	if not _spawn(lane,point,25,false):
+		return
+	reason = offence
+	banner.text = "POLICE   /   "+reason
+	banner.show()
+	last_seen = job.car.position
+
+func _spawn(lane: Curve2D, point: Vector2, distance: float, block: bool) -> bool:
 	var at := lane.get_closest_offset(point)
 	var spawn := Vector3.ZERO
 	var heading := Vector2.ZERO
-	for back in [25,32,39,46,53]:
+	for attempt in 6:
+		var back := (distance+7*attempt)*(-1 if block else 1)
 		var offset := fposmod(at-back,lane.get_baked_length())
 		var p := lane.sample_baked(offset)
 		spawn = Vector3(p.x,0.64,-p.y)
 		heading = _direction(lane,offset)
-		var clear := true
+		var clear := spawn.distance_to(job.car.position)>18
+		for patrol in patrols:
+			if patrol.body.position.distance_to(spawn)<10:
+				clear = false
+		for crossing in life.CROSSINGS:
+			if p.distance_to(crossing)<9:
+				clear = false
 		for bus in life.buses:
 			if bus.body.position.distance_to(spawn)<7:
 				clear = false
@@ -94,16 +117,25 @@ func _dispatch(offence: String, lane: Curve2D, point: Vector2) -> void:
 				clear = false
 		if clear:
 			break
-		if back==53:
-			return
-	unit = Driver.new(job.district,lane,0,0,true)
-	unit.place(spawn,atan2(-heading.x,heading.y))
-	unit.body.spec.speed_limit = 21
-	unit.body.linear_velocity = -unit.body.basis.z*8
+		if attempt==5:
+			return false
+	var unit := Driver.new(job.district,lane,0,0,true)
+	patrols.append(unit)
+	unit.place(spawn,atan2(-heading.x,heading.y)+(1.85 if block else 0.0))
+	unit.body.spec.speed_limit = 27
+	unit.pursuit_speed = 21
 	unit.seen = job.car.position
-	reason = offence
-	banner.text = "POLICE   /   "+reason
-	banner.show()
+	if block:
+		roadblock = unit
+		block_time = 9
+		unit.tag.text = "ROADBLOCK"
+	else:
+		unit.body.linear_velocity = -unit.body.basis.z*8
+	if patrols.size()==2:
+		unit.tag.text = "INTERCEPTOR"
+		unit.body.spec.acceleration = 7.5
+		unit.body.spec.speed_limit = 30
+		unit.pursuit_speed = 24
 	var shell = unit.body.get_node("Bodywork")
 	shell.panel(Vector3(0,0.98,0),Vector3(1.25,0.08,0.27),Color("10192c"))
 	for side in [-1,1]:
@@ -122,29 +154,95 @@ func _dispatch(offence: String, lane: Curve2D, point: Vector2) -> void:
 		var siren := AudioStreamPlayer3D.new()
 		siren.stream = life._loop(6)
 		siren.unit_size = 15
-		siren.volume_db = -9
+		siren.volume_db = -9 if patrols.size()==1 else -15
+		siren.pitch_scale = 1.0+0.12*(patrols.size()-1)
 		unit.body.add_child(siren)
 		siren.play()
 
+	return true
+
+func _callout(message: String) -> void:
+	radio = message
+	radio_time = 3
+
+func _escalate(dt: float) -> void:
+	pressure += dt
+	var block := patrols.size()==2
+	if patrols.size()>=3 or pressure<(BLOCK_AT if block else BACKUP_AT):
+		return
+	var point: Vector2 = life._point(job.car)
+	var lane := _nearest_lane(point)
+	if lane.get_closest_point(point).distance_to(point)>5:
+		return
+	var heading := _direction(lane,lane.get_closest_offset(point))
+	var velocity: Vector3 = job.car.linear_velocity
+	if Vector2(velocity.x,-velocity.z).dot(heading)<0:
+		lane = life.lanes[1] if lane==life.lanes[0] else life.lanes[0]
+	if _spawn(lane,point,72 if block else 32,block):
+		_callout("Roadblock ahead! Change lanes" if block else "Interceptor joining pursuit")
+
 func _chase(dt: float) -> void:
 	elapsed += dt
+	radio_time -= dt
 	blue = fmod(elapsed,0.5)<0.25
-	lamps[0].visible = not blue
-	lamps[1].visible = blue
+	for i in lamps.size():
+		lamps[i].visible = (i%2==1)==blue
 	var driving: bool = job.transfer.seated
 	var host: Node3D = job.car if driving else job.player
-	var spotted := unit.look(host.position+Vector3.UP*(0.42 if driving else 1.2),host)
-	var gap := unit.body.position.distance_to(host.position)
+	var aim := host.position+Vector3.UP*(0.42 if driving else 1.2)
 	var speed: float = job.car.linear_velocity.length() if driving else job.player.velocity.length()
-	unit.tick(dt,true,spotted,elapsed)
-	lost = 0 if spotted else lost+dt
-	stopped = stopped+dt if spotted and gap<10 and speed<0.6 else 0
-	var status := "Pull over or evade"
+	var gap := INF
+	var close := false
+	var observers: Array[Driver] = []
+	for patrol in patrols:
+		var distance := patrol.body.position.distance_to(host.position)
+		gap = minf(gap,distance)
+		if patrol.look(aim,host):
+			observers.append(patrol)
+			close = close or distance<10
+	var spotted := not observers.is_empty()
+	if spotted:
+		last_seen = aim
+		if escape_progress>0.2:
+			_callout("Spotted again! Break sight")
+	if roadblock:
+		block_time -= dt
+		if block_time<=0 or roadblock.body.position.distance_to(host.position)<10:
+			roadblock.tag.text = "POLICE"
+			roadblock = null
+			_callout("Block released   /   Third car in pursuit")
+	for patrol in patrols:
+		if patrol==roadblock:
+			patrol.body.park()
+			continue
+		if spotted:
+			patrol.seen = last_seen
+			patrol.unseen = 0
+		patrol.tick(dt,true,observers.has(patrol),elapsed)
+	if driving and spotted and speed>4:
+		_escalate(dt)
+	stopped = stopped+dt if close and speed<0.6 else 0
+	var escape_time := ESCAPE_TIME if driving else 5.0
+	escape_progress = 0 if spotted else escape_progress+dt/escape_time
+	var status := "Pull over or break sight"
+	var tint := Color("ffce82")
 	if stopped>0:
-		status = "Stopping   %.1f s" % (STOP_TIME-stopped)
-	elif lost>0:
-		status = "Out of sight   %.1f s" % (ESCAPE_TIME-lost)
-	banner.text = "POLICE   /   %s   /   %d m\n%s" % [reason,roundi(gap),status]
+		status = "Stopping   %.1f s" % maxf(0,STOP_TIME-stopped)
+		tint = Color("ff7884")
+	elif escape_progress>0:
+		status = "Searching   /   Escape in %.1f s" % maxf(0,escape_time*(1-escape_progress))
+		tint = Color("62f5dd")
+	elif roadblock:
+		status = "Roadblock   %d m   /   Change lanes" % roundi(roadblock.body.position.distance_to(host.position))
+		tint = Color("ff7884")
+	elif radio_time>0:
+		status = radio
+	elif patrols.size()<3 and driving and speed>4:
+		var next := BACKUP_AT if patrols.size()==1 else BLOCK_AT
+		if pressure<next:
+			status = "%s in %d s   /   Break sight" % ["Backup" if patrols.size()==1 else "Roadblock",ceili(next-pressure)]
+	banner.add_theme_color_override("font_color",tint)
+	banner.text = "HEAT %d/3   /   %s   /   %d m\n%s" % [patrols.size(),reason,roundi(gap),status]
 	if stopped>=STOP_TIME:
 		var fine := mini(100,job.ksh)
 		job.ksh -= fine
@@ -153,19 +251,23 @@ func _chase(dt: float) -> void:
 			fine = 0
 		banner.text = "Stopped   /   KSh %d fine" % fine if fine else "Stopped   /   Warning issued"
 		_reset()
-	elif lost>=ESCAPE_TIME:
-		banner.text = "Police evaded"
+	elif escape_progress>=1:
+		banner.text = "Evaded   /   Heat %d   /   %.1f s" % [patrols.size(),elapsed]
 		_reset()
 
 func _reset() -> void:
-	if unit:
-		unit.body.queue_free()
-		unit = null
+	if not patrols.is_empty():
+		for patrol in patrols:
+			patrol.body.queue_free()
+		patrols.clear()
+		roadblock = null
 		lamps.clear()
+		banner.add_theme_color_override("font_color",Color("fff6df"))
 		result_time = 3
+	pressure = 0
+	radio_time = 0
 	speeding = 0
 	opposing = 0
 	stopped = 0
-	lost = 0
+	escape_progress = 0
 	elapsed = 0
-

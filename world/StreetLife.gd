@@ -342,7 +342,7 @@ func _physics_process(dt: float) -> void:
 	if engine:
 		engine.position = car.position
 		var speed := car.linear_velocity.length()
-		var gear := mini(3,int(speed/5))
+		var gear := mini(5,int(speed/5))
 		engine.pitch_scale = lerpf(engine.pitch_scale,0.82+gear*0.16+(speed-gear*5)*0.17,dt*10)
 		squeal.volume_db = clampf(-38+absf(car.linear_velocity.dot(car.global_basis.x))*10,-60,-10) if speed>3 else -70
 		var change := (car.linear_velocity-previous_velocity).length()

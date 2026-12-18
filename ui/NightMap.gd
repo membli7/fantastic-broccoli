@@ -48,8 +48,17 @@ func _draw() -> void:
 		draw_arc(map(story.target),6,0,TAU,20,Color("ffbf58"),2,true)
 	for rival in story.drivers:
 		draw_circle(map(rival.body.position),3,PINK)
-	if job.police.unit:
-		var patrol := map(job.police.unit.body.position)
+	if job.police.escape_progress>0:
+		var search := map(job.police.last_seen)
+		draw_circle(search,13,Color("ffbc4422"))
+		draw_arc(search,13,0,TAU,32,Color("ffbc44"),1.5,true)
+		draw_arc(search,15,-PI/2,TAU*job.police.escape_progress-PI/2,32,ICE,2,true)
+	for unit in job.police.patrols:
+		var patrol := map(unit.body.position)
+		if unit==job.police.roadblock:
+			draw_rect(Rect2(patrol-Vector2(8,5),Vector2(16,10)),Color("ffb637"))
+			draw_line(patrol-Vector2(6,0),patrol+Vector2(6,0),Color("10192c"),3)
+			continue
 		draw_circle(patrol,5,Color.WHITE)
 		draw_circle(patrol,4,Color("287bff") if job.police.blue else Color("ed2546"))
 	if not job.transfer.seated:

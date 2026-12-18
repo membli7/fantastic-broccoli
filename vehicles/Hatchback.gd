@@ -14,6 +14,7 @@ var upgrades := 0
 var wet := false
 var prior := Vector3.ZERO
 var cooldown := 0.0
+var race_rival := false
 
 
 func _ready() -> void:
@@ -34,10 +35,18 @@ func _ready() -> void:
 func configure(wear: int, parts: int) -> void:
 	damage = clampi(wear,0,100)
 	upgrades = parts
-	spec.acceleration = (6.1 if parts & 1 else 5.0)*(1.0-damage*0.002)
+	# Scripted racers have their own pace and braking points.
+	var power := 7.6 if parts & 1 else 6.6
+	var top := 29.0 if parts & 1 else 26.0
+	if race_rival:
+		power = 6.1 if parts & 1 else 5.0
+		top = 18.0
+	else:
+		linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	spec.acceleration = power*(1.0-damage*0.002)
 	spec.braking = 10.5 if parts & 2 else 9.0
 	spec.grip = (1.12 if parts & 4 else 1.00) if wet else 1.15
-	spec.speed_limit = 18.0-damage*0.035
+	spec.speed_limit = top-damage*0.035
 	$Bodywork.condition(damage,(parts & 8)!=0)
 
 func drive(turn: float, pedal: float, handbrake: bool) -> void:

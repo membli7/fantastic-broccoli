@@ -16,12 +16,14 @@ var jam := 0.0
 var reverse := 0.0
 var pass_timer := 0.0
 var tag := Label3D.new()
+var pursuit_speed := 15.5
 
 func _init(district: Node, route: Curve2D, id: int, lane: float, patrol := false) -> void:
 	path = route
 	crew = id
 	side = lane
 	body = MODEL.instantiate()
+	body.race_rival = not patrol
 	body.get_node("Bodywork").paint = Color("edf4ff" if patrol else COLORS[id])
 	district.add_child(body)
 	body.configure(0,[1,4,2][id])
@@ -90,7 +92,7 @@ func tick(dt: float, chase: bool, visible: bool, elapsed: float) -> void:
 			last = path.sample_baked(clampf(middle+direction*12*cos((unseen-8)*0.45),0,end))
 		if visible or p.distance_to(last)<25 or near>end-2 or near>=path.get_closest_offset(last):
 			goal = last
-		limit = 15.5 if visible else 10.0
+		limit = pursuit_speed if visible else 10.0
 		if visible:
 			var gap := p.distance_to(last)
 			limit = minf(limit,maxf(0,gap-5.8)*1.15)

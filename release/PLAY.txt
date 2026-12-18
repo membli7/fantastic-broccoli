@@ -8,10 +8,19 @@ No installation, account or internet connection is needed.
 TRAFFIC POLICE
 Keep left, stay at or below 50 km/h and yield at occupied zebra crossings.
 Police give you 0.75 seconds to correct speeding and 1.5 seconds to correct
-wrong-way driving. The closed race is exempt. Watch the flashing map marker.
-Stop within 10 m of the patrol in plain sight for 3 seconds to pay up to
-KSh 100. If you have no cash, you get a warning. To escape, stay out of
-sight for 8 seconds, even on foot. Active pursuits reset on reload.
+wrong-way driving. The closed race is exempt.
+
+Heat rises when police see you driving above 14.4 km/h. After 10 seconds
+an interceptor joins. At 22 seconds, watch for a yellow roadblock on the
+map. Steer around the parked patrol using the open lane. It joins the
+chase when you approach or after 9 seconds.
+
+Lose every patrol to start the escape timer. The amber circle marks your
+last known position. Fill the mint ring by staying hidden for 8 seconds
+in the car or 5 seconds on foot. Press E when stopped to get out. Any
+sighting resets the ring. To surrender, stop in sight within 10 m of a
+patrol for 3 seconds. The fine is up to KSh 100. With no cash you get
+a warning. Active pursuits reset on reload.
 
 LAST LIGHT
 Stop at Junction Garage with your car nearby. Press G to open the garage.

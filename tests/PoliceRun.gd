@@ -29,22 +29,22 @@ func _police_test() -> bool:
 	car.drive(0,0.5,false)
 	for i in 60:
 		await physics_frame
-	if police.unit:
+	if not police.patrols.is_empty():
 		return false
 	stage = "speeding"
 	car.linear_velocity = Vector3(0,0,-16)
 	car.drive(0,1,false)
 	for i in 60:
 		await physics_frame
-	if not police.unit or police.reason!="Speeding":
+	if police.patrols.size()!=1 or police.reason!="Speeding":
 		return false
 	stage = "pull over"
 	car.park()
 	for i in 780:
 		await physics_frame
-		if not police.unit:
+		if police.patrols.is_empty():
 			break
-	if police.unit or job.ksh!=50:
+	if not police.patrols.is_empty() or job.ksh!=50:
 		print(police.banner.text," balance ",job.ksh)
 		return false
 	stage = "wrong way"
@@ -53,18 +53,68 @@ func _police_test() -> bool:
 	car.drive(0,0.55,false)
 	for i in 110:
 		await physics_frame
-	if not police.unit or police.reason!="Wrong way":
+	if police.patrols.size()!=1 or police.reason!="Wrong way":
+		return false
+	stage = "interceptor"
+	police.pressure = police.BACKUP_AT-0.05
+	for i in 12:
+		await physics_frame
+	if police.patrols.size()!=2:
+		return false
+	stage = "roadblock"
+	police.pressure = police.BLOCK_AT-0.05
+	for i in 12:
+		await physics_frame
+	if police.patrols.size()!=3 or not police.roadblock or police.lamps.size()!=6:
+		return false
+	if police.roadblock.body.position.distance_to(car.position)<55:
+		return false
+	stage = "roadblock release"
+	police.block_time = 0.05
+	for i in 6:
+		await physics_frame
+	if police.roadblock or police.patrols.size()!=3:
 		return false
 	stage = "evade"
 	job.events._place_car(Vector3(330,0.64,-175),0,true)
-	for i in 510:
+	for i in 150:
 		await physics_frame
-	if police.unit or job.ksh!=50:
+	if police.escape_progress<0.25:
+		return false
+	stage = "interceptor reacquires alone"
+	police.patrols[1].place(Vector3(330,0.64,-156),0)
+	for i in 6:
+		await physics_frame
+	if police.escape_progress!=0 or police.last_seen.distance_to(car.position)>2:
+		return false
+	stage = "escape on foot"
+	job.events._place_car(Vector3(48,0.64,-85),0,false)
+	for i in 30:
+		await physics_frame
+	transfer.request()
+	for i in 6:
+		await physics_frame
+	if transfer.seated or police.patrols.size()!=3:
+		return false
+	for i in 300:
+		await physics_frame
+	if not police.patrols.is_empty() or not police.lamps.is_empty() or job.ksh!=50:
+		return false
+	stage = "second pursuit and escape by car"
+	await _enter()
+	police._dispatch("Speeding",police.life.lanes[0],Vector2(330,200))
+	for i in 440:
+		await physics_frame
+	if police.patrols.size()!=1 or police.pressure!=0:
+		return false
+	for i in 60:
+		await physics_frame
+	if not police.patrols.is_empty():
 		return false
 	stage = "closed race"
 	police.life.closed = true
 	car.linear_velocity = Vector3(0,0,-16)
 	for i in 90:
 		await physics_frame
-	return police.unit==null
+	return police.patrols.is_empty()
 
