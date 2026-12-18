@@ -26,6 +26,11 @@ var stopped := 0.0
 var elapsed := 0.0
 var result_time := 0.0
 var reason := ""
+var passes := 0
+var chain_time := 0.0
+var reward_time := 0.0
+var approaching := {}
+const PASS_WINDOW := 8.0
 
 func setup(owner_job: Node) -> void:
 	job = owner_job
@@ -209,7 +214,48 @@ func _escalate(dt: float) -> void:
 	if _spawn(lane,point,distance,block):
 		_callout("Roadblock ahead! Change lanes" if block else "Interceptor joining pursuit")
 
+func _clear_chain() -> void:
+	passes = 0
+	chain_time = 0
+	reward_time = 0
+	approaching.clear()
+
+func _clean_passes(dt: float) -> void:
+	var car = job.car
+	if not job.transfer.seated or car.get_contact_count()>0 or car.forward_speed()<25:
+		_clear_chain()
+		return
+	chain_time = maxf(0,chain_time-dt)
+	reward_time = maxf(0,reward_time-dt)
+	if chain_time==0:
+		passes = 0
+	# A pass must progress from ahead to clear of our rear bumper.
+	# Rebuild the shortlist so despawned and recycled vehicles drop out.
+	var next := {}
+	var forward: Vector3 = -car.global_basis.z
+	for vehicle in life.motorway.fleet:
+		var body: RigidBody3D = vehicle.body
+		var gap: Vector3 = car.to_local(body.global_position)
+		if absf(gap.x)>6 or gap.z< -14 or gap.z>7 or absf(gap.y)>2:
+			continue
+		var pace := forward.dot(body.linear_velocity)
+		if pace<2 or car.forward_speed()-pace<4:
+			continue
+		if gap.z<= -6 or approaching.has(body):
+			if gap.z<5:
+				next[body] = true
+			else:
+				passes += 1
+				chain_time = PASS_WINDOW
+				if passes==3:
+					passes = 0
+					reward_time = 1.6
+					car.nitro = minf(1,car.nitro+0.3)
+					car.nitro_depleted = false
+	approaching = next
+
 func _chase(dt: float) -> void:
+	_clean_passes(dt)
 	elapsed += dt
 	radio_time -= dt
 	blue = fmod(elapsed,0.5)<0.25
@@ -285,6 +331,7 @@ func _chase(dt: float) -> void:
 		_reset()
 
 func _reset() -> void:
+	_clear_chain()
 	if not patrols.is_empty():
 		for patrol in patrols:
 			patrol.body.queue_free()

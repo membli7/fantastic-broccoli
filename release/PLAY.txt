@@ -29,6 +29,14 @@ Changing direction cancels the previous steering input immediately.
 Look for red brake lights near queues and roadblocks. Traffic slows at
 North Turn and on the approach to the city. Collisions damage your car.
 
+REAR VIEW AND CLEAN PASSES
+Press M while driving to toggle the live mirror. Amber edges warn of
+nearby traffic or patrols alongside or just behind you on that side.
+During highway pursuits, pass three moving cars going your way within
+6 metres sideways. Stay at or above 90 km/h and leave no more than
+8 seconds between passes. Contact breaks the chain. Each triple adds
+up to 30% nitro, capped at a full tank. Use Shift + W to make room.
+
 DRIFTING
 At 36 km/h or faster, hold Space while steering with A or D to slide.
 Keep W down through the bend. Release Space and straighten the wheels

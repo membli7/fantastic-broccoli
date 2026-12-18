@@ -65,6 +65,7 @@ func _build() -> void:
 	objective.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	district.add_child(marker)
 	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	marker.layers = 2
 	marker.no_depth_test = true
 	marker.fixed_size = true
 	marker.pixel_size = 0.001

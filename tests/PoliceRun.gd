@@ -176,12 +176,18 @@ func _highway() -> bool:
 	var original = null
 	var traffic = police.life.motorway
 	var passed := {}
+	var earned := false
 	var heading_back := false
 	var yielded := false
 	var changes := 0
 	var block_at := INF
 	for i in 3700:
 		await physics_frame
+		if not earned and police.passes==2:
+			car.nitro = 0
+			car.nitro_depleted = true
+		if not earned and police.reward_time>0:
+			earned = car.nitro>=0.299 and not car.nitro_depleted
 		if police.roadblock:
 			block_at = -police.roadblock.body.position.z
 		var remaining := block_at+car.position.z
@@ -216,6 +222,9 @@ func _highway() -> bool:
 			break
 	print("Chase peak ",peak," heat ",heat," damage ",car.damage," overtakes ",passed.size())
 	print("Traffic signalled moves ",changes," yielded ",yielded)
+	if not earned:
+		stage = "three clean passes during pursuit"
+		return false
 	if peak<256 or heat<3 or car.damage>0 or passed.size()<4 or not heading_back or not yielded:
 		return false
 	stage = "highway checkpoint"

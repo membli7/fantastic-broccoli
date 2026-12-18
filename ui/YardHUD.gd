@@ -6,6 +6,7 @@ var speed := Label.new()
 var boost := Label.new()
 var tank := ColorRect.new()
 var remaining := 0.0
+var mirror
 
 
 func _ready() -> void:
@@ -19,6 +20,10 @@ func _ready() -> void:
 	tank.position.x = 12
 	tank.size.y = 4
 	transfer.notice.connect(_notify)
+	if DisplayServer.get_name()!="headless" and has_node("../BeforeKickoff"):
+		mirror = preload("res://ui/RearMirror.gd").new()
+		add_child(mirror)
+		mirror.setup($"../BeforeKickoff")
 
 
 func _badge(label: Label, anchor: int, offset: Vector2, font_size: int) -> void:

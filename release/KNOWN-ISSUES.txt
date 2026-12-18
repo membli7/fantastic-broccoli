@@ -10,10 +10,8 @@ NAIROBI UNDERGROUND    /    Playtest notes
   performance and lights. Body damage is cosmetic, without mesh deformation.
 - Stop before leaving the car. If every exit is blocked, reposition it.
   Recovery needs a clear garage space and is disabled during challenges.
-- This build targets 1280 x 720 at 30 FPS. VSync is off, so tearing is possible.
-  Before the graphics update on Iris Xe with AC power the timed routes averaged 30 FPS. Ten minutes
-  of free roam averaged 29.92 FPS with six frames over 100 ms. The longest
-  pause was about one second. The race and pursuit were tested separately.
+- The frame cap is 60 FPS at 1280 x 720. VSync is off, so tearing is possible.
+  Press M while driving to switch off the second camera on slower systems.
 - A save from a newer schema is protected. Back it up and use the matching
   build. An interrupted relay restarts the course. Last Light reloads a
   race from the grid and a pursuit from the bridge. Use T if stuck.

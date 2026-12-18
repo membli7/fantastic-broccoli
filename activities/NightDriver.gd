@@ -58,6 +58,7 @@ func _init(district: Node, route: Curve2D, id: int, lane: float, patrol := false
 	tag.text = "POLICE" if patrol else CREWS[id]
 	tag.modulate = Color.WHITE if patrol else Color(COLORS[id])
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	tag.layers = 2
 	tag.position.y = 2.3
 	tag.font_size = 40
 	tag.visibility_range_end = 58
