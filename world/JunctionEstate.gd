@@ -12,6 +12,8 @@ const RED := Color("c34e32")
 const GREEN := Color("61864a")
 const DARK := Color("20303a")
 var route := PackedVector2Array()
+var highway := preload("res://world/Highway.gd").new()
+var sky: MeshInstance3D
 var batches := {}
 var apartments := ShaderMaterial.new()
 var pavement := ShaderMaterial.new()
@@ -21,10 +23,15 @@ var pavement := ShaderMaterial.new()
 func _ready() -> void:
 	add_child(solids)
 	block(200,200,-0.5,400,1,400,SAND,true)
+	block(200,2550,-0.5,400,1,4300,SAND,true)
 	for side in [0,400]:
-		block(side,200,1,1,2,400,RED,true)
-		block(200,side,1,400,2,1,RED,true)
+		block(side,2350,1,1,2,4700,RED,true)
+	for n in [0,4700]:
+		block(200,n,1,400,2,1,RED,true)
+	for section in [[24,48],[195,246],[371,58]]:
+		block(section[0],400,1,section[1],2,1,RED,true)
 	_roads()
+	highway.build(self)
 	_landmarks()
 	_directions()
 	_market()
@@ -40,6 +47,12 @@ func _ready() -> void:
 	add_child(night)
 
 
+func _process(_dt: float) -> void:
+	if sky:
+		var camera := get_viewport().get_camera_3d()
+		if camera:
+			sky.global_position = camera.global_position
+
 func _details() -> void:
 	# Distant ridge of towers and stepped rooflines beyond the playable bounds.
 	for i in 23:
@@ -47,6 +60,8 @@ func _details() -> void:
 		for side in [-1,1]:
 			var edge: int = 200+side*(265+i%3*13)
 			for p in [Vector2(edge,i*24-60),Vector2(i*24-60,edge)]:
+				if p.y>400 and (absf(p.x-60)<24 or absf(p.x-330)<24):
+					continue
 				block(p.x,p.y,h/2.0,18,h,18,Color("596f84"))
 				block(p.x,p.y,h+2,11,4,12,Color("475e73"))
 	for n in [271,282,293]:
@@ -154,7 +169,7 @@ func _batch() -> void:
 	var texture := ImageTexture.create_from_image(tile)
 	surface.set_shader_parameter("grain",texture)
 	if DisplayServer.get_name()!="headless":
-		var sky := MeshInstance3D.new()
+		sky = MeshInstance3D.new()
 		var dome := SphereMesh.new()
 		dome.radius = 900
 		dome.height = 1800
@@ -188,6 +203,8 @@ func _batch() -> void:
 			multi.set_instance_transform(i,parts[i][0])
 			multi.set_instance_color(i,parts[i][1])
 		group.multimesh = multi
+		if cell.y>=4:
+			group.visibility_range_end = 540
 		if cell.z==1 or cell.x<0 or cell.x>3 or cell.y<0 or cell.y>3:
 			group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(group)
@@ -201,7 +218,7 @@ func signpost(words: String, e: float, n: float, y: float, yaw: float, height: f
 	label.pixel_size = height / 72.0
 	label.outline_size = 9
 	label.shaded = false
-	label.visibility_range_end = 110
+	label.visibility_range_end = 320 if n>=319 else 110
 	label.modulate = WHITE
 	label.position = Vector3(e,y,-n)
 	label.rotation.y = yaw

@@ -12,6 +12,15 @@ Allow about 50 metres to stop from 112 km/h on a level road.
 The stock limiter is 257 km/h. The district has short straights and a
 50 km/h speed limit. Engine upgrades and nitro are game modifications.
 
+NORTH HIGHWAYS
+From Junction Garage head north past the matatu stage. Stay straight
+under the A1 Ridge sign instead of turning right onto the bridge.
+The A2 Eastern entrance is north of Soko. Each highway has a 4.2 km
+straight with two lanes each way. Keep left of the double yellow lines.
+Both roads meet at North Turn. Watch the minimap for the braking warning
+and slow to 80 km/h before the bend. The highway limit is 110 km/h.
+Highway patrols can see farther. Watch for roadblocks in the inner lane.
+
 DRIFTING
 At 36 km/h or faster, hold Space while steering with A or D to slide.
 Keep W down through the bend. Release Space and straighten the wheels

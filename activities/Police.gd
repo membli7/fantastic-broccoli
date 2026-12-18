@@ -6,6 +6,7 @@ const STOP_TIME := 3.0
 const ESCAPE_TIME := 8.0
 var job
 var life
+var highway
 var patrols: Array[Driver] = []
 var roadblock: Driver
 var block_time := 0.0
@@ -29,6 +30,7 @@ var reason := ""
 func setup(owner_job: Node) -> void:
 	job = owner_job
 	life = job.district.get_node("StreetLife")
+	highway = job.district.highway
 	job.hud._badge(banner,Control.PRESET_BOTTOM_RIGHT,Vector2(-36,-114),17)
 	banner.hide()
 
@@ -45,7 +47,7 @@ func _physics_process(dt: float) -> void:
 		return
 	banner.visible = result_time>0 or job.transfer.seated
 	if result_time<=0:
-		banner.text = "LIMIT   %d km/h   /   Keep left" % LIMIT
+		banner.text = "LIMIT   %d km/h   /   Keep left" % _limit(-job.car.position.z)
 	if not job.transfer.seated:
 		speeding = 0
 		opposing = 0
@@ -59,20 +61,32 @@ func _physics_process(dt: float) -> void:
 	var offence := _violation(point,motion,lane.sample_baked(at).distance_to(point),tangent,dt)
 	if not offence.is_empty():
 		if motion.dot(tangent)<0:
-			lane = life.lanes[1] if lane==life.lanes[0] else life.lanes[0]
+			lane = _opposite(lane)
 		_dispatch(offence,lane,point)
 
+func _limit(north: float) -> int:
+	return highway.LIMIT if north>=highway.START else LIMIT
+
+func _opposite(lane: Curve2D) -> Curve2D:
+	var pair: Array = highway.lanes if lane in highway.lanes else life.lanes
+	return pair[1] if lane==pair[0] else pair[0]
+
 func _nearest_lane(point: Vector2) -> Curve2D:
+	if point.y>=highway.START:
+		return highway.lane_at(point)
 	var a: Curve2D = life.lanes[0]
 	var b: Curve2D = life.lanes[1]
 	return a if a.get_closest_point(point).distance_to(point)<b.get_closest_point(point).distance_to(point) else b
 
 func _direction(lane: Curve2D, at: float) -> Vector2:
+	if lane in highway.lanes:
+		return lane.sample_baked(maxf(0,at-1)).direction_to(lane.sample_baked(minf(at+1,lane.get_baked_length())))
 	return lane.sample_baked(at).direction_to(lane.sample_baked(fposmod(at+1,lane.get_baked_length())))
 
 func _violation(point: Vector2, motion: Vector2, distance: float, tangent: Vector2, dt: float) -> String:
-	speeding = speeding+dt if motion.length()*3.6>LIMIT else 0.0
-	opposing = opposing+dt if distance<2.5 and motion.dot(tangent)<-4 else 0.0
+	speeding = speeding+dt if motion.length()*3.6>_limit(point.y) else 0.0
+	var width := 4.3 if point.y>=highway.START else 2.5
+	opposing = opposing+dt if distance<width and motion.dot(tangent)<-4 else 0.0
 	if speeding>=0.75:
 		return "Speeding"
 	if opposing>=1.5:
@@ -93,15 +107,21 @@ func _dispatch(offence: String, lane: Curve2D, point: Vector2) -> void:
 	last_seen = job.car.position
 
 func _spawn(lane: Curve2D, point: Vector2, distance: float, block: bool) -> bool:
+	var fast: bool = lane in highway.lanes
 	var at := lane.get_closest_offset(point)
 	var spawn := Vector3.ZERO
 	var heading := Vector2.ZERO
 	for attempt in 6:
 		var back := (distance+7*attempt)*(-1 if block else 1)
+		if fast and (at-back<0 or at-back>lane.get_baked_length()):
+			return false
 		var offset := fposmod(at-back,lane.get_baked_length())
 		var p := lane.sample_baked(offset)
-		spawn = Vector3(p.x,0.64,-p.y)
 		heading = _direction(lane,offset)
+		if fast and block:
+			# Block the inner lane, leaving the outer passing lane clear.
+			p += Vector2(heading.y,-heading.x)*2
+		spawn = Vector3(p.x,0.64,-p.y)
 		var clear := spawn.distance_to(job.car.position)>18
 		for patrol in patrols:
 			if patrol.body.position.distance_to(spawn)<10:
@@ -130,7 +150,8 @@ func _spawn(lane: Curve2D, point: Vector2, distance: float, block: bool) -> bool
 		block_time = 9
 		unit.tag.text = "ROADBLOCK"
 	else:
-		unit.body.linear_velocity = -unit.body.basis.z*8
+		var initial := clampf(job.car.linear_velocity.length()-3,8,68) if fast else 8.0
+		unit.body.linear_velocity = -unit.body.basis.z*initial
 	if patrols.size()==2:
 		unit.tag.text = "INTERCEPTOR"
 		unit.body.spec.acceleration = 7.5
@@ -177,8 +198,11 @@ func _escalate(dt: float) -> void:
 	var heading := _direction(lane,lane.get_closest_offset(point))
 	var velocity: Vector3 = job.car.linear_velocity
 	if Vector2(velocity.x,-velocity.z).dot(heading)<0:
-		lane = life.lanes[1] if lane==life.lanes[0] else life.lanes[0]
-	if _spawn(lane,point,72 if block else 32,block):
+		lane = _opposite(lane)
+	var distance := 72.0 if block else 32.0
+	if lane in highway.lanes:
+		distance = maxf(150,velocity.length()*5.5) if block else 60.0
+	if _spawn(lane,point,distance,block):
 		_callout("Roadblock ahead! Change lanes" if block else "Interceptor joining pursuit")
 
 func _chase(dt: float) -> void:
@@ -195,6 +219,7 @@ func _chase(dt: float) -> void:
 	var close := false
 	var observers: Array[Driver] = []
 	for patrol in patrols:
+		patrol.highway_mode(-patrol.body.position.z>=highway.START)
 		var distance := patrol.body.position.distance_to(host.position)
 		gap = minf(gap,distance)
 		if patrol.look(aim,host):

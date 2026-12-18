@@ -44,6 +44,11 @@ func _ready() -> void:
 			_glow(Vector3(x,0.05,-n),Vector3(0.16,0.04,0.4),amber,false)
 	for p in [Vector3(45,5,-81),Vector3(46,5,-280),Vector3(298,5,-244),Vector3(225,6,-305)]:
 		lamps.append(p)
+	for x in [60,330]:
+		for n in range(332,4520,25):
+			for side in [-1,1]:
+				_glow(Vector3(x+side*8.5,8.73,-n),Vector3(1.65,0.14,0.54),amber)
+				_glow(Vector3(x+side*11.55,0.96,-n),Vector3(0.14,0.23,1.4),teal,false)
 	for powered in cells:
 		var batch := MultiMesh.new()
 		batch.transform_format = MultiMesh.TRANSFORM_3D
@@ -137,6 +142,16 @@ func _process(dt: float) -> void:
 	if timer>0 or blackout:
 		return
 	timer = 0.2
+	if -eye.z>=320:
+		var x := 60 if eye.x<195 else 330
+		var near := roundf((-eye.z-332)/25)*25+332
+		for i in pool.size():
+			var lamp := pool[i]
+			var n := near+(i-1)*25
+			lamp.position = Vector3(x+8.5*signf(eye.x-x),8.5,-n)
+			lamp.light_color = Color("ffcf97")
+			lamp.light_energy = 4 if n>=320 and n<4520 else 0
+		return
 	lamps.sort_custom(func(a,b): return eye.distance_squared_to(a)<eye.distance_squared_to(b))
 	for i in pool.size():
 		var light := pool[i]

@@ -26,6 +26,10 @@ void fragment() {
 		float x = min(abs(plane.x-60.0),abs(plane.x-330.0));
 		float z = -plane.y;
 		float row = min(min(abs(z-121.0),abs(z-166.0)),min(abs(z-211.0),abs(z-266.0)));
+		if(z>=320.0){
+			row = abs(mod(z-319.5,25.0)-12.5);
+			x -= 3.5;
+		}
 		float spread = (x-5.0+(fine-0.5)*1.6);
 		float glint = 1.0/(1.0+spread*spread*4.0+row*row*0.028);
 		EMISSION = vec3(0.39,0.235,0.12)*glint*(0.12+rain)*grit;

@@ -342,6 +342,7 @@ func _physics_process(dt: float) -> void:
 		_steer(bus,target,dt)
 	if engine:
 		var speed := car.linear_velocity.length()
+		engine.gearbox = car.gearbox
 		engine.update(dt,speed,car._pedal,car.boosting,car.drifting)
 		squeal.volume_db = clampf(-38+absf(car.linear_velocity.dot(car.global_basis.x))*10,-60,-10) if speed>3 else -70
 		var change := (car.linear_velocity-previous_velocity).length()
@@ -413,7 +414,6 @@ func _soundscape() -> void:
 	add_child(bed)
 	bed.play()
 	engine = SupraSound.new()
-	engine.gearbox = car.gearbox
 	car.add_child(engine)
 	for body in [self]+buses.map(func(b): return b.body):
 		var sound := AudioStreamPlayer3D.new()

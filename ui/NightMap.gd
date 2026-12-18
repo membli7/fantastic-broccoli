@@ -5,6 +5,7 @@ const PINK := Color("ff5d88")
 const PAPER := Color("f2f4ff")
 var story
 var clock := 0.0
+var north := 0.0
 
 func _ready() -> void:
 	position = Vector2(1046,22)
@@ -18,6 +19,8 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 func map(p: Vector3) -> Vector2:
+	if north>=320:
+		return Vector2(60+p.x*0.23,111+(north+p.z)*0.18)
 	return Vector2(15+p.x*0.45,202+p.z*0.45)
 
 func caption(at: Vector2, word: String, tint: Color, font_size := 12) -> void:
@@ -31,22 +34,17 @@ func _draw() -> void:
 	panel.bg_color = Color("071123e8")
 	panel.set_corner_radius_all(12)
 	draw_style_box(panel,Rect2(Vector2.ZERO,size))
-	caption(Vector2(14,21),"JUNCTION   /   00:17",ICE)
-	caption(Vector2(184,21),"N",PAPER)
-	var points := PackedVector2Array()
-	for p in job.district.route:
-		points.append(map(Vector3(p.x,0,-p.y)))
-	points.append(points[0])
-	draw_polyline(points,Color("54668a"),6,true)
-	draw_polyline(points,Color("93a9ce"),1,true)
-	draw_rect(Rect2(107,96,36,27),Color("21504f"))
-	draw_line(Vector2(145,101),Vector2(164,91),Color("54668a"),3)
-	caption(Vector2(73,54),"BRIDGE",PAPER,10)
-	caption(Vector2(111,90),"SOKO",PAPER,10)
-	caption(Vector2(57,175),"GARAGE",PAPER,10)
-	if story.target.is_finite():
+	var driver: Node3D = job.car if job.transfer.seated else job.player
+	north = -driver.position.z
+	if north>=320:
+		_highway(job.district.highway,driver)
+	else:
+		_city(job)
+	if story.target.is_finite() and north<320:
 		draw_arc(map(story.target),6,0,TAU,20,Color("ffbf58"),2,true)
 	for rival in story.drivers:
+		if north>=320:
+			break
 		draw_circle(map(rival.body.position),3,PINK)
 	if job.police.escape_progress>0:
 		var search := map(job.police.last_seen)
@@ -55,13 +53,15 @@ func _draw() -> void:
 		draw_arc(search,15,-PI/2,TAU*job.police.escape_progress-PI/2,32,ICE,2,true)
 	for unit in job.police.patrols:
 		var patrol := map(unit.body.position)
+		if north>=320:
+			patrol.y = clampf(patrol.y,40,179)
 		if unit==job.police.roadblock:
 			draw_rect(Rect2(patrol-Vector2(8,5),Vector2(16,10)),Color("ffb637"))
 			draw_line(patrol-Vector2(6,0),patrol+Vector2(6,0),Color("10192c"),3)
 			continue
 		draw_circle(patrol,5,Color.WHITE)
 		draw_circle(patrol,4,Color("287bff") if job.police.blue else Color("ed2546"))
-	if not job.transfer.seated:
+	if not job.transfer.seated and absf(job.car.position.z+north)<390:
 		draw_rect(Rect2(map(job.car.position)-Vector2(3,3),Vector2(6,6)),PAPER)
 	var actor: Node3D = job.car if job.transfer.seated else job.player
 	var yaw: float = actor.rotation.y if job.transfer.seated else job.player.get_node("Runner").rotation.y
@@ -75,3 +75,49 @@ func _draw() -> void:
 	draw_rect(Rect2(95,199,98,6),Color("33415a"))
 	draw_rect(Rect2(95,199,hp*0.98,6),ICE if hp>35 else PINK)
 	caption(Vector2(14,234),"KSh %d     REP %d" % [job.ksh,job.reputation],PAPER,13)
+
+func _city(job) -> void:
+	caption(Vector2(14,21),"JUNCTION   /   00:17",ICE)
+	caption(Vector2(184,21),"N",PAPER)
+	var points := PackedVector2Array()
+	for p in job.district.route:
+		points.append(map(Vector3(p.x,0,-p.y)))
+	points.append(points[0])
+	draw_polyline(points,Color("54668a"),6,true)
+	draw_polyline(points,Color("93a9ce"),1,true)
+	draw_rect(Rect2(107,96,36,27),Color("21504f"))
+	draw_line(Vector2(145,101),Vector2(164,91),Color("54668a"),3)
+	caption(Vector2(73,54),"BRIDGE",PAPER,10)
+	caption(Vector2(111,90),"SOKO",PAPER,10)
+	caption(Vector2(57,175),"GARAGE",PAPER,10)
+	for x in [42,163]:
+		draw_line(Vector2(x,67),Vector2(x,40),ICE,4)
+		caption(Vector2(x-7,36),"A1" if x==42 else "A2",ICE,11)
+
+func _highway(road,driver: Node3D) -> void:
+	var west: bool = driver.position.x<road.CENTER
+	var title := "A1   RIDGE" if west else "A2   EASTERN"
+	var outbound := driver.basis.z.z>0
+	var remain: float = road.BEND-north if outbound else north-road.START
+	var warning: bool = remain<420 or north>=road.BEND
+	var info := "Bend" if outbound else "City"
+	if north>=road.BEND:
+		title = "NORTH TURN"
+		info = "Curve    /    80 km/h"
+	else:
+		info += "   %d m" % roundi(remain)
+		if warning:
+			info = "BRAKE   /   "+info
+	caption(Vector2(14,21),title,ICE)
+	caption(Vector2(184,21),"N",PAPER)
+	for i in range(1,road.line.size()):
+		var a: Vector2 = road.line[i-1]
+		var b: Vector2 = road.line[i]
+		var p := map(Vector3(a.x,0,-a.y))
+		var q := map(Vector3(b.x,0,-b.y))
+		if maxf(p.y,q.y)<31 or minf(p.y,q.y)>181:
+			continue
+		p.y = clampf(p.y,31,181)
+		q.y = clampf(q.y,31,181)
+		draw_line(p,q,Color("7397ae"),7,true)
+	caption(Vector2(12,195),info,PINK if warning else PAPER,11)

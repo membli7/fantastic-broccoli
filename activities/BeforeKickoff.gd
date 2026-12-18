@@ -312,10 +312,10 @@ func _safe(values: Variant, vehicle: bool) -> bool:
 	if not values is Array or values.size() != 4:
 		return false
 	for value in values:
-		if not (value is float or value is int) or not is_finite(value) or absf(value) > 500:
+		if not (value is float or value is int) or not is_finite(value) or absf(value) > 4700:
 			return false
 	var point := Vector3(values[0],values[1],values[2])
-	if not Rect2(2,2,396,396).has_point(Vector2(point.x,-point.z)) or point.y < -0.1 or point.y > 2.1:
+	if not Rect2(2,2,396,4696).has_point(Vector2(point.x,-point.z)) or point.y < -0.1 or point.y > 2.1:
 		return false
 	var space := car.get_world_3d().direct_space_state
 	var ray := PhysicsRayQueryParameters3D.create(point+Vector3.UP,point+Vector3.DOWN*2,1)

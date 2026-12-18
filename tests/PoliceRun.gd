@@ -157,6 +157,70 @@ func _police_test() -> bool:
 	car.linear_velocity = Vector3(0,0,-16)
 	for i in 90:
 		await physics_frame
-	return police.patrols.is_empty()
+	if not police.patrols.is_empty():
+		return false
+	await _cleanup()
+	await _scene()
+	await _enter()
+	return await _highway()
+
+func _highway() -> bool:
+	var job = main.get_node("BeforeKickoff")
+	var police = job.police
+	stage = "A1 full throttle during pursuit"
+	job.events._place_car(Vector3(53,0.64,-302),0,false)
+	car.configure(0,0)
+	car.drive(0,1,false)
+	var peak := 0.0
+	var heat := 0
+	var original = null
+	for i in 3700:
+		await physics_frame
+		if not police.patrols.is_empty():
+			if not original:
+				original = police.patrols[0]
+			if original!=police.patrols[0]:
+				return false
+			heat = maxi(heat,police.patrols.size())
+			if police.escape_progress==0:
+				peak = maxf(peak,car.linear_velocity.length()*3.6)
+		if i%600==599:
+			print("Highway ",car.position," speed ",car.linear_velocity.length()*3.6," ",police.banner.text)
+		if -car.position.z>3700:
+			break
+	print("Chase peak ",peak," heat ",heat," damage ",car.damage)
+	if peak<256 or heat<3 or car.damage>0:
+		return false
+	stage = "highway checkpoint"
+	car.park()
+	for i in 500:
+		await physics_frame
+	if not job.checkpoint():
+		return false
+	var saved := car.position
+	print("Highway stop ",saved," damage ",car.damage)
+	await _reload()
+	if not transfer.seated or car.position.distance_to(saved)>1:
+		return false
+	stage = "north bend and A2 return"
+	var lane: Curve2D = main.get_node("World/District").highway.lanes[0]
+	for i in 15000:
+		var point := Vector2(car.position.x,-car.position.z)
+		if point.x>300 and point.y<310:
+			print("A2 city return ",point," damage ",car.damage)
+			return car.damage==0
+		var progress := lane.get_closest_offset(point)
+		var goal := lane.sample_baked(minf(progress+15,lane.get_baked_length()))
+		if point.y<340:
+			goal = Vector2(334.5,270)
+		var forward := Vector2(-car.basis.z.x,car.basis.z.z)
+		var error := forward.angle_to(goal-point)
+		var target := 21.0 if point.y>4450 else 28.0
+		if point.y<400:
+			target = 10
+		car.drive(clampf(-error*3,-1,1),clampf((target-car.linear_velocity.length())*0.85,-1,1),false)
+		await physics_frame
+	print("Route stalled at ",car.position)
+	return false
 
 

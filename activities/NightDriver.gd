@@ -17,6 +17,30 @@ var reverse := 0.0
 var pass_timer := 0.0
 var tag := Label3D.new()
 var pursuit_speed := 15.5
+var motorway := false
+var city_limit := 0.0
+var city_braking := 0.0
+var city_grip := 0.0
+
+func highway_mode(active: bool) -> void:
+	if active==motorway:
+		return
+	motorway = active
+	if active:
+		city_limit = body.spec.speed_limit
+		city_braking = body.spec.braking
+		city_grip = body.spec.grip
+		body.spec.braking = 11
+		body.spec.grip = 1.14
+		body.gearbox = preload("res://vehicles/SupraDrive.gd").new()
+		body.linear_damp = 0
+		body.spec.speed_limit = 76 if pursuit_speed>40 else 71
+	else:
+		body.gearbox = null
+		body.linear_damp = 0.04
+		body.spec.speed_limit = city_limit
+		body.spec.braking = city_braking
+		body.spec.grip = city_grip
 
 func _init(district: Node, route: Curve2D, id: int, lane: float, patrol := false) -> void:
 	path = route
@@ -50,7 +74,7 @@ func point() -> Vector2:
 func look(target: Vector3, host: Node3D) -> bool:
 	var eye := body.position+Vector3.UP*0.52
 	var delta := target-eye
-	if delta.length()>76 or (delta.length()>10 and -body.basis.z.dot(delta.normalized())<0.12):
+	if delta.length()>(250 if motorway else 76) or (delta.length()>10 and -body.basis.z.dot(delta.normalized())<0.12):
 		return false
 	var query := PhysicsRayQueryParameters3D.create(eye,target,5)
 	query.exclude = [body.get_rid()]
@@ -96,6 +120,13 @@ func tick(dt: float, chase: bool, visible: bool, elapsed: float) -> void:
 		if visible:
 			var gap := p.distance_to(last)
 			limit = minf(limit,maxf(0,gap-5.8)*1.15)
+			if motorway:
+				var lead := body.get_node("../../Hatchback") as RigidBody3D
+				var pace := maxf(0,lead.linear_velocity.dot(-body.basis.z))
+				var clearance := gap-7-0.32*pace
+				limit = minf(body.spec.speed_limit,sqrt(maxf(0,pace*pace+15*clearance)))
+				if p.y>4150 and body.basis.z.z>0:
+					limit = minf(limit,sqrt(625+15*maxf(0,4500-p.y)))
 			if gap<6.1:
 				body.park()
 				return
