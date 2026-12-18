@@ -14,6 +14,7 @@ func _initialize() -> void:
 func _police_test() -> bool:
 	var job = main.get_node("BeforeKickoff")
 	var police = job.police
+	var effects = car.get_node("DriveEffects")
 	await _enter()
 	job.ksh = 150
 	stage = "occupied crossing"
@@ -43,7 +44,7 @@ func _police_test() -> bool:
 	transfer._drive(0,1,false)
 	await _key(KEY_G)
 	Input.action_release("sprint")
-	if not car.boosting or car.nitro>=1 or not job.story.mobile:
+	if not car.boosting or not effects.flame.visible or car.nitro>=1 or not job.story.mobile:
 		return false
 	transfer._drive(0,1,false)
 	car.configure(10,2)
@@ -57,8 +58,15 @@ func _police_test() -> bool:
 		await physics_frame
 	if not car.drifting or car.boosting or police.patrols.size()!=1:
 		return false
+	if effects.flame.visible or effects.written<2 or not effects.smoke[0].emitting or not effects.smoke[1].emitting:
+		return false
+	var old_mark: Transform3D = effects.rubber.get_instance_transform(0)
 	stage = "pull over"
 	car.park()
+	for i in 4:
+		await physics_frame
+	if effects.smoke[0].emitting or effects.smoke[1].emitting or old_mark!=effects.rubber.get_instance_transform(0):
+		return false
 	for i in 780:
 		await physics_frame
 		if police.patrols.is_empty():
@@ -131,6 +139,8 @@ func _police_test() -> bool:
 	if not police.patrols.is_empty():
 		return false
 	stage = "delivery repairs and insufficient funds"
+	if effects.written!=0 or effects.rubber.visible_instance_count!=0:
+		return false
 	job.step = 2
 	car.configure(30,2)
 	await _key(KEY_G)

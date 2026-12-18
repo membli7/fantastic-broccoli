@@ -122,8 +122,8 @@ func _spawn(lane: Curve2D, point: Vector2, distance: float, block: bool) -> bool
 	var unit := Driver.new(job.district,lane,0,0,true)
 	patrols.append(unit)
 	unit.place(spawn,atan2(-heading.x,heading.y)+(1.85 if block else 0.0))
-	unit.body.spec.speed_limit = 27
-	unit.pursuit_speed = 21
+	unit.body.spec.speed_limit = 49
+	unit.pursuit_speed = 34
 	unit.seen = job.car.position
 	if block:
 		roadblock = unit
@@ -134,8 +134,8 @@ func _spawn(lane: Curve2D, point: Vector2, distance: float, block: bool) -> bool
 	if patrols.size()==2:
 		unit.tag.text = "INTERCEPTOR"
 		unit.body.spec.acceleration = 7.5
-		unit.body.spec.speed_limit = 30
-		unit.pursuit_speed = 24
+		unit.body.spec.speed_limit = 60
+		unit.pursuit_speed = 42
 	var shell = unit.body.get_node("Bodywork")
 	shell.panel(Vector3(0,0.98,0),Vector3(1.25,0.08,0.27),Color("10192c"))
 	for side in [-1,1]:

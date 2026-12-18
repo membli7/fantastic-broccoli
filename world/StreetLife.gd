@@ -413,6 +413,7 @@ func _soundscape() -> void:
 	add_child(bed)
 	bed.play()
 	engine = SupraSound.new()
+	engine.gearbox = car.gearbox
 	car.add_child(engine)
 	for body in [self]+buses.map(func(b): return b.body):
 		var sound := AudioStreamPlayer3D.new()

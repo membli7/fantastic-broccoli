@@ -2,11 +2,9 @@ extends Node3D
 
 # Original synthetic straight-six. 2400 rpm = 40 revolutions and 120 firings/s.
 const RATE := 22050
-const REDLINE_SPEED := [10.0,16.0,22.0,27.0,33.0,41.0]
-var gear := 0
+var gearbox := preload("res://vehicles/SupraDrive.gd").new()
 var pressure := 0.0
 var rpm := 900.0
-var shift_time := 0.0
 var motor: AudioStreamPlayer3D
 var turbine: AudioStreamPlayer3D
 var valve: AudioStreamPlayer3D
@@ -60,16 +58,8 @@ func _voice(kind: int) -> AudioStreamPlayer3D:
 	return voice
 
 func update(dt: float, speed: float, throttle: float, boost: bool, sliding: bool) -> void:
-	shift_time = maxf(0,shift_time-dt)
-	if shift_time<=0:
-		if speed>REDLINE_SPEED[gear] and gear<5:
-			gear += 1
-			shift_time = 0.17
-		elif gear>0 and speed<REDLINE_SPEED[gear-1]*0.79:
-			gear -= 1
-			shift_time = 0.10
-	var load := maxf(0,throttle) if shift_time<=0 else 0.0
-	var target: float = 900+5800*speed/REDLINE_SPEED[gear]+load*500
+	var load := maxf(0,throttle) if gearbox.shift_time<=0 else 0.0
+	var target: float = maxf(900+1100*load,6800*speed/gearbox.REDLINE_SPEED[gearbox.gear])
 	if sliding:
 		target = maxf(target,5150+load*1200)
 	rpm = lerpf(rpm,minf(7350,target),1-exp(-dt*13))

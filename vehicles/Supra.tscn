@@ -2,8 +2,14 @@
 
 [ext_resource type="PackedScene" path="res://vehicles/Hatchback.tscn" id="1"]
 [ext_resource type="Script" path="res://vehicles/Supra.gd" id="2"]
+[ext_resource type="Script" path="res://vehicles/DriveEffects.gd" id="3"]
 
 [node name="Supra" instance=ExtResource("1")]
+supra = true
 
 [node name="Bodywork" parent="." index="7"]
 script = ExtResource("2")
+
+[node name="DriveEffects" type="Node3D" parent="."]
+process_physics_priority = 1
+script = ExtResource("3")

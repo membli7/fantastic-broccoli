@@ -5,6 +5,13 @@ Keep NairobiUnderground.pck next to it with the same name. If you want a
 desktop shortcut, create one to the EXE instead of moving the EXE alone.
 No installation, account or internet connection is needed.
 
+SUPRA TURBO
+The six-speed gearbox shifts automatically. Watch the gear beside the
+nitro gauge. Lift off W to coast and use S to brake before corners.
+Allow about 50 metres to stop from 112 km/h on a level road.
+The stock limiter is 257 km/h. The district has short straights and a
+50 km/h speed limit. Engine upgrades and nitro are game modifications.
+
 DRIFTING
 At 36 km/h or faster, hold Space while steering with A or D to slide.
 Keep W down through the bend. Release Space and straighten the wheels

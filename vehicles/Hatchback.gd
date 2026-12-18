@@ -1,6 +1,9 @@
 extends RigidBody3D
 
 const Spec = preload("res://vehicles/VehicleSpec.gd")
+const SupraDrive = preload("res://vehicles/SupraDrive.gd")
+@export var supra := false
+var gearbox: SupraDrive
 @export var spec: Spec
 @onready var rays: Array[RayCast3D] = [$FrontRight, $FrontLeft, $RearRight, $RearLeft]
 var contacts := 0
@@ -29,7 +32,15 @@ var _slide := 0.0
 func _ready() -> void:
 	spec = spec.duplicate()
 	wet = has_node("../District/Midnight") or has_node("../Midnight")
-	if wet:
+	if supra:
+		gearbox = SupraDrive.new()
+		# Keep the static ride height and damping ratio at the coupe's mass.
+		var ratio := 1579.0/spec.mass_kg
+		spec.spring_rate *= ratio
+		spec.damping *= ratio
+		spec.mass_kg = 1579
+		linear_damp = 0
+	if wet or supra:
 		max_contacts_reported = 8
 		configure(0,0)
 	mass = spec.mass_kg
@@ -56,6 +67,10 @@ func configure(wear: int, parts: int) -> void:
 	spec.braking = 10.5 if parts & 2 else 9.0
 	spec.grip = (1.12 if parts & 4 else 1.00) if wet else 1.15
 	spec.speed_limit = top-damage*0.035
+	if supra:
+		spec.speed_limit = (SupraDrive.GOVERNOR+(4.0 if parts & 1 else 0.0))*(1.0-damage*0.002)
+		spec.braking = 10.8 if parts & 2 else 9.95
+		spec.grip = (1.12 if parts & 4 else 1.025) if wet else 1.15
 	$Bodywork.condition(damage,(parts & 8)!=0)
 
 func drive(turn: float, pedal: float, handbrake: bool, boost := false) -> void:
@@ -93,6 +108,11 @@ func _physics_process(delta: float) -> void:
 			cooldown = 0.8
 		prior = linear_velocity
 	var speed := forward_speed()
+	if gearbox:
+		gearbox.advance(absf(speed),delta)
+		# Aerodynamic drag grows with velocity squared, including while coasting.
+		var air := linear_velocity.slide(Vector3.UP)
+		apply_central_force(-air*air.length()*0.00027*mass)
 	var entry_speed := 6.0 if drifting else 10.0
 	drifting = _brake and absf(_turn)>0.35 and _pedal>=0 and speed>=entry_speed and contacts>=3
 	_slide = move_toward(_slide,1.0 if drifting else 0.0,delta*(6 if drifting else 3))
@@ -151,10 +171,17 @@ func _wheel(ray: RayCast3D, angle: float, stopping: bool, delta: float, rear: bo
 		var right := forward.cross(normal)
 		var speed := velocity.dot(forward)
 		var accel := -speed * 0.35
+		if gearbox:
+			accel = -clampf(speed*0.35,-0.92,0.92)
 		if drifting:
 			accel = _pedal*2.0-0.6
 		elif stopping:
 			accel = clampf(-speed * 20.0, -spec.braking, spec.braking)
+			if gearbox and absf(speed)>1:
+				# Bias braking to the loaded axle as the car pitches forward.
+				accel *= clampf(load/(mass*0.25*9.8),0.5,1.5)
+		elif _pedal>0 and gearbox:
+			accel = gearbox.acceleration(speed,_pedal,spec,boosting)-clampf(speed,0,0.14)
 		elif _pedal > 0:
 			var power := spec.acceleration + (9.0 if boosting else 0.0)
 			var top := spec.speed_limit + (14.0 if boosting else 0.0)
