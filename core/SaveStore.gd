@@ -39,6 +39,12 @@ func _valid(data: Dictionary, version := VERSION) -> bool:
 		return false
 	if not data.get("claimed") is Array or not data.get("completed") is Array:
 		return false
+	var scores = data.get("wire_scores",[0,0,0,0])
+	if not scores is Array or scores.size()!=4:
+		return false
+	for score in scores:
+		if not _integer(score):
+			return false
 	if version == 2:
 		for field in ["damage","parts","night_stage","race_ms","crew"]:
 			if not _integer(data.get(field)):

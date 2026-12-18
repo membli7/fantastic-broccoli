@@ -12,6 +12,7 @@ const TITLES := ["Meet the dispatcher at the garage", "Collect the match ball", 
 var slot := "user://midnight-slot1.json"
 @onready var story := preload("res://activities/LastLight.gd").new()
 @onready var police := preload("res://activities/Police.gd").new()
+@onready var jobs := preload("res://activities/NightJobs.gd").new()
 var store: Store
 var step := 0
 var paid := false
@@ -47,6 +48,8 @@ func _ready() -> void:
 	story.setup(self)
 	add_child(police)
 	police.setup(self)
+	add_child(jobs)
+	jobs.setup(self)
 	$"../Session/GameInput".pause_changed.connect(_pause)
 
 
@@ -123,7 +126,7 @@ func _near(point: Vector3) -> bool:
 
 
 func hint() -> String:
-	if not initialized or transfer.seated or store.locked or story.stage or story.menu:
+	if not initialized or transfer.seated or store.locked or story.stage or story.menu or jobs.busy():
 		return ""
 	if step == 5 and events.offer() != "":
 		return events.offer()
@@ -137,7 +140,7 @@ func hint() -> String:
 
 
 func interact() -> bool:
-	if story.menu or (story.stage==2 and story.countdown>0):
+	if jobs.busy() or story.menu or (story.stage==2 and story.countdown>0):
 		return true
 	if story.stage:
 		return false
@@ -200,6 +203,7 @@ func _physics_process(delta: float) -> void:
 		return
 	events.tick(delta)
 	story.tick(delta)
+	jobs.tick(delta)
 	if step == 2 and transfer.seated and Rect2(300,239,38,22).has_point(Vector2(car.position.x,-car.position.z)):
 		_advance(3)
 	elif step == 3 and not transfer.seated and _in_lot() and player.is_on_floor() and player.position.y > 1.1 and Rect2(205,175,80,60).has_point(Vector2(player.position.x,-player.position.z)):
@@ -250,6 +254,11 @@ func _display() -> void:
 			marker.text = "%d m\nv" % roundi(story.target.distance_to(player.position))
 		if _message_time>0:
 			caption += "\n"+_message
+	if jobs.busy():
+		caption = jobs.status()
+		marker.hide()
+	elif jobs.can_open():
+		caption += "\n[B]  Night Wire    /    4 missions"
 	if objective.text != caption:
 		objective.text = caption
 		objective.reset_size()
@@ -297,6 +306,7 @@ func _snapshot() -> Dictionary:
 		data.player = events.return_player
 		data.car = events.return_car
 	story.write(data)
+	jobs.write(data)
 	return data
 
 
@@ -345,6 +355,7 @@ func _restore() -> void:
 		return
 	_apply(record)
 	story.load_record(record)
+	jobs.load_record(record)
 	events.load_scores(record)
 	if store.recovered:
 		_warn("Recovered the last valid backup")

@@ -15,6 +15,14 @@ window/vsync/vsync_mode=0
 
 [input]
 
+wire_radio={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":74)]
+}
+night_jobs={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":66)]
+}
 garage={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":71)]

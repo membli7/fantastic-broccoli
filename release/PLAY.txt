@@ -5,6 +5,29 @@ Keep NairobiUnderground.pck next to it with the same name. If you want a
 desktop shortcut, create one to the EXE instead of moving the EXE alone.
 No installation, account or internet connection is needed.
 
+NIGHT WIRE
+Press B at Junction Garage in free roam, on foot or stopped in your
+Supra, with no active chase. Pick 1 to 4. T retries. Q returns you to
+the garage. From the results screen, B goes back to the mission board.
+Each first clear earns 10 REP, cash and one instrument in the station
+mix. Replays keep your best score. Press J to mute or unmute the radio.
+The clock rewards quick finishes. Damage and repair bills carry over.
+Reloading mid-run returns you to the garage with your records intact.
+
+1  Pirate Radio   /   KSh 450   /   Drums
+Collect 8 bars across 6 gates. Pick the gold lane at 120 km/h or more
+for 2 bars and 18% nitro. The divider and mint lane give 1 bar.
+2  Route 33   /   KSh 600   /   Bass
+Catch the marked matatu on A2. Stay 15 to 50 metres behind it for
+12 seconds in total. Match its lane and speed. Don't pass or tailgate.
+3  Soko Slide   /   KSh 550   /   Keys
+Approach at 55 km/h. After the mint gate, use W + Space + D to drift
+right for at least 10 metres. Straighten up and pass the gold gate.
+4  Dead Air   /   KSh 900   /   Lead
+Build speed on A1, draw the helicopter and break sight at the bridge.
+In the dark tunnel release W, S and Shift for 2 seconds above 90 km/h.
+Keep steering to dodge the roadblock. Exit at 180 km/h or more.
+
 SUPRA TURBO
 The six-speed gearbox shifts automatically. Watch the gear beside the
 nitro gauge. Lift off W to coast and use S to brake before corners.

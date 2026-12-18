@@ -92,13 +92,15 @@ func resume() -> void:
 		night.switch_off(true)
 
 func available() -> bool:
-	return job.initialized and not job.store.locked and job.events.active=="" and job.step in [0,5] and not job.transfer.ticket
+	return job.initialized and not job.store.locked and not job.jobs.busy() and job.events.active=="" and job.step in [0,5] and not job.transfer.ticket
 
 func at_garage() -> bool:
 	return job.player.position.distance_to(GARAGE)<23 and job.car.position.distance_to(GARAGE)<23 and job.car.linear_velocity.length()<0.5
 
 func _input(event: InputEvent) -> void:
 	if get_tree().paused or not job.initialized or job.store.locked or job.transfer.ticket:
+		return
+	if job.jobs.busy() and not job.jobs.running():
 		return
 	if mobile:
 		if event.is_action_pressed("garage") or event.is_action_pressed("event_leave"):

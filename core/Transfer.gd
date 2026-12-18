@@ -63,7 +63,7 @@ func _near_door() -> bool:
 
 
 func request() -> void:
-	if ticket or controls.challenge=="countdown":
+	if ticket or controls.challenge in ["countdown","night_wire"]:
 		return
 	if not seated and activity.is_valid() and activity.call():
 		return
@@ -164,7 +164,7 @@ func _binding(action: StringName) -> String:
 
 
 func hint() -> String:
-	if controls.challenge in ["passing","countdown"]:
+	if controls.challenge in ["passing","countdown","night_wire"]:
 		return ""
 	if ticket:
 		return ""

@@ -47,7 +47,7 @@ func _physics_process(dt: float) -> void:
 	if not job.initialized:
 		return
 	result_time = maxf(0,result_time-dt)
-	if life.closed:
+	if life.closed or job.jobs.suppress_patrols():
 		_reset()
 		banner.hide()
 		return
@@ -377,6 +377,7 @@ func _chase(dt: float) -> void:
 			fine = 0
 		banner.text = "Stopped   /   KSh %d fine" % fine if fine else "Stopped   /   Warning issued"
 		_reset()
+		job.jobs.caught()
 	elif escape_progress>=1:
 		banner.text = "Evaded   /   Heat %d   /   %.1f s" % [patrols.size(),elapsed]
 		_reset()

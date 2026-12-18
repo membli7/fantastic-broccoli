@@ -140,7 +140,7 @@ func _make(style: int) -> Dictionary:
 	body.add_child(audio)
 	return {"body":body,"brake":brake,"style":style,"lights":lights,"audio":audio,"indicators":indicators}
 
-func _spawn(index: int, at: float, focus: Vector2) -> void:
+func _spawn(index: int, at: float, focus: Vector2, marked_van := false) -> void:
 	if fleet.size()>=MAX_ACTIVE:
 		return
 	var lane := lanes[index]
@@ -157,6 +157,8 @@ func _spawn(index: int, at: float, focus: Vector2) -> void:
 			return
 	var fast := index%2==1
 	var style := 2 if not fast and rng.randf()<0.42 else rng.randi_range(0,1)
+	if marked_van:
+		style = 2
 	var vehicle := {}
 	for i in pool.size():
 		var candidate := pool[i]
