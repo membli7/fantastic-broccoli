@@ -5,6 +5,26 @@ Keep NairobiUnderground.pck next to it with the same name. If you want a
 desktop shortcut, create one to the EXE instead of moving the EXE alone.
 No installation, account or internet connection is needed.
 
+CITY JOBS
+At Junction Garage, press B and switch pages with A or D.
+Pick 1 to 4. Press T to retry, Q to leave or B after a run to pick again.
+City jobs pay every time. The first clear of each job adds 10 REP.
+Keep a clean record on legal jobs. A chase cancels the booking.
+
+1  Last Fare   /   Legal   /   KSh 300
+Stop within 6 m of the pickup for two seconds. Turn right onto the
+bridge and stop at the Soko arch for two seconds. Keep below 50 km/h.
+2  Road Survey   /   Legal   /   KSh 350
+Drive north on A2. Scan for six seconds at 55–75 km/h and then six
+at 85–105 km/h. The current scan fades slowly outside its speed range.
+3  Side Channel   /   Illegal   /   KSh 750
+Match the marked relay from the adjacent lane for four seconds total.
+Spend five seconds at 150+ km/h and cross the gold tunnel exit gate.
+4  Double Booking   /   Your call   /   KSh 400 or 850
+Keep below 110 until the split. Take the left lane and stop for two
+seconds at the clinic, or take the right lane to sell to the broker.
+Police chase the broker run. Cross the gold gate at 170+ km/h.
+
 NIGHT WIRE
 Press B at Junction Garage in free roam, on foot or stopped in your
 Supra, with no active chase. Pick 1 to 4. T retries. Q returns you to
@@ -48,7 +68,8 @@ Watch amber indicators before a pass or a return to the left lane.
 Drivers react to fast approaches and police. If a lane is blocked,
 they may edge aside instead. A signal does not guarantee a clear gap.
 Tap A or D for small corrections at speed. Hold for a wider move.
-Changing direction cancels the previous steering input immediately.
+For a smooth lane change, tap toward the gap, then tap the other way
+for the same amount of time to straighten out.
 Look for red brake lights near queues and roadblocks. Traffic slows at
 North Turn and on the approach to the city. Collisions damage your car.
 
@@ -117,8 +138,10 @@ Lose every patrol to start the escape timer. The amber circle marks your
 last known position. Fill the mint ring by staying hidden for 8 seconds
 in the car or 5 seconds on foot. Press E when stopped to get out. Any
 sighting resets the ring. To surrender, stop in sight within 10 m of a
-patrol for 3 seconds. The fine is up to KSh 100. With no cash you get
-a warning. Active pursuits reset on reload.
+patrol for 3 seconds. Each stop costs KSh 100. Police collect what you
+can pay now. Unpaid fines carry over between sessions and take up to
+half of each mission payout until cleared. You can keep driving and
+using the garage. Active pursuits reset on reload.
 
 LAST LIGHT
 Stop at Junction Garage with your car nearby. Press G to open the garage.

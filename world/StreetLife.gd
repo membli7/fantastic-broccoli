@@ -224,6 +224,12 @@ func _walker(points: Array) -> void:
 	var body := Node3D.new()
 	add_child(body)
 	var i := walkers.size()
+	var limbs := build_person(body,i)
+	var start: Vector2 = points[0].lerp(points[1],0.08*i)
+	body.position = Vector3(start.x,0.055,-start.y)
+	walkers.append({"body":body,"path":points,"next":1,"limbs":limbs,"stride":0.0,"pace":1.22+i*0.033})
+
+func build_person(body: Node3D, i: int) -> Array:
 	_part(body,Vector3(0,1.13,0),Vector3(0.49,0.67,0.32),PAINT[i%4])
 	_part(body,Vector3(0,1.64,0),Vector3(0.27,0.34,0.28),"884933" if i%2 else "573022")
 	_part(body,Vector3(0,1.82,0),Vector3(0.29,0.14,0.31),"261827")
@@ -231,9 +237,7 @@ func _walker(points: Array) -> void:
 	for s in [-1,1]:
 		limbs.append(_part(body,Vector3(0.13*s,0.43,0),Vector3(0.19,0.86,0.25),"193149"))
 		limbs.append(_part(body,Vector3(0.31*s,1.1,0),Vector3(0.13,0.63,0.17),PAINT[i%4]))
-	var start: Vector2 = points[0].lerp(points[1],0.08*i)
-	body.position = Vector3(start.x,0.055,-start.y)
-	walkers.append({"body":body,"path":points,"next":1,"limbs":limbs,"stride":0.0,"pace":1.22+i*0.033})
+	return limbs
 
 func _batch_walkers() -> void:
 	# Keep the animated joint transforms, but submit all ten walkers together.

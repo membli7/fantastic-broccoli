@@ -4,14 +4,23 @@ const BRIEFS := [
 	"Carry a pirate broadcast through six gates. Get 8 signal bars.",
 	"Record a matatu's missing verse. Trail it at 15–50 m for 12 s.",
 	"Slide 10 m around the right turn and finish on the bridge.",
-	"Shake the helicopter, coast for 2 s, then exit at 180+ km/h."
+	"Shake the helicopter, coast for 2 s, then exit at 180+ km/h.",
+	"Pick up a passenger and drive across the bridge to Soko.",
+	"Scan the highway at two speeds before the survey ends.",
+	"Steal a relay feed from a moving vehicle. Outrun the patrol.",
+	"Deliver to the clinic or sell to a broker for KSh 850."
 ]
 const TIPS := [
 	"Mint gives 1. Gold gives 2 above 120 km/h.",
 	"Match its speed. Let it pull away if you get too close.",
 	"Enter the mint gate near 55 km/h. Hold W + Space + D.",
-	"Floor it to draw air support. Follow A1 through the tunnel."
+	"Floor it to draw air support. Follow A1 through the tunnel.",
+	"Stop for 2 seconds at both arches. Stay under 50 km/h.",
+	"Hold 55–75, then 85–105 km/h. Sirens cancel the job.",
+	"Pull alongside for 4 seconds. Then spend 5 seconds at 150+ km/h.",
+	"Stay under 110 until the split. Left is legal. Right starts a chase."
 ]
+const TYPES := ["LEGAL","LEGAL","ILLEGAL","YOUR CALL"]
 const TEAL := Color("63f4d3")
 const GOLD := Color("ffbc5f")
 const PAPER := Color("f2f7ff")
@@ -45,19 +54,27 @@ func _draw() -> void:
 		draw_rect(Rect2(30+i*4,41-bar/2,2,bar),TEAL)
 	_text(114,49,"NIGHT WIRE",24,PAPER)
 	if jobs.menu:
-		_text(530,46,"JUNCTION   /   00:17",16,TEAL)
-		_text(32,83,"Rebuild the station mix. Each first clear unlocks a track, cash and 10 REP.",16,MUTED)
+		_text(343,46,"A / D     "+("01   Radio      [ 02   City jobs ]" if jobs.contracts else "[ 01   Radio ]      02   City jobs"),17,TEAL)
+		_text(32,83,"Earn cash every shift. Legal clients cancel if police give chase. First clear adds 10 REP." if jobs.contracts else "Rebuild the station mix. Each first clear unlocks a track, cash and 10 REP.",16,MUTED)
 		for i in 4:
+			var slot := i+4 if jobs.contracts else i
+			var accent := GOLD if jobs.contracts and i>=2 else TEAL
 			var y := 104+i*83
 			draw_rect(Rect2(25,y,720,76),Color("112939"))
-			draw_rect(Rect2(25,y,4,76),TEAL if jobs.best[i] else GOLD)
-			_text(45,y+46,str(i+1),24,TEAL)
-			_text(86,y+30,jobs.TITLES[i],21,PAPER)
-			_text(86,y+56,BRIEFS[i],16,MUTED)
+			draw_rect(Rect2(25,y,4,76),accent if jobs.contracts or jobs.best[i] else GOLD)
+			_text(45,y+46,str(i+1),24,accent)
+			_text(86,y+30,jobs.TITLES[slot],21,PAPER)
+			_text(86,y+56,BRIEFS[slot],16,MUTED)
+			if jobs.contracts:
+				if jobs.records[i]:
+					_text(345,y+28,"Best %d" % jobs.records[i],14,MUTED)
+				_text(615,y+30,"KSh 400 / 850" if i==3 else "KSh %d" % jobs.PAY[slot],16,PAPER)
+				_text(615,y+56,TYPES[i],13,accent)
+				continue
 			var award := "Best %d" % jobs.best[i] if jobs.best[i] else "KSh %d" % jobs.PAY[i]
 			_text(615,y+30,award,16,TEAL if jobs.best[i] else GOLD)
 			_text(615,y+56,jobs.radio.PARTS[i].to_upper(),13,MUTED)
-		_text(32,473,"1 – 4   Tune in       B   Close       J   "+("Mute" if jobs.radio.enabled else "Unmute"),17,PAPER)
+		_text(32,473,"1 – 4   Start       B   Close       J   "+("Mute" if jobs.radio.enabled else "Unmute"),17,PAPER)
 		_text(493,473,"KSh %d     /     %d REP" % [jobs.job.ksh,jobs.job.reputation],16,TEAL)
 	else:
 		var i: int = jobs.index
@@ -65,9 +82,9 @@ func _draw() -> void:
 		if jobs.result=="":
 			_text(32,99,BRIEFS[i],20,PAPER)
 			_text(32,136,TIPS[i],18,MUTED)
-			_text(32,195,"ON AIR IN   %d" % ceili(jobs.countdown),23,TEAL)
+			_text(32,195,"START IN   %d" % ceili(jobs.countdown),23,TEAL)
 		else:
-			_text(32,93,jobs.result,23,TEAL if jobs.result.begins_with("TRANSMISSION") else GOLD)
+			_text(32,93,jobs.result,23,TEAL if jobs.result.ends_with("COMPLETE") else GOLD)
 			var lines: PackedStringArray = jobs.summary.split("\n")
 			for j in lines.size():
 				_text(32,128+26*j,lines[j],18,PAPER)
@@ -105,6 +122,10 @@ func _meter() -> void:
 			fraction = [jobs.car.forward_speed()/41.67,float(jobs.covered),jobs.progress/2.0,jobs.car.forward_speed()/50.0][jobs.phase]
 			if jobs.phase==3:
 				tint = GOLD
+		_:
+			station = jobs.meter
+			fraction = jobs.fraction
+			tint = GOLD if jobs.illicit else TEAL
 	draw_set_transform(Vector2(24,170))
 	draw_rect(Rect2(0,0,300,62),Color("061522e6"))
 	draw_string(ThemeDB.fallback_font,Vector2(0,25),station,HORIZONTAL_ALIGNMENT_CENTER,300,16,tint)

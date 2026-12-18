@@ -31,7 +31,7 @@ func _valid(data: Dictionary, version := VERSION) -> bool:
 		return false
 	if data.get("job") != JOB or not _integer(data.get("step")) or data.step > 5:
 		return false
-	if not _integer(data.get("ksh")) or not _integer(data.get("reputation")):
+	if not _integer(data.get("ksh")) or not _integer(data.get("reputation")) or not _integer(data.get("fines_due",0)):
 		return false
 	if not _integer(data.get("passing_best",0)) or data.get("passing_best",0) > 5 or not _integer(data.get("relay_ms",0)):
 		return false
@@ -45,6 +45,13 @@ func _valid(data: Dictionary, version := VERSION) -> bool:
 	for score in scores:
 		if not _integer(score):
 			return false
+	var contracts = data.get("contract_scores",[])
+	if data.has("contract_scores"):
+		if not contracts is Array or contracts.size()!=4:
+			return false
+		for score in contracts:
+			if not _integer(score):
+				return false
 	if version == 2:
 		for field in ["damage","parts","night_stage","race_ms","crew"]:
 			if not _integer(data.get(field)):

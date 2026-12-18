@@ -1,10 +1,17 @@
 extends Node
 
 const Board = preload("res://ui/WireBoard.gd")
-const TITLES := ["Pirate Radio","Route 33","Soko Slide","Dead Air"]
-const PAY := [450,600,550,900]
-const LIMITS := [52,55,45,60]
-const START := [Vector3(55,0.64,-405),Vector3(322.5,0.64,-620),Vector3(57,0.64,-164),Vector3(55,0.64,-410)]
+const TITLES := ["Pirate Radio","Route 33","Soko Slide","Dead Air","Last Fare","Road Survey","Side Channel","Double Booking"]
+const PAY := [450,600,550,900,300,350,750,400]
+const LIMITS := [52,55,45,60,95,65,68,75]
+const START := [Vector3(55,0.64,-405),Vector3(322.5,0.64,-620),Vector3(57,0.64,-164),Vector3(55,0.64,-410),
+	Vector3(57,0.64,-164),Vector3(322.5,0.64,-620),Vector3(322.5,0.64,-620),Vector3(55,0.64,-410)]
+const BUYER_PAY := 850
+var contracts := false
+var records := [0,0,0,0]
+var illicit := false
+var meter := ""
+var fraction := 0.0
 const GATES := [650,875,1100,1350,1610,1880]
 const HOT_LEFT := [false,true,true,false,true,false]
 const MINT := Color("50f4cf")
@@ -60,13 +67,14 @@ func running() -> bool:
 	return index>=0 and result=="" and countdown<=0
 
 func suppress_patrols() -> bool:
-	return busy() and (index!=3 or not running())
+	return busy() and (index<3 or not running())
 
 func can_open() -> bool:
 	return not busy() and job.story.available() and job.story.stage==0 and not job.story.menu and not job.story.mobile and job.story.at_garage() and job.police.patrols.is_empty()
 
 func write(data: Dictionary) -> void:
 	data.wire_scores = best.duplicate()
+	data.contract_scores = records.duplicate()
 	# A mid-run autosave keeps the garage as the return point.
 	if index>=0:
 		data.car = origin.duplicate()
@@ -75,6 +83,9 @@ func write(data: Dictionary) -> void:
 			data.player = on_foot.duplicate()
 
 func load_record(data: Dictionary) -> void:
+	if data.has("contract_scores"):
+		for i in 4:
+			records[i] = int(data.contract_scores[i])
 	if data.has("wire_scores"):
 		for i in 4:
 			best[i] = int(data.wire_scores[i])
@@ -92,9 +103,13 @@ func _input(event: InputEvent) -> void:
 	elif index>=0 and event.is_action_pressed("event_retry"):
 		command = str(index)
 	elif menu:
+		if event.is_action_pressed("move_left") or event.is_action_pressed("move_right"):
+			contracts = not contracts
+			get_viewport().set_input_as_handled()
+			return
 		for i in 4:
 			if event.is_action_pressed("shop_"+str(i+1)):
-				command = str(i)
+				command = str(i+4 if contracts else i)
 		if command=="":
 			return
 	elif index>=0 and result!="" and event.is_action_pressed("night_jobs"):
@@ -126,6 +141,9 @@ func _start(choice: int) -> void:
 		on_foot = [] if job.transfer.seated else job._pose(job.player,job.player.get_node("Runner").rotation.y)
 	_cleanup()
 	index = choice
+	illicit = index==6
+	meter = ""
+	fraction = 0
 	menu = false
 	result = ""
 	summary = ""
@@ -151,6 +169,14 @@ func _start(choice: int) -> void:
 		_arch(Vector3(185,0,-305),10,GOLD,"FINISH",PI/2)
 	elif index==3:
 		_arch(Vector3(55,0,-2170),10,GOLD,"180 km/h",0)
+	elif index==4:
+		_arch(Vector3(57,0,-240),6,MINT,"PICKUP",0)
+		_waiting_client(Vector3(52,0.1,-240))
+	elif index==5:
+		_arch(Vector3(325,0,-1510),10,MINT,"SURVEY END",0)
+	elif index==7:
+		_arch(Vector3(52.5,0,-730),4.85,MINT,"CLINIC",0)
+		_arch(Vector3(57.5,0,-730),4.85,GOLD,"BROKER",0)
 
 func _leave() -> void:
 	if index>=0:
@@ -173,33 +199,46 @@ func _finish(success: bool, reason: String) -> void:
 	car.park()
 	car.freeze = true
 	result = "TRANSMISSION COMPLETE" if success else "SIGNAL LOST"
+	if index>=4:
+		result = "JOB COMPLETE" if success else "JOB FAILED"
 	summary = reason
 	_cleanup()
 	job.transfer.controls.challenge = "countdown"
 	if not success:
 		return
 	var score := maxi(1,points+roundi((LIMITS[index]-time)*10))
+	if index>=4:
+		var slot := index-4
+		var previous: int = records[slot]
+		records[slot] = maxi(score,previous)
+		var cash_due: int = BUYER_PAY if index==7 and illicit else PAY[index]
+		var payout: String = job.save_reward(cash_due,10 if previous==0 else 0)
+		if payout.is_empty():
+			records[slot] = previous
+			summary = "Save failed. Score and payout cancelled."
+			return
+		summary += "\n"+payout+"\n%d pts    /    Best %d" % [score,records[slot]]
+		return
 	var old: int = best[index]
 	var cash: int = PAY[index] if old==0 else 0
 	var rep := 10 if old==0 else 0
 	best[index] = maxi(score,old)
-	job.ksh += cash
-	job.reputation += rep
-	if not job.checkpoint():
-		job.ksh -= cash
-		job.reputation -= rep
+	var receipt: String = job.save_reward(cash,rep)
+	if receipt.is_empty():
 		best[index] = old
 		summary = "Save failed. Score and payout cancelled."
 		return
 	summary += "\n%d pts     /     Best %d" % [score,best[index]]
 	if cash:
-		summary += "     /     +KSh %d    +10 REP     /     %s unlocked" % [cash,radio.PARTS[index]]
+		summary += "     /     %s     /     %s unlocked" % [receipt,radio.PARTS[index]]
 	elif score>old:
 		summary += "     /     New record"
 
 func caught() -> void:
 	if index==3:
 		_finish(false,"Police stopped the broadcast.")
+	elif index>=4:
+		_finish(false,job.police.banner.text.replace("\n","   /   "))
 
 func tick(dt: float) -> void:
 	radio.mix_tracks(self,dt)
@@ -223,13 +262,13 @@ func tick(dt: float) -> void:
 			countdown = maxf(0,countdown-dt)
 			if countdown==0:
 				car.freeze = false
-				if index==1:
+				if index in [1,6]:
 					_spawn_van()
 	else:
 		time += dt
 		ttl = maxf(0,ttl-dt)
 		if time>=LIMITS[index]:
-			_finish(false,"The frequency went quiet. Time expired.")
+			_finish(false,"Time expired.")
 		elif car.global_basis.y.y<0.3:
 			_finish(false,"The Supra rolled.")
 		else:
@@ -238,6 +277,7 @@ func tick(dt: float) -> void:
 				1: _tail(dt)
 				2: _slide(dt)
 				3: _blackout(dt)
+				_: _contract(dt)
 	board.visible = not job.story.mobile
 	board.queue_redraw()
 
@@ -286,6 +326,143 @@ func _arch(at: Vector3, width: float, tint: Color, text: String, yaw: float) -> 
 	label.outline_size = 12
 	label.visibility_range_end = 190
 	frame.add_child(label)
+
+func _waiting_client(at: Vector3) -> void:
+	var client := Node3D.new()
+	gates.get_child(-1).add_child(client)
+	client.global_position = at
+	job.police.life.build_person(client,2)
+
+func _contract(dt: float) -> void:
+	var kmh: float = car.linear_velocity.length()*3.6
+	var north: float = -car.position.z
+	var x: float = car.position.x
+	if not illicit and not job.police.patrols.is_empty():
+		_finish(false,"The client cancelled when the sirens started.")
+		return
+	match index:
+		4:
+			var pickup := phase==0
+			var stop := Vector3(57,0.64,-240) if pickup else Vector3(270,0.64,-308)
+			var distance: float = car.position.distance_to(stop)
+			progress = progress+dt if distance<6 and kmh<2 else 0.0
+			meter = "BOARDING" if pickup else "DROPPING OFF"
+			fraction = progress/2
+			goal = "Stop at %s   /   %d m   /   Hold 2 s" % ["pickup" if pickup else "Soko",ceili(distance)]
+			if not pickup and north<272 and crossing_busy():
+				goal += "\nYield to pedestrians   /   Crossing in %d m" % ceili(275-north)
+				meter = "STOP BEFORE THE CROSSING"
+			elif not pickup and x<85:
+				goal += "\nTurn right onto the bridge at the junction"
+			if progress>=2:
+				if pickup:
+					phase = 1
+					progress = 0
+					gates.get_child(0).free()
+					_arch(Vector3(270,0,-308),8,MINT,"SOKO",PI/2)
+					_flash("Passenger aboard. Stay under 50 km/h.")
+				else:
+					_finish(true,"Last passenger home before the market closes.")
+		5:
+			var low := 55 if phase==0 else 85
+			var valid := kmh>=low and kmh<=low+20 and x>=320 and x<330
+			progress = maxf(0,progress+dt*(1.0 if valid else -0.5))
+			fraction = progress/6
+			meter = "SCANNING" if valid else "MATCH SPEED"
+			goal = "Survey %d / 2   •   %d–%d km/h   •   %.1f / 6 s\nStay northbound   /   %d m left" % [phase+1,low,low+20,progress,ceili(1510-north)]
+			if north>=1510:
+				_finish(false,"The survey ended before both scans were ready.")
+			elif progress>=6:
+				if phase==0:
+					phase = 1
+					progress = 0
+					_flash("First scan saved. Accelerate to 85–105 km/h.")
+				else:
+					_finish(true,"Both road scans delivered to the highway crew.")
+		6:
+			if phase==0:
+				if van.is_empty() or not van.body.visible:
+					_finish(false,"Lost the marked vehicle.")
+					return
+				tag.text = "RELAY"
+				tag.position = van.body.position+Vector3.UP*3.5
+				var gap: float = car.position.z-van.body.position.z
+				var side := absf(x-van.body.position.x)
+				var linked := absf(gap)<7 and side>=2.6 and side<7 and x>=320 and x<330
+				tag.modulate = MINT if linked else GOLD
+				progress += dt if linked else 0.0
+				meter = "COPYING   /   %.1f OF 4 s" % progress
+				fraction = progress/4
+				goal = "Match the relay in the other lane   /   %d m %s\nStay alongside for 4 s total" % [roundi(absf(gap)),"ahead" if gap>0 else "behind"]
+				if progress>=4:
+					progress = 0
+					_begin_escape(2170,325)
+				elif north>=1800:
+					_finish(false,"The relay encrypted its feed at the tunnel.")
+			else:
+				if car.forward_speed()*3.6>=150 and x>=320 and x<330:
+					progress += dt
+				fraction = progress/5
+				meter = "SCRAMBLER   /   %.1f s" % minf(progress,5)
+				goal = "Spend 5 s above 150 km/h before the tunnel exit\nGold gate   /   %d m" % ceili(2170-north)
+				if north>=2170:
+					var clear := progress>=5 and absf(x-325)<=5
+					points = roundi(progress*30)
+					_finish(clear,"The crew received the stolen feed." if clear else "Charge the scrambler and cross the gold gate.")
+		7:
+			if phase==0:
+				meter = "CHOOSE A BUYER"
+				fraction = (north-410)/320
+				goal = "Left   Clinic KSh 400   /   Right   Broker KSh 850\nPick a lane in %d m   •   Limit 110" % ceili(730-north)
+				if north>=730:
+					if x<50 or x>=60:
+						_finish(false,"You missed both buyers.")
+					elif x>=55:
+						illicit = true
+						_begin_escape(1650,55)
+					else:
+						phase = 1
+						_arch(Vector3(52.5,0,-1060),5,MINT,"CLINIC",0)
+						_waiting_client(Vector3(48,0.1,-1060))
+			elif illicit:
+				_escape_gate(1650,55,170)
+			else:
+				var distance: float = car.position.distance_to(Vector3(52.5,0.64,-1060))
+				progress = progress+dt if distance<7 and kmh<2 else 0.0
+				meter = "UNLOADING"
+				fraction = progress/2
+				goal = "Clinic   /   Stop in the left lane for 2 s   /   %d m" % ceili(distance)
+				if progress>=2:
+					_finish(true,"The clinic signed for the shipment.")
+				elif north>1080:
+					_finish(false,"You passed the clinic. Brake before the bridge.")
+
+func crossing_busy() -> bool:
+	var life = job.police.life
+	for walker in life.walkers:
+		if life._point(walker.body).distance_to(Vector2(60,275))<7.98:
+			return true
+	return false
+
+func _begin_escape(finish: int, center: int) -> void:
+	phase = 1
+	tag.hide()
+	_arch(Vector3(center,0,-finish),10,GOLD,"DROP",0)
+	_flash("Dispatch traced you. Reach the gold gate!")
+	if job.police.patrols.is_empty():
+		var point := Vector2(car.position.x,-car.position.z)
+		job.police._dispatch("Stolen cargo" if index==7 else "Signal theft",job.police.highway.lane_at(point),point)
+
+func _escape_gate(finish: int, center: int, target: int) -> void:
+	var speed: float = car.forward_speed()*3.6
+	var distance: float = finish+car.position.z
+	meter = "DROP   /   %d+ km/h" % target
+	fraction = speed/target
+	goal = "Cross the gold gate at %d+ km/h   /   %d m\nShift + W   Nitro" % [target,ceili(distance)]
+	if distance<=0:
+		var clear := speed>=target and absf(car.position.x-center)<=5
+		points = roundi(speed)*2
+		_finish(clear,"The broker collected the shipment." if clear else "Missed the gate or crossed too slowly.")
 
 func _radio_gate() -> void:
 	for child in gates.get_children():

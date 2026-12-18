@@ -315,19 +315,16 @@ func _finish() -> void:
 	var reward := (150 if paid else 1000)+(3-rank)*100
 	var rep := 0 if paid else 25
 	var old := paid
-	job.ksh += reward
-	job.reputation += rep
 	paid = true
 	stage = 0
-	if not job.checkpoint():
-		job.ksh -= reward
-		job.reputation -= rep
+	var receipt: String = job.save_reward(reward,rep)
+	if receipt.is_empty():
 		paid = old
 		stage = 4
 		notify_player("Save failed. No payout.")
 		return
 	night.switch_off(false)
-	notify_player("LAST LIGHT   /   Safe    +KSh %d   +%d REP    •    Best %.2f s" % [reward,rep,best/1000.0],8)
+	notify_player("LAST LIGHT   /   Safe    %s    •    Best %.2f s" % [receipt,best/1000.0],8)
 
 func tick(dt: float) -> void:
 	duration = maxf(0,duration-dt)

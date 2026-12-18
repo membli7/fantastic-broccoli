@@ -3,6 +3,7 @@ extends Node
 const Driver = preload("res://activities/NightDriver.gd")
 const LIMIT := 50
 const STOP_TIME := 3.0
+const FINE := 100
 const ESCAPE_TIME := 8.0
 var job
 var life
@@ -370,17 +371,25 @@ func _chase(dt: float) -> void:
 		banner.text += "\nAir contact lost"
 	banner.reset_size()
 	if stopped>=STOP_TIME:
-		var fine := mini(100,job.ksh)
-		job.ksh -= fine
-		if fine>0 and not job.checkpoint():
-			job.ksh += fine
-			fine = 0
-		banner.text = "Stopped   /   KSh %d fine" % fine if fine else "Stopped   /   Warning issued"
+		banner.text = _issue_fine()
+		banner.reset_size()
 		_reset()
 		job.jobs.caught()
 	elif escape_progress>=1:
 		banner.text = "Evaded   /   Heat %d   /   %.1f s" % [patrols.size(),elapsed]
 		_reset()
+
+func _issue_fine() -> String:
+	var paid := mini(FINE,job.ksh)
+	job.ksh -= paid
+	job.fines_due += FINE-paid
+	if not job.checkpoint():
+		job.ksh += paid
+		job.fines_due -= FINE-paid
+		return "Stopped   /   Save failed. Fine cancelled."
+	if paid==FINE:
+		return "Stopped   /   KSh %d fine paid" % paid
+	return "Stopped   /   KSh %d paid\nKSh %d due from future payouts" % [paid,job.fines_due]
 
 func _reset() -> void:
 	job.transfer.rig.air_view = false

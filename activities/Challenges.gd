@@ -155,6 +155,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _place_car(point: Vector3, yaw: float, frozen: bool) -> void:
+	job.transfer.reset_inputs()
+	car.steering = 0
 	car.call("park")
 	car.freeze = frozen
 	car.global_transform = Transform3D(Basis(Vector3.UP,yaw),point)

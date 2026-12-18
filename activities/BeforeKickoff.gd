@@ -17,6 +17,7 @@ var store: Store
 var step := 0
 var paid := false
 var ksh := 0
+var fines_due := 0
 var reputation := 0
 var elapsed := 0.0
 var best_ms := 0
@@ -152,8 +153,33 @@ func interact() -> bool:
 	return true
 
 
+func _credit(record: Dictionary, amount: int, rep: int) -> String:
+	var payment := mini(record.fines_due, floori(amount*0.5))
+	record.fines_due -= payment
+	record.ksh += amount-payment
+	record.reputation += rep
+	var receipt := "+KSh %d   +%d REP" % [amount-payment,rep]
+	if payment:
+		receipt += "   /   KSh %d to fines" % payment
+	return receipt
+
+
+func save_reward(amount: int, rep: int) -> String:
+	if not initialized or transfer.ticket or store.locked:
+		return ""
+	var record := _snapshot()
+	var receipt := _credit(record,amount,rep)
+	if not store.save(record):
+		return ""
+	ksh = record.ksh
+	fines_due = record.fines_due
+	reputation = record.reputation
+	return receipt
+
+
 func _advance(next: int) -> void:
 	var first := next == 5 and not paid
+	var receipt := ""
 	var record := _snapshot()
 	record.step = next
 	record.items = ["match_ball"] if next in [2,3,4] else []
@@ -163,8 +189,7 @@ func _advance(next: int) -> void:
 		if first:
 			record.completed.append(Store.JOB)
 			record.claimed.append(Store.JOB)
-			record.ksh += 500
-			record.reputation += 10
+			receipt = _credit(record,500,10)
 		var time := maxi(1,roundi(elapsed*1000))
 		record.best_ms = time if best_ms == 0 else mini(time,best_ms)
 	if not store.save(record):
@@ -172,7 +197,7 @@ func _advance(next: int) -> void:
 		return
 	_apply(record)
 	if next == 5:
-		_warn("Delivered   +500 KSh   +10 reputation" if first else "Replay complete   Best %.1f s" % (best_ms/1000.0))
+		_warn("Delivered   "+receipt if first else "Replay complete   Best %.1f s" % (best_ms/1000.0))
 
 
 func _warn(text: String) -> void:
@@ -258,7 +283,9 @@ func _display() -> void:
 		caption = jobs.status()
 		marker.hide()
 	elif jobs.can_open():
-		caption += "\n[B]  Night Wire    /    4 missions"
+		caption += "\n[B]  Night Wire    /    8 jobs   •   Legal and illegal"
+	if fines_due>0 and not jobs.busy() and events.active=="" and story.stage==0:
+		caption += "\nFines due   KSh %d   /   Up to 50%% of payouts" % fines_due
 	if objective.text != caption:
 		objective.text = caption
 		objective.reset_size()
@@ -295,7 +322,7 @@ func _snapshot() -> Dictionary:
 		"district":"junction_estate", "spawn":"garage", "job":Store.JOB, "step":step,
 		"items":["match_ball"] if step in [2,3,4] else [],
 		"claimed":[Store.JOB] if paid else [], "completed":[Store.JOB] if paid else [],
-		"ksh":ksh, "reputation":reputation, "elapsed_ms":roundi(elapsed*1000), "best_ms":best_ms,
+		"ksh":ksh, "fines_due":fines_due, "reputation":reputation, "elapsed_ms":roundi(elapsed*1000), "best_ms":best_ms,
 		"mode":"driving" if transfer.seated else "foot", "vehicle":Store.CAR,
 		"car":_pose(car,car.rotation.y) if car.global_basis.y.y > 0.7 else [],
 		"player":_pose(player,player.get_node("Runner").rotation.y)
@@ -313,6 +340,7 @@ func _snapshot() -> Dictionary:
 func _apply(record: Dictionary) -> void:
 	step = int(record.step)
 	ksh = int(record.ksh)
+	fines_due = int(record.get("fines_due",0))
 	reputation = int(record.reputation)
 	paid = record.claimed.has(Store.JOB)
 	best_ms = int(record.best_ms)

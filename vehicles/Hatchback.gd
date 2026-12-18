@@ -112,6 +112,16 @@ func park() -> void:
 func forward_speed() -> float:
 	return linear_velocity.dot(-global_basis.z)
 
+func steering_lock(speed: float) -> float:
+	return deg_to_rad(spec.max_steer) / (1.0 + absf(speed) * 0.065)
+
+func steering_range(speed: float) -> float:
+	# Use the bicycle model for a predictable lateral acceleration at full input.
+	# The mechanical lock still limits parking and low-speed manoeuvres.
+	var wheelbase := absf(rays[0].position.z-rays[2].position.z)
+	var road_angle := atan(wheelbase*9.0/maxf(1.0,speed*speed))
+	return minf(1,road_angle/steering_lock(speed))
+
 
 func _physics_process(delta: float) -> void:
 	if freeze:
@@ -150,7 +160,7 @@ func _physics_process(delta: float) -> void:
 		nitro = minf(1,nitro+delta/REFILL_SECONDS)
 		if nitro>=0.25:
 			nitro_depleted = false
-	var limit := deg_to_rad(spec.max_steer) / (1.0 + absf(speed) * 0.065)
+	var limit := steering_lock(speed)
 	steering = move_toward(steering, -_turn * limit, spec.steer_rate * delta)
 	# Brake to rest first. Holding S at rest for a short interval selects reverse.
 	if _pedal >= 0 or _brake or speed > 0.08:
@@ -176,7 +186,11 @@ func _drift_assist(speed: float, delta: float) -> void:
 	apply_central_force(lateral*turn*mass*_slide*assist)
 	# Follow the bend with a controlled tail slide, then straighten on release.
 	var yaw := -turn*minf(1.35,(assist+7.0)/speed) + (-turn*0.38-slip)*4.0
-	angular_velocity.y = move_toward(angular_velocity.y,yaw,delta*10*_slide)
+	# Keep enough countersteer as the rear tyres regain grip to catch a short slide.
+	if not drifting:
+		yaw = clampf(-slip*7.0,-1.6,1.6)
+	var rate := 10*_slide if drifting else 16.0
+	angular_velocity.y = move_toward(angular_velocity.y,yaw,delta*rate)
 
 
 func _wheel(ray: RayCast3D, angle: float, stopping: bool, delta: float, index: int) -> void:

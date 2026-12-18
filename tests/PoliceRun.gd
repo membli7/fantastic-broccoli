@@ -3,13 +3,52 @@ extends "res://tests/DistrictRun.gd"
 func _initialize() -> void:
 	slot = "res://build/police-test-%d.json" % OS.get_process_id()
 	await _scene()
-	var passed := await _maneuvers() if "--maneuvers" in OS.get_cmdline_user_args() else await _police_test()
+	var passed: bool
+	if "--fines" in OS.get_cmdline_user_args():
+		passed = _fines()
+	elif "--maneuvers" in OS.get_cmdline_user_args():
+		passed = await _maneuvers()
+	else:
+		passed = await _police_test()
 	await _cleanup()
 	if passed:
 		print("POLICE_OK")
 	else:
 		push_error("Police test failed at "+stage)
 	quit(0 if passed else 1)
+
+func _fines() -> bool:
+	var job = main.get_node("BeforeKickoff")
+	stage = "cashless stop"
+	job.ksh = 0
+	print(job.police._issue_fine())
+	if job.ksh!=0 or job.fines_due!=100:
+		return false
+	stage = "partial payment and reload"
+	job.ksh = 35
+	print(job.police._issue_fine())
+	job.fines_due = 0
+	job._apply(job.store.load_slot())
+	if job.ksh!=0 or job.fines_due!=165:
+		return false
+	stage = "failed save"
+	job.store.locked = true
+	job.police._issue_fine()
+	if job.save_reward(500,10)!="" or job.fines_due!=165 or job.ksh!=0:
+		return false
+	job.store.locked = false
+	stage = "partial deduction"
+	print(job.save_reward(150,0))
+	if job.ksh!=75 or job.fines_due!=90:
+		return false
+	stage = "delivery clears balance"
+	job._advance(5)
+	job._apply(job.store.load_slot())
+	if job.ksh!=485 or job.fines_due!=0:
+		return false
+	stage = "full payment"
+	print(job.police._issue_fine())
+	return job.ksh==385 and job.fines_due==0
 
 func _police_test() -> bool:
 	var job = main.get_node("BeforeKickoff")
@@ -361,9 +400,18 @@ func _maneuvers() -> bool:
 		await physics_frame
 	var held: float = car._turn
 	transfer._drive(-1,1,false)
-	if car._turn>=0 or tap<=0 or held<=tap or held>0.5:
+	if car._turn<=0 or car._turn>=held or tap<=0 or held<=tap or held>0.5:
+		return false
+	for i in 5:
+		transfer._drive(-1,1,false)
+	var opposite: float = car._turn
+	if opposite>=0:
 		return false
 	transfer._drive(0,1,false)
+	if car._turn<=opposite or car._turn>=0:
+		return false
+	for i in 38:
+		transfer._drive(0,1,false)
 	if not is_zero_approx(car._turn):
 		return false
 	transfer._drive(1,1,true)

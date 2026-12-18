@@ -20,10 +20,19 @@ func _physics_process(delta: float) -> void:
 	var target_fov := base_fov+(8.0 if boost else 0.0)+(10.0 if widen else 0.0)
 	camera.fov = lerpf(camera.fov,target_fov,1-exp(-6*delta))
 	camera.rotation.x = lerpf(camera.rotation.x,deg_to_rad(6) if widen else 0.0,1-exp(-4*delta))
-	global_position = target.global_position
+	var anchor := target.global_position
+	if tracked_car and absf(anchor.y-global_position.y)<0.6:
+		anchor.y = lerpf(global_position.y,anchor.y,1-exp(-16*delta))
+	global_position = anchor
 	manual_orbit = maxf(0, manual_orbit-delta)
 	if tracked_car and manual_orbit <= 0 and tracked_car.linear_velocity.length() > 1:
-		rotation.y = lerp_angle(rotation.y, tracked_car.global_rotation.y, 1-exp(-5*delta))
+		var heading := tracked_car.global_rotation.y
+		var motion := tracked_car.linear_velocity
+		# Keep the road in view as the tail steps out. Preserve reverse and mouse look.
+		var forward := motion.dot(-tracked_car.global_basis.z)
+		var slip := angle_difference(heading,atan2(-motion.x,-motion.z))
+		heading += clampf(slip,-0.48,0.48)*0.78*smoothstep(5,14,forward)
+		rotation.y = lerp_angle(rotation.y,heading,1-exp(-6*delta))
 
 
 func follow(next: Marker3D, vehicle: RigidBody3D = null) -> void:

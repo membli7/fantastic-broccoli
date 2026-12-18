@@ -3,13 +3,88 @@ extends "res://tests/DistrictRun.gd"
 func _initialize() -> void:
 	slot = "res://build/wire-%d.json" % OS.get_process_id()
 	await _scene()
-	var passed := await _run_jobs()
+	var passed := await _city() if "--city" in OS.get_cmdline_user_args() else await _run_jobs()
 	await _cleanup()
 	if passed:
 		print("WIRE_OK")
 	else:
 		push_error("Night Wire failed at "+stage)
 	quit(0 if passed else 1)
+
+func _city() -> bool:
+	var job = main.get_node("BeforeKickoff")
+	var wire = job.jobs
+	stage = "City board"
+	await _key(KEY_B)
+	await _key(KEY_D)
+	if not wire.menu or not wire.contracts:
+		return false
+	var earned := 0
+	for choice in [5,7,8,6,4]:
+		var i := mini(choice,7)
+		stage = wire.TITLES[i]
+		await _key(KEY_1+i-4)
+		if wire.index!=i:
+			return false
+		var pursuit := false
+		for tick in 6000:
+			await physics_frame
+			if wire.result!="":
+				break
+			if not wire.running():
+				continue
+			pursuit = pursuit or not job.police.patrols.is_empty()
+			if choice==4:
+				var path := Curve2D.new()
+				if wire.phase==0:
+					path.add_point(Vector2(57,164))
+					path.add_point(Vector2(57,240))
+				else:
+					path.add_point(Vector2(57,236))
+					path.add_point(Vector2(57,269))
+					await _drive(path,0)
+					car.park()
+					while wire.running() and wire.crossing_busy():
+						await physics_frame
+					if not wire.running():
+						break
+					path.clear_points()
+					for point in [Vector2(57,265),Vector2(57,281),Vector2(59,294),Vector2(66,303),Vector2(76,307),Vector2(84,308),Vector2(270,308)]:
+						path.add_point(point)
+				await _drive(path,0)
+				car.park()
+				for wait in 145:
+					await physics_frame
+				continue
+			var x := 322.5
+			var speed := 18.0 if wire.phase==0 else 26.0
+			if i==7:
+				x = 52.5 if choice==7 else 57.5
+				speed = 25
+				if wire.phase==1:
+					speed = 74 if wire.illicit else clampf((1060+car.position.z)*0.55,0,25)
+			elif i==6:
+				x = 327.5
+				speed = 70
+				if wire.phase==0:
+					var van: RigidBody3D = wire.van.body
+					x = 327.5 if van.position.x<325 else 322.5
+					speed = -van.linear_velocity.z+clampf((car.position.z-van.position.z)*0.45,-10,12)
+			var steer := (x-car.position.x)*0.036-car.linear_velocity.x*0.027+car.angular_velocity.y*0.19
+			car.drive(steer,clampf((speed-car.forward_speed())*0.4,-1,1),false,speed>=70)
+			if tick%600==0:
+				print(car.position," ",wire.goal)
+		stage = wire.TITLES[i]
+		print(stage," ",wire.result," ",wire.summary," pursuit ",pursuit," ",car.position)
+		earned += wire.BUYER_PAY if choice==8 else wire.PAY[i]
+		if wire.result!="JOB COMPLETE" or job.ksh!=earned or pursuit!=(choice in [6,8]):
+			return false
+		await _key(KEY_B)
+	await _key(KEY_Q)
+	var saved: Array = wire.records.duplicate()
+	await _reload()
+	job = main.get_node("BeforeKickoff")
+	return job.ksh==earned and job.reputation==40 and job.jobs.records==saved
 
 func _run_jobs() -> bool:
 	var job = main.get_node("BeforeKickoff")

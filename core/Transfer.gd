@@ -10,36 +10,46 @@ const Router = preload("res://core/ControlRouter.gd")
 @onready var rig = $"../CameraRig"
 var seated := false
 var _steer_input := 0.0
+var _throttle := 0.0
 var ticket := 0
 var activity: Callable
 var activity_hint: Callable
 
 
 func _ready() -> void:
-	router.mode_changed.connect(func(_old,_new): _steer_input = 0.0)
-	controls.pause_changed.connect(func(_paused): _steer_input = 0.0)
+	router.mode_changed.connect(func(_old,_new): reset_inputs())
+	controls.pause_changed.connect(func(_paused): reset_inputs())
 	controls.interact_pressed.connect(request)
 	controls.vehicle_input.connect(_drive)
 	controls.recovery_requested.connect(_recover)
 	controls.speed_provider = func(): return car.linear_velocity.length()
 
 
+func reset_inputs() -> void:
+	_steer_input = 0
+	_throttle = 0
+
+
 func _drive(turn: float, pedal: float, brake: bool) -> void:
 	if seated and router.active_actor() == Router.Actor.VEHICLE:
-		# Short keyboard taps trim the line at speed. Reverse direction
-		# without waiting for the previous input to unwind.
-		var high := smoothstep(10,55,absf(car.forward_speed()))
+		if controls.challenge=="countdown" or car.freeze:
+			reset_inputs()
+			car.park()
+			return
+		var speed: float = car.linear_velocity.slide(Vector3.UP).length()
+		var dt := get_physics_process_delta_time()
+		# The same filter in both directions makes equal taps cancel cleanly.
+		var response := lerpf(19,13,smoothstep(8,50,speed))
 		if brake:
 			_steer_input = 0
-		elif high==0:
-			_steer_input = turn
 		else:
-			if turn*_steer_input<0:
+			_steer_input = lerpf(_steer_input,turn,1-exp(-response*dt))
+			if absf(_steer_input)<0.001:
 				_steer_input = 0
-			var rate := 10.0 if turn==0 else lerpf(9,2.9,high)
-			_steer_input = move_toward(_steer_input,turn,rate*get_physics_process_delta_time())
-		var steering := turn if brake else _steer_input*(1.0-0.55*high)
-		car.drive(steering, pedal, brake, controls.challenge!="countdown" and Input.is_action_pressed("sprint"))
+		var steering: float = turn if brake else _steer_input*car.steering_range(speed)
+		# Feather the initial throttle, while keeping braking and lift-off immediate.
+		_throttle = move_toward(_throttle,pedal,dt*9) if pedal>0 else 0.0
+		car.drive(steering, _throttle if pedal>0 else pedal, brake, Input.is_action_pressed("sprint"))
 
 
 func _slow() -> bool:
