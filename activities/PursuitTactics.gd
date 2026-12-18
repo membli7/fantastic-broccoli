@@ -37,7 +37,7 @@ func clear_approach(traffic, at: Vector3, direction: float, speed: float) -> boo
 		var body: RigidBody3D = vehicle.body
 		var gap := (at.z-body.position.z)*direction
 		var closing := speed+body.linear_velocity.z*direction
-		if absf(at.x-body.position.x)<2.4 and gap>=0 and gap<12+maxf(0,closing)*3:
+		if absf(at.x-body.position.x)<2.4 and gap>=0 and gap<12+maxf(0,closing)*5:
 			return false
 	return true
 
