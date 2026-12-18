@@ -85,6 +85,10 @@ func _coordinate(police, car: RigidBody3D, dt: float) -> void:
 			unit.target_x = committed_x
 			unit.target_speed = pace-clampf((-gap-8)*0.38,1.5,10)
 			screening = true
+		elif unit==blocker and gap>=0 and _merging_conflict(police,body):
+			unit.tactic = "screen"
+			unit.target_x = committed_x
+			unit.target_speed = pace-12
 		elif gap>=0 and gap<closest and body.linear_velocity.z*direction< -pace+12:
 			closest = gap
 			rear = unit
@@ -111,9 +115,20 @@ func _coordinate(police, car: RigidBody3D, dt: float) -> void:
 		rear.target_x = clampf(car.position.x+side*(0.85 if strike else 2.4),middle-4.5,middle+4.5)
 		rear.target_speed = pace+(8 if strike else 2)
 		warning = "Ram from %s   /   Dodge!" % ("left" if side*direction<0 else "right")
+		if strike and car in rear.body.get_colliding_bodies():
+			# One lateral shove on confirmed contact, with recoil on the patrol.
+			var shove := Vector3.LEFT*side*car.mass*3.8
+			car.apply_impulse(shove,car.basis.z*0.65)
+			rear.body.apply_central_impulse(-shove)
 		if ram_time<=0 or rear.body.get_contact_count()>0:
 			attacker = null
 			ram_time = 0
+
+func _merging_conflict(police, body: RigidBody3D) -> bool:
+	for other in police.patrols:
+		if other.body!=body and absf(body.position.z-other.body.position.z)<32:
+			return true
+	return false
 
 func _deploy(police) -> bool:
 	var car: RigidBody3D = police.job.car

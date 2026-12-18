@@ -205,4 +205,8 @@ func tick(dt: float, chase: bool, visible: bool, elapsed: float) -> void:
 		body.drive(clampf(error*2,-1,1),-1,false)
 	else:
 		var push: bool = tactic!="" and limit>speed+1 and speed<body.spec.speed_limit-0.5
-		body.drive(clampf(-error*2.55,-1,1),clampf((limit-speed)*0.67,-1,1),false,push)
+		var steer := -error*2.55
+		if tactic!="" and speed>25:
+			var correction := (goal.x-p.x)*0.036-body.linear_velocity.x*0.027
+			steer = correction*signf(body.basis.z.z)+body.angular_velocity.y*0.19
+		body.drive(clampf(steer,-1,1),clampf((limit-speed)*0.67,-1,1),false,push)

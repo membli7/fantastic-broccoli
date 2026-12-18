@@ -155,6 +155,7 @@ func _spawn(lane: Curve2D, point: Vector2, distance: float, block: bool, screen 
 		if attempt==5:
 			return false
 	var unit := Driver.new(job.district,lane,0,0,true)
+	unit.body.contact_monitor = true
 	patrols.append(unit)
 	unit.place(spawn,atan2(-heading.x,heading.y)+(1.85 if block else 0.0))
 	unit.body.spec.speed_limit = 49
