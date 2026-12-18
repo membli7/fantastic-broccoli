@@ -3,12 +3,21 @@ extends CanvasLayer
 @onready var transfer = $"../Transfer"
 var prompt := Label.new()
 var speed := Label.new()
+var boost := Label.new()
+var tank := ColorRect.new()
 var remaining := 0.0
 
 
 func _ready() -> void:
 	_badge(prompt, Control.PRESET_CENTER_BOTTOM, Vector2(0, -36), 19)
 	_badge(speed, Control.PRESET_BOTTOM_RIGHT, Vector2(-36, -36), 27)
+	_badge(boost, Control.PRESET_BOTTOM_LEFT, Vector2(36,-36), 16)
+	boost.grow_horizontal = Control.GROW_DIRECTION_END
+	boost.custom_minimum_size.x = 225
+	boost.add_child(tank)
+	tank.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tank.position.x = 12
+	tank.size.y = 4
 	transfer.notice.connect(_notify)
 
 
@@ -39,7 +48,14 @@ func _notify(message: String) -> void:
 func _physics_process(delta: float) -> void:
 	remaining = maxf(0, remaining - delta)
 	speed.visible = transfer.seated
+	boost.visible = transfer.seated
 	if speed.visible:
+		var car = transfer.car
+		var mode := "BOOST" if car.boosting else ("REFILL" if car.nitro_depleted else "SHIFT")
+		boost.text = "%s   /   NITRO %d%%\nG   /   Repairs" % [mode,roundi(car.nitro*100)]
+		tank.position.y = boost.size.y-10
+		tank.size.x = (boost.size.x-24)*car.nitro
+		tank.color = Color("ffb54d") if car.nitro_depleted else Color("52eaff")
 		speed.text = "%d km/h" % roundi(transfer.car.linear_velocity.length() * 3.6)
 	if remaining <= 0:
 		prompt.text = transfer.hint()

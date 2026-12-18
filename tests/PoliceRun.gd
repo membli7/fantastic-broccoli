@@ -38,6 +38,19 @@ func _police_test() -> bool:
 		await physics_frame
 	if police.patrols.size()!=1 or police.reason!="Speeding":
 		return false
+	stage = "boost and repair during pursuit"
+	Input.action_press("sprint")
+	transfer._drive(0,1,false)
+	await _key(KEY_G)
+	Input.action_release("sprint")
+	if not car.boosting or car.nitro>=1 or not job.story.mobile:
+		return false
+	transfer._drive(0,1,false)
+	car.configure(10,2)
+	job.ksh += 20
+	await _key(KEY_3)
+	if car.boosting or car.damage!=0 or car.upgrades!=2 or job.ksh!=150 or police.patrols.size()!=1:
+		return false
 	stage = "pull over"
 	car.park()
 	for i in 780:
@@ -110,6 +123,18 @@ func _police_test() -> bool:
 	for i in 60:
 		await physics_frame
 	if not police.patrols.is_empty():
+		return false
+	stage = "delivery repairs and insufficient funds"
+	job.step = 2
+	car.configure(30,2)
+	await _key(KEY_G)
+	await _key(KEY_3)
+	if car.damage!=30 or job.ksh!=50:
+		return false
+	job.ksh = 60
+	await _key(KEY_G)
+	await _key(KEY_3)
+	if car.damage!=0 or job.ksh!=0 or job.step!=2:
 		return false
 	stage = "closed race"
 	police.life.closed = true

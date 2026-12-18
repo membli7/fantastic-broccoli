@@ -4,6 +4,8 @@ var tracked_car: RigidBody3D
 var manual_orbit := 0.0
 
 @onready var arm: SpringArm3D = $SpringArm3D
+@onready var camera: Camera3D = $SpringArm3D/Camera3D
+@onready var base_fov := camera.fov
 @onready var target: Marker3D = $"../World/Player/FollowTarget"
 
 
@@ -12,6 +14,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var boost: bool = tracked_car != null and tracked_car.get("boosting")==true
+	camera.fov = lerpf(camera.fov,base_fov+(8.0 if boost else 0.0),1-exp(-6*delta))
 	global_position = target.global_position
 	manual_orbit = maxf(0, manual_orbit-delta)
 	if tracked_car and manual_orbit <= 0 and tracked_car.linear_velocity.length() > 1:

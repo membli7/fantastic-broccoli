@@ -5,6 +5,14 @@ Keep NairobiUnderground.pck next to it with the same name. If you want a
 desktop shortcut, create one to the EXE instead of moving the EXE alone.
 No installation, account or internet connection is needed.
 
+NITRO AND REPAIRS
+Hold Shift + W to boost. Release Shift to save charge. A full tank lasts
+3 seconds and refills in 12 seconds after a 1-second delay. If empty,
+let it reach 25% before boosting again. Check the meter at bottom left.
+Press G anywhere and then 3 to repair for KSh 2 per point of damage.
+Press G again to cancel. Driving and pursuit timers continue during repairs.
+Visit Junction Garage for upgrades and race selection.
+
 TRAFFIC POLICE
 Keep left, stay at or below 50 km/h and yield at occupied zebra crossings.
 Police give you 0.75 seconds to correct speeding and 1.5 seconds to correct

@@ -17,6 +17,7 @@ var crew := 0
 var best := 0
 var paid := false
 var menu := false
+var mobile := false
 var drivers := []
 var route := Curve2D.new()
 var chase_path := Curve2D.new()
@@ -97,7 +98,23 @@ func at_garage() -> bool:
 	return job.player.position.distance_to(GARAGE)<23 and job.car.position.distance_to(GARAGE)<23 and job.car.linear_velocity.length()<0.5
 
 func _input(event: InputEvent) -> void:
-	if not available() or get_tree().paused:
+	if get_tree().paused or not job.initialized or job.store.locked or job.transfer.ticket:
+		return
+	if mobile:
+		if event.is_action_pressed("garage") or event.is_action_pressed("event_leave"):
+			mobile = false
+			garage.hide()
+		elif event.is_action_pressed("shop_3"):
+			pending = "repair"
+		else:
+			return
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("garage") and not menu and not (available() and stage==0 and at_garage()):
+		mobile = true
+		get_viewport().set_input_as_handled()
+		return
+	if not available():
 		return
 	if event.is_action_pressed("event_retry") and stage>0:
 		pending = "retry"
@@ -119,7 +136,9 @@ func notify_player(text: String, seconds := 3.0) -> void:
 	duration = seconds
 
 func shop(choice: int) -> void:
-	if not available() or stage!=0 or not at_garage():
+	if not job.initialized or job.store.locked or job.transfer.ticket:
+		return
+	if choice!=3 and (not available() or stage!=0 or not at_garage()):
 		return
 	if choice==1:
 		menu = false
@@ -308,9 +327,19 @@ func _finish() -> void:
 
 func tick(dt: float) -> void:
 	duration = maxf(0,duration-dt)
+	if pending=="repair":
+		pending = ""
+		shop(3)
+		job.transfer.notice.emit(message)
+		mobile = false
+		garage.hide()
+	if mobile:
+		garage.text = "JUNCTION GARAGE   /   Mobile repairs      G   Close\n3   Repair %d%% damage   /   KSh %d\nBalance   KSh %d" % [job.car.damage,job.car.damage*2,job.ksh]
+		garage.reset_size()
+		garage.show()
 	if not available():
 		menu = false
-		garage.hide()
+		garage.visible = mobile
 		gate.hide()
 		target = Vector3.INF
 		pending = ""

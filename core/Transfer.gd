@@ -23,7 +23,7 @@ func _ready() -> void:
 
 func _drive(turn: float, pedal: float, brake: bool) -> void:
 	if seated and router.active_actor() == Router.Actor.VEHICLE:
-		car.drive(turn, pedal, brake)
+		car.drive(turn, pedal, brake, controls.challenge!="countdown" and Input.is_action_pressed("sprint"))
 
 
 func _slow() -> bool:

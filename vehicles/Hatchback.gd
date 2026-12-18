@@ -15,6 +15,13 @@ var wet := false
 var prior := Vector3.ZERO
 var cooldown := 0.0
 var race_rival := false
+const BOOST_SECONDS := 3.0
+const REFILL_SECONDS := 12.0
+var nitro := 1.0
+var boosting := false
+var _boost_requested := false
+var _refill_delay := 0.0
+var nitro_depleted := false
 
 
 func _ready() -> void:
@@ -49,7 +56,8 @@ func configure(wear: int, parts: int) -> void:
 	spec.speed_limit = top-damage*0.035
 	$Bodywork.condition(damage,(parts & 8)!=0)
 
-func drive(turn: float, pedal: float, handbrake: bool) -> void:
+func drive(turn: float, pedal: float, handbrake: bool, boost := false) -> void:
+	_boost_requested = boost and pedal>0 and not handbrake
 	_turn = clampf(turn, -1, 1)
 	_pedal = clampf(pedal, -1, 1)
 	_brake = handbrake
@@ -59,6 +67,7 @@ func drive(turn: float, pedal: float, handbrake: bool) -> void:
 
 func park() -> void:
 	drive(0, 0, true)
+	boosting = false
 	_reverse_wait = 0.0
 
 
@@ -68,6 +77,7 @@ func forward_speed() -> float:
 
 func _physics_process(delta: float) -> void:
 	if freeze:
+		boosting = false
 		return
 	if wet:
 		cooldown = maxf(0,cooldown-delta)
@@ -77,6 +87,17 @@ func _physics_process(delta: float) -> void:
 			cooldown = 0.8
 		prior = linear_velocity
 	var speed := forward_speed()
+	boosting = _boost_requested and not nitro_depleted and speed>=0 and contacts>=2
+	if boosting:
+		nitro = maxf(0,nitro-delta/BOOST_SECONDS)
+		_refill_delay = 1.0
+		nitro_depleted = nitro<=0
+	elif _refill_delay>0:
+		_refill_delay -= delta
+	else:
+		nitro = minf(1,nitro+delta/REFILL_SECONDS)
+		if nitro>=0.25:
+			nitro_depleted = false
 	var limit := deg_to_rad(spec.max_steer) / (1.0 + absf(speed) * 0.065)
 	steering = move_toward(steering, -_turn * limit, spec.steer_rate * delta)
 	# Brake to rest first. Holding S at rest for a short interval selects reverse.
@@ -109,7 +130,9 @@ func _wheel(ray: RayCast3D, angle: float, stopping: bool, delta: float) -> void:
 		if stopping:
 			accel = clampf(-speed * 20.0, -spec.braking, spec.braking)
 		elif _pedal > 0:
-			accel = _pedal * spec.acceleration * maxf(0, 1 - speed / spec.speed_limit)
+			var power := spec.acceleration + (9.0 if boosting else 0.0)
+			var top := spec.speed_limit + (14.0 if boosting else 0.0)
+			accel = _pedal * power * maxf(0, 1 - speed / top)
 		elif _pedal < 0:
 			accel = _pedal * spec.reverse_acceleration * maxf(0, 1 + speed / spec.reverse_limit)
 		var traction := forward * accel - right * velocity.dot(right) * spec.lateral_response
