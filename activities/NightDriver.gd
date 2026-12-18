@@ -21,6 +21,7 @@ var motorway := false
 var city_limit := 0.0
 var city_braking := 0.0
 var city_grip := 0.0
+var traffic
 
 func highway_mode(active: bool) -> void:
 	if active==motorway:
@@ -47,6 +48,8 @@ func _init(district: Node, route: Curve2D, id: int, lane: float, patrol := false
 	crew = id
 	side = lane
 	body = MODEL.instantiate()
+	if patrol:
+		traffic = district.get_node("StreetLife").motorway
 	body.race_rival = not patrol
 	body.get_node("Bodywork").paint = Color("edf4ff" if patrol else COLORS[id])
 	district.add_child(body)
@@ -155,6 +158,28 @@ func tick(dt: float, chase: bool, visible: bool, elapsed: float) -> void:
 		var bend := path.sample_baked(minf(end,ahead+13))-path.sample_baked(ahead)
 		if bend.length()>1 and absf(tangent.angle_to(bend))>0.17:
 			limit = [8.5,10.2,8.0][crew]
+	# On the straights, aim through the gap between slower cars. Match
+	# their speed if a collision has left the passing gap obstructed.
+	if motorway and visible and speed>12 and p.y<4400 and absf(body.basis.z.z)>0.94:
+		var direction := signf(body.basis.z.z)
+		var middle := (60.0 if p.x<195 else 330.0)-5.0*direction
+		var bypass := false
+		for hazard in traffic.hazards:
+			if hazard is RigidBody3D and absf(hazard.basis.z.z)<0.5 and absf(hazard.position.x-middle)<6 and absf(hazard.position.z+p.y)<150:
+				bypass = true
+				break
+		for v in traffic.fleet:
+			if bypass:
+				break
+			var other: RigidBody3D = v.body
+			var separation := (-other.position.z-p.y)*direction
+			if separation< -6 or separation>speed*2.0 or absf(other.position.x-middle)>4:
+				continue
+			if absf(other.position.x-middle)<2.2:
+				var pace := maxf(0,-other.linear_velocity.z*direction)
+				limit = minf(limit,sqrt(maxf(0,pace*pace+15*(separation-8))))
+			elif absf(goal.x-other.position.x)<1.75 and absf(p.x-other.position.x)<1.75:
+				goal = Vector2(middle,p.y+direction*speed*0.75)
 	var heading := Vector2(-body.basis.z.x,body.basis.z.z)
 	var error := heading.angle_to(goal-p)
 	if absf(error)>0.33:

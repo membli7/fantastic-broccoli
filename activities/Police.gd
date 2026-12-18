@@ -123,6 +123,10 @@ func _spawn(lane: Curve2D, point: Vector2, distance: float, block: bool) -> bool
 			p += Vector2(heading.y,-heading.x)*2
 		spawn = Vector3(p.x,0.64,-p.y)
 		var clear := spawn.distance_to(job.car.position)>18
+		if fast and not life.motorway.clear_at(spawn,14):
+			clear = false
+		if fast and block and not life.motorway.open_passage(spawn,5.5):
+			clear = false
 		for patrol in patrols:
 			if patrol.body.position.distance_to(spawn)<10:
 				clear = false

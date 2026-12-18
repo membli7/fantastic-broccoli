@@ -20,6 +20,9 @@ straight with two lanes each way. Keep left of the double yellow lines.
 Both roads meet at North Turn. Watch the minimap for the braking warning
 and slow to 80 km/h before the bend. The highway limit is 110 km/h.
 Highway patrols can see farther. Watch for roadblocks in the inner lane.
+Both highways carry cars, SUVs and matatus. Slower vehicles keep left.
+Look for red brake lights near queues and roadblocks. Traffic slows at
+North Turn and on the approach to the city. Collisions damage your car.
 
 DRIFTING
 At 36 km/h or faster, hold Space while steering with A or D to slide.

@@ -168,14 +168,35 @@ func _highway() -> bool:
 	var job = main.get_node("BeforeKickoff")
 	var police = job.police
 	stage = "A1 full throttle during pursuit"
-	job.events._place_car(Vector3(53,0.64,-302),0,false)
+	job.events._place_car(Vector3(55,0.64,-302),0,false)
 	car.configure(0,0)
 	car.drive(0,1,false)
 	var peak := 0.0
 	var heat := 0
 	var original = null
+	var traffic = police.life.motorway
+	var passed := {}
+	var heading_back := false
+	var block_at := INF
 	for i in 3700:
 		await physics_frame
+		if police.roadblock:
+			block_at = -police.roadblock.body.position.z
+		var remaining := block_at+car.position.z
+		var x := 55.0
+		if remaining<130 and remaining> 10:
+			x = 53.1
+		for v in traffic.fleet:
+			var ahead: float = car.position.z-v.body.position.z
+			if absf(ahead)<1.2:
+				if v.index<2:
+					passed[v.body.get_instance_id()] = true
+				else:
+					heading_back = true
+			if v.index==0 and ahead> -10 and ahead<45:
+				x = maxf(x,55)
+		var steer := (x-car.position.x)*0.036-car.linear_velocity.x*0.027+car.angular_velocity.y*0.19
+		car.drive(clampf(steer,-1,1),1,false)
 		if not police.patrols.is_empty():
 			if not original:
 				original = police.patrols[0]
@@ -188,8 +209,8 @@ func _highway() -> bool:
 			print("Highway ",car.position," speed ",car.linear_velocity.length()*3.6," ",police.banner.text)
 		if -car.position.z>3700:
 			break
-	print("Chase peak ",peak," heat ",heat," damage ",car.damage)
-	if peak<256 or heat<3 or car.damage>0:
+	print("Chase peak ",peak," heat ",heat," damage ",car.damage," overtakes ",passed.size())
+	if peak<256 or heat<3 or car.damage>0 or passed.size()<4 or not heading_back:
 		return false
 	stage = "highway checkpoint"
 	car.park()
@@ -208,9 +229,13 @@ func _highway() -> bool:
 		var point := Vector2(car.position.x,-car.position.z)
 		if point.x>300 and point.y<310:
 			print("A2 city return ",point," damage ",car.damage)
-			return car.damage==0
+			if car.damage!=0:
+				return false
+			return await _traffic_stop()
 		var progress := lane.get_closest_offset(point)
 		var goal := lane.sample_baked(minf(progress+15,lane.get_baked_length()))
+		var tangent := lane.sample_baked(progress+14).direction_to(goal)
+		goal += Vector2(-tangent.y,tangent.x)*0.5
 		if point.y<340:
 			goal = Vector2(334.5,270)
 		var forward := Vector2(-car.basis.z.x,car.basis.z.z)
@@ -222,5 +247,28 @@ func _highway() -> bool:
 		await physics_frame
 	print("Route stalled at ",car.position)
 	return false
+
+func _traffic_stop() -> bool:
+	stage = "highway queue behind parked Supra"
+	var job = main.get_node("BeforeKickoff")
+	var traffic = job.police.life.motorway
+	job.events._place_car(Vector3(52.5,0.64,-1800),0,false)
+	var saw_braking := false
+	var stopped := false
+	var passing := false
+	for i in 1250:
+		await physics_frame
+		for v in traffic.fleet:
+			var gap: float = v.body.position.z-car.position.z
+			if v.index==0 and gap>0 and gap<100:
+				saw_braking = saw_braking or (v.brake.visible and v.body.linear_velocity.length()>4)
+				stopped = stopped or (gap>5 and gap<12 and v.body.linear_velocity.length()<0.4)
+			if v.index==1 and absf(gap)<3 and v.body.linear_velocity.length()>15:
+				passing = true
+		if stopped and passing and saw_braking:
+			return car.damage==0 and traffic.fleet.size()<=traffic.MAX_ACTIVE
+	print("Brake ",saw_braking," stopped ",stopped," passing ",passing)
+	return false
+
 
 

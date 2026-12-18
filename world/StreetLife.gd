@@ -4,6 +4,7 @@ extends Node3D
 const CROSSINGS := [Vector2(60,106), Vector2(60,275), Vector2(330,249)]
 const PAINT := ["167d80","db5037","e6a827","504b88"]
 var buses: Array[Dictionary] = []
+var motorway := preload("res://world/HighwayTraffic.gd").new()
 var lanes: Array[Curve2D] = []
 var walkers: Array[Dictionary] = []
 var materials := {}
@@ -37,6 +38,7 @@ func race_closure(value: bool) -> void:
 func _ready() -> void:
 	car = get_node("../../Hatchback")
 	player = get_node("../../Player")
+	motorway.setup(self,get_parent().highway)
 	var route: PackedVector2Array = get_parent().route
 	for direction in [1,-1]:
 		var lane := Curve2D.new()
@@ -163,7 +165,7 @@ func _van(i: int) -> Node3D:
 	van.add_child(board)
 	return van
 
-func _traffic_vehicle(i: int) -> RigidBody3D:
+func _traffic_vehicle(i: int, van := true) -> RigidBody3D:
 	var body := RigidBody3D.new()
 	body.mass = 2350.0
 	body.collision_layer = 4
@@ -183,7 +185,8 @@ func _traffic_vehicle(i: int) -> RigidBody3D:
 	collider.position.y = 1.34
 	body.add_child(collider)
 	add_child(body)
-	_van(i).reparent(body,false)
+	if van:
+		_van(i).reparent(body,false)
 	var lamps := Node3D.new()
 	lamps.name = "BrakeLights"
 	body.add_child(lamps)
@@ -286,6 +289,7 @@ func clear_restored_positions() -> void:
 			_pose(bus)
 
 func _physics_process(dt: float) -> void:
+	motorway.tick(dt)
 	var auto := _point(car)
 	var foot := _point(player)
 	for w in walkers:
@@ -386,6 +390,8 @@ func _loop(kind: int) -> AudioStreamWAV:
 			sample = 0.23*sin(917*t+4*sin(9*t))+0.28*low
 		elif kind == 6:
 			sample = 0.44*sin(760*t+300*sin(0.5*t))
+		elif kind == 7:
+			sample = 0.76*low+0.32*slow+0.16*sin(74*t)+0.08*sin(148*t)
 		data.encode_s16(i*2,int(clampf(sample,-1,1)*30000*minf(1,minf(i,frames-1-i)/90.0)))
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
