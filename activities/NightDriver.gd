@@ -175,6 +175,9 @@ func tick(dt: float, chase: bool, visible: bool, elapsed: float) -> void:
 		for hazard in traffic.hazards:
 			if hazard is RigidBody3D and absf(hazard.basis.z.z)<0.5 and absf(hazard.position.x-middle)<6 and absf(hazard.position.z+p.y)<150:
 				bypass = true
+				if (-hazard.position.z-p.y)*direction> -5:
+					var open_side := signf(middle-hazard.position.x)
+					goal = Vector2(middle+open_side*1.8,p.y+direction*speed*0.6)
 				break
 		for v in traffic.fleet:
 			if bypass:
@@ -206,7 +209,7 @@ func tick(dt: float, chase: bool, visible: bool, elapsed: float) -> void:
 	else:
 		var push: bool = tactic!="" and limit>speed+1 and speed<body.spec.speed_limit-0.5
 		var steer := -error*2.55
-		if tactic!="" and speed>25:
-			var correction := (goal.x-p.x)*0.036-body.linear_velocity.x*0.027
+		if motorway and speed>25 and p.y<4400 and absf(body.basis.z.z)>0.94 and (visible or tactic!=""):
+			var correction := clampf(goal.x-p.x,-1.6,1.6)*0.036-body.linear_velocity.x*0.027
 			steer = correction*signf(body.basis.z.z)+body.angular_velocity.y*0.19
 		body.drive(clampf(steer,-1,1),clampf((limit-speed)*0.67,-1,1),false,push)

@@ -44,6 +44,11 @@ func _attacks() -> bool:
 	print("Box ",box," ram ",ram," contact ",hit," rear ",rear.body.position," car ",car.position)
 	if not (box and ram and hit):
 		return false
+	for i in 6:
+		await physics_frame
+	print("After impact ",car.linear_velocity)
+	if car.linear_velocity.x>= -0.5:
+		return false
 	police._reset()
 	stage = "spike deployment and impact"
 	await _scene()
@@ -68,6 +73,7 @@ func _attacks() -> bool:
 	if not ai.strip or not ai.warning.contains("LEFT") or car.position.distance_to(ai.strip.position)<320:
 		return false
 	for i in 340:
+		traffic.last_focus = Vector2(car.position.x,-car.position.z)
 		await physics_frame
 		if car.puncture>0:
 			break
@@ -79,6 +85,23 @@ func _attacks() -> bool:
 	await _key(KEY_G)
 	await _key(KEY_3)
 	if car.puncture>0 or car.damage!=0 or job.ksh!=70:
+		return false
+	stage = "dodge through open lane"
+	traffic.last_focus = Vector2(55,-car.position.z+170)
+	if not ai._deploy(police):
+		return false
+	var strip_z: float = ai.strip.position.z
+	print("Dodge target ",ai.strip.position," from ",car.position)
+	for i in 370:
+		traffic.last_focus = Vector2(car.position.x,-car.position.z)
+		var target := lerpf(57.5,52.5,smoothstep(0,150,i))
+		var correction := (target-car.position.x)*0.036-car.linear_velocity.x*0.027+car.angular_velocity.y*0.19
+		car.drive(correction,1,false)
+		await physics_frame
+		if car.position.z<strip_z-4:
+			break
+	print("Dodge reached ",car.position," damage ",car.damage," ",ai.warning)
+	if ai.strip or car.damage!=0 or car.position.z>=strip_z:
 		return false
 	stage = "escape cleanup"
 	if not ai._deploy(police):
