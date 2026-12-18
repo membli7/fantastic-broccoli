@@ -11,6 +11,7 @@ const GATE := Vector3(284,1.2,-224)
 const TITLES := ["Meet the dispatcher at the garage", "Collect the match ball", "Drive to the market approach", "Park at Soko and walk onto the pitch", "Give the ball to the organizer", "Free roam"]
 var slot := "user://midnight-slot1.json"
 @onready var story := preload("res://activities/LastLight.gd").new()
+@onready var police := preload("res://activities/Police.gd").new()
 var store: Store
 var step := 0
 var paid := false
@@ -44,6 +45,8 @@ func _ready() -> void:
 	events.setup(self)
 	add_child(story)
 	story.setup(self)
+	add_child(police)
+	police.setup(self)
 	$"../Session/GameInput".pause_changed.connect(_pause)
 
 

@@ -4,6 +4,7 @@ extends Node3D
 const CROSSINGS := [Vector2(60,106), Vector2(60,275), Vector2(330,249)]
 const PAINT := ["167d80","db5037","e6a827","504b88"]
 var buses: Array[Dictionary] = []
+var lanes: Array[Curve2D] = []
 var walkers: Array[Dictionary] = []
 var materials := {}
 var rounded_person := preload("res://core/Coachwork.gd").rounded(Vector3.ONE,0.34)
@@ -38,6 +39,7 @@ func _ready() -> void:
 	var route: PackedVector2Array = get_parent().route
 	for direction in [1,-1]:
 		var lane := Curve2D.new()
+		lanes.append(lane)
 		for i in route.size()+1:
 			var j: int = i*direction
 			var a := route[posmod(j-direction,route.size())]
@@ -382,6 +384,8 @@ func _loop(kind: int) -> AudioStreamWAV:
 			sample = rng.randf_range(-0.35,0.35)+low*0.3
 		elif kind == 5:
 			sample = 0.23*sin(917*t+4*sin(9*t))+0.28*low
+		elif kind == 6:
+			sample = 0.44*sin(760*t+300*sin(0.5*t))
 		data.encode_s16(i*2,int(clampf(sample,-1,1)*30000*minf(1,minf(i,frames-1-i)/90.0)))
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS

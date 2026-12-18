@@ -48,6 +48,10 @@ func _draw() -> void:
 		draw_arc(map(story.target),6,0,TAU,20,Color("ffbf58"),2,true)
 	for rival in story.drivers:
 		draw_circle(map(rival.body.position),3,PINK)
+	if job.police.unit:
+		var patrol := map(job.police.unit.body.position)
+		draw_circle(patrol,5,Color.WHITE)
+		draw_circle(patrol,4,Color("287bff") if job.police.blue else Color("ed2546"))
 	if not job.transfer.seated:
 		draw_rect(Rect2(map(job.car.position)-Vector2(3,3),Vector2(6,6)),PAPER)
 	var actor: Node3D = job.car if job.transfer.seated else job.player

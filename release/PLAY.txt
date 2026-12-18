@@ -5,6 +5,14 @@ Keep NairobiUnderground.pck next to it with the same name. If you want a
 desktop shortcut, create one to the EXE instead of moving the EXE alone.
 No installation, account or internet connection is needed.
 
+TRAFFIC POLICE
+Keep left, stay at or below 50 km/h and yield at occupied zebra crossings.
+Police give you 0.75 seconds to correct speeding and 1.5 seconds to correct
+wrong-way driving. The closed race is exempt. Watch the flashing map marker.
+Stop within 10 m of the patrol in plain sight for 3 seconds to pay up to
+KSh 100. If you have no cash, you get a warning. To escape, stay out of
+sight for 8 seconds, even on foot. Active pursuits reset on reload.
+
 LAST LIGHT
 Stop at Junction Garage with your car nearby. Press G to open the garage.
 Press 2 to cycle rival pairs, then 1 to start. Enter your hatchback with E.

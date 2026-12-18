@@ -17,17 +17,17 @@ var reverse := 0.0
 var pass_timer := 0.0
 var tag := Label3D.new()
 
-func _init(district: Node, route: Curve2D, id: int, lane: float) -> void:
+func _init(district: Node, route: Curve2D, id: int, lane: float, patrol := false) -> void:
 	path = route
 	crew = id
 	side = lane
 	body = MODEL.instantiate()
-	body.get_node("Bodywork").paint = Color(COLORS[id])
+	body.get_node("Bodywork").paint = Color("edf4ff" if patrol else COLORS[id])
 	district.add_child(body)
 	body.configure(0,[1,4,2][id])
 	body.spec.speed_limit = [17.0,16.5,19.5][id]
-	tag.text = CREWS[id]
-	tag.modulate = Color(COLORS[id])
+	tag.text = "POLICE" if patrol else CREWS[id]
+	tag.modulate = Color.WHITE if patrol else Color(COLORS[id])
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tag.position.y = 2.3
 	tag.font_size = 40
