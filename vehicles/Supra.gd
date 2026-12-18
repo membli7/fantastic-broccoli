@@ -66,7 +66,7 @@ func _ready() -> void:
 	add_child(brake_lights)
 	for side in [-1,1]:
 		for i in 3:
-			_disc(self,Vector3(side*(0.442+i*0.146),0.069,-2.168+i*0.041),0.065-i*0.009,BEAM)
+			_disc(self,Vector3(side*(0.442+i*0.146),0.069,-2.198+i*0.040),0.065-i*0.009,BEAM)
 		for i in 2:
 			var center := Vector3(side*(0.438+i*0.222),0.146,2.116-i*0.031)
 			_disc(self,center,0.099,Color("521020"))
@@ -78,7 +78,7 @@ func _ready() -> void:
 	badge.text = "Supra"
 	badge.font_size = 48
 	badge.pixel_size = 0.0014
-	badge.position = Vector3(0.51,-0.073,2.116)
+	badge.position = Vector3(0.51,-0.073,2.133)
 	badge.outline_size = 4
 	add_child(badge)
 	for tint in [TAIL,STOP,BEAM]:

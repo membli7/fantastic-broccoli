@@ -61,6 +61,16 @@ func _initialize() -> void:
 			var slide := await _corner(track,entry,side,true)
 			print("Entry ",entry," side ",side," normal ",regular," drift ",slide)
 			passed = passed and slide.x>regular.x+0.25 and slide.y>entry*0.65 and absf(slide.z)<1.5
+	var engine := preload("res://vehicles/SupraSound.gd").new()
+	track.add_child(engine)
+	for i in 180:
+		engine.update(1.0/60,20.0,1.0,true,false)
+	passed = passed and engine.gear==2 and engine.pressure>0.95 and engine.motor.pitch_scale>2.0
+	engine.update(1.0/60,20.0,0.0,false,false)
+	passed = passed and engine.valve.playing
+	track.queue_free()
+	await process_frame
+	await process_frame
 	if passed:
 		print("SPEED_OK")
 	quit(0 if passed else 1)
