@@ -1,5 +1,6 @@
 shader_type spatial;
 uniform vec4 paint : source_color;
+uniform bool coupe = false;
 varying vec3 p;
 void vertex(){ p=VERTEX; }
 void fragment() {
@@ -14,10 +15,16 @@ void fragment() {
 	float across = abs(p.x)-mix(0.808,0.686,t);
 	float front = p.z-mix(-1.048,-0.454,t);
 	float rear = mix(1.79,1.428,t)-p.z;
+	if(coupe){
+		t = clamp((p.y-0.28)/0.407,0.0,1.0);
+		across = abs(p.x)-mix(0.826,0.652,t);
+		front = p.z-mix(-0.82,-0.127,t);
+		rear = mix(1.72,0.825,t)-p.z;
+	}
 	if(across>-0.124 && (front<0.137 || rear<0.238)){
 		ALBEDO = paint.rgb;
 		EMISSION = paint.rgb*0.13;
-	} else if(abs(p.z-0.24)<0.046 || t<0.04 || t>0.926 || (across>-0.055 && p.z>1.12)){
+	} else if(abs(p.z-(coupe ? 0.59 : 0.24))<0.046 || t<0.04 || t>0.926 || (across>-0.055 && p.z>1.12)){
 		ALBEDO = vec3(0.025);
 		EMISSION = vec3(0.02);
 	} else if(rear<0.07){

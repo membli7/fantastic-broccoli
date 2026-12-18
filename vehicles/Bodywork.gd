@@ -9,10 +9,10 @@ const GLASS := Color("102638")
 const IVORY := Color("ffe8b5")
 const ALLOY := Color("abbcc2")
 var materials := {}
-var brake_lights := Node3D.new()
+@onready var brake_lights := Node3D.new()
 var beams: Array[SpotLight3D] = []
 var enamel := ShaderMaterial.new()
-var scars := Node3D.new()
+@onready var scars := Node3D.new()
 var paint := PAINT
 var glass := ShaderMaterial.new()
 
@@ -124,29 +124,7 @@ func _ready() -> void:
 		[0.747,0.706,-0.558,1.493,0.116],[0.815,0.686,-0.454,1.428,0.125]],glass)
 	skin([[0.786,0.701,-0.502,1.461,0.107],[0.821,0.696,-0.461,1.45,0.126],
 		[0.863,0.623,-0.35,1.336,0.172],[0.885,0.432,-0.12,1.162,0.18]],enamel)
-	var shade := MeshInstance3D.new()
-	var patch := PlaneMesh.new()
-	patch.size = Vector2(2.75,5.85)
-	var shader := ShaderMaterial.new()
-	shader.shader = preload("res://vehicles/GroundShade.gdshader")
-	patch.material = shader
-	shade.mesh = patch
-	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	shade.position.y = -0.55
-	add_child(shade)
-	var plate := Label3D.new()
-	plate.text = "KJU  417M" if paint==PAINT else ("KXA  %03dR" % (100+paint.to_rgba32()%899))
-	plate.font_size = 56
-	plate.pixel_size = 0.00165
-	plate.outline_size = 0
-	plate.modulate = Color("121718")
-	plate.position = Vector3(0,0.016,1.982)
-	plate.visibility_range_end = 16
-	add_child(plate)
-	var front := plate.duplicate() as Label3D
-	front.position = Vector3(0,-0.119,-2.008)
-	front.rotation.y = PI
-	add_child(front)
+	_trim(0.016,1.982,-2.008)
 	for side in [-1,1]:
 		for j in 2:
 			var led := BoxMesh.new()
@@ -176,10 +154,38 @@ func _ready() -> void:
 	materials[red].emission = red
 	materials[red].emission_energy_multiplier = 2.0
 	brake_lights.hide()
+	_lights(-2.0)
+
+func _trim(plate_y: float, rear_z: float, nose_z: float) -> void:
+	var shade := MeshInstance3D.new()
+	var patch := PlaneMesh.new()
+	patch.size = Vector2(2.75,5.85)
+	var shader := ShaderMaterial.new()
+	shader.shader = preload("res://vehicles/GroundShade.gdshader")
+	patch.material = shader
+	shade.mesh = patch
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shade.position.y = -0.55
+	add_child(shade)
+	var plate := Label3D.new()
+	plate.text = "KJU  417M" if paint==PAINT else ("KXA  %03dR" % (100+paint.to_rgba32()%899))
+	plate.font_size = 56
+	plate.pixel_size = 0.00165
+	plate.outline_size = 0
+	plate.modulate = Color("121718")
+	plate.position = Vector3(0,plate_y,rear_z)
+	plate.visibility_range_end = 16
+	add_child(plate)
+	var front := plate.duplicate() as Label3D
+	front.position = Vector3(0,-0.119,nose_z)
+	front.rotation.y = PI
+	add_child(front)
+
+func _lights(nose: float) -> void:
 	add_child(scars)
 	for side in [-1,1]:
 		var beam := SpotLight3D.new()
-		beam.position = Vector3(side*0.61,0.15,-2)
+		beam.position = Vector3(side*0.61,0.15,nose)
 		beam.rotation_degrees = Vector3(-6,-side*6,0)
 		beam.spot_range = 35
 		beam.spot_angle = 28
@@ -194,7 +200,7 @@ func _ready() -> void:
 			part(scars,scratch,Vector3(side*0.89,0.14-j*0.08,-0.6+j*0.12),ALLOY).rotation.x = -0.24
 	var broken := BoxMesh.new()
 	broken.size = Vector3(0.39,0.21,0.06)
-	part(scars,broken,Vector3(-0.64,0.1,-1.991),DARK)
+	part(scars,broken,Vector3(-0.64,0.1,nose+0.009),DARK)
 	scars.hide()
 
 func condition(damage: int, striped: bool) -> void:

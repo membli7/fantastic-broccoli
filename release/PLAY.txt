@@ -5,6 +5,12 @@ Keep NairobiUnderground.pck next to it with the same name. If you want a
 desktop shortcut, create one to the EXE instead of moving the EXE alone.
 No installation, account or internet connection is needed.
 
+DRIFTING
+At 36 km/h or faster, hold Space while steering with A or D to slide.
+Keep W down through the bend. Release Space and straighten the wheels
+as the exit comes into view, then hold Shift + W to boost away.
+Space alone still brakes. Drifting suspends nitro without using charge.
+
 NITRO AND REPAIRS
 Hold Shift + W to boost. Release Shift to save charge. A full tank lasts
 3 seconds and refills in 12 seconds after a 1-second delay. If empty,
@@ -32,7 +38,7 @@ a warning. Active pursuits reset on reload.
 
 LAST LIGHT
 Stop at Junction Garage with your car nearby. Press G to open the garage.
-Press 2 to cycle rival pairs, then 1 to start. Enter your hatchback with E.
+Press 2 to cycle rival pairs, then 1 to start. Enter your Supra with E.
 Drive north and stop between the mint posts. After the countdown, take the
 five gates in order. Turn right onto the bridge. The power fails at the line.
 
@@ -51,7 +57,7 @@ The map shows north up, your heading in mint and the destination in gold.
 
 OPTIONAL DELIVERY    /    BEFORE KICKOFF
 Walk to DISPATCH at the garage and press E. Pick up the ball by the shutter.
-Return to the hatchback and press E beside a clear side door. Follow the left
+Return to the Supra and press E beside a clear side door. Follow the left
 lane north to the matatu stage, turn right toward the blue railway bridge,
 then follow the road south to Soko. Stop in the marked market lot. Press E,
 walk between the bollards and take the stairs or ramp to the pitch.
@@ -61,7 +67,7 @@ Walk back to your parked car. Replays at the garage improve your best time.
 CONTROLS
 W A S D     Walk relative to the camera
 Shift       Hold to sprint
-Space       Jump on foot or apply the handbrake while driving
+Space       Jump on foot, handbrake while driving, drift with A/D at speed
 E           Interact, enter or leave a stopped car
 W / S       Accelerate / brake, then hold S at rest to reverse
 A / D       Steer left / right

@@ -383,7 +383,7 @@ func status() -> String:
 				text = "FREE ROAM   /   G at garage    •    Passing at pitch    •    Relay at Soko" if job.step==5 else "FREE ROAM   /   G at garage    •    Meet Dispatch for Before Kickoff"
 		1:
 			target = MEET if job.transfer.seated else job.car.position
-			text = "Stop at the start lights north of the garage" if job.transfer.seated else "Enter your hatchback"
+			text = "Stop at the start lights north of the garage" if job.transfer.seated else "Enter your Supra"
 		2:
 			target = GATES[split]
 			text = "P%d / 3     •     Gate %d / 5     •     %.2f s" % [rank,split+1,elapsed]
@@ -400,7 +400,7 @@ func status() -> String:
 			text = pursuit+"   /   "+("Park at Soko" if not market else ("Exit and slip through the bollards" if job.transfer.seated else "Hide behind the market stalls"))
 		4:
 			target = GARAGE if job.transfer.seated else job.car.position
-			text = "Stop at the garage" if job.transfer.seated else "Return to your hatchback"
+			text = "Stop at the garage" if job.transfer.seated else "Return to your Supra"
 	if target.is_finite():
 		gate.position = target
 		gate.rotation.y = PI/2 if stage==2 and split>=2 else 0.0

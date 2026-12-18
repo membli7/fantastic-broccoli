@@ -218,7 +218,7 @@ func _display() -> void:
 	var goal: String = TITLES[step]
 	if step == 2 and not transfer.seated:
 		target = car.position
-		goal = "Enter the hatchback"
+		goal = "Enter the Supra"
 	if step == 3 and not _in_lot():
 		target = PARK
 		if not transfer.seated:

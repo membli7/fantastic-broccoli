@@ -52,7 +52,8 @@ func _physics_process(delta: float) -> void:
 	if speed.visible:
 		var car = transfer.car
 		var mode := "BOOST" if car.boosting else ("REFILL" if car.nitro_depleted else "SHIFT")
-		boost.text = "%s   /   NITRO %d%%\nG   /   Repairs" % [mode,roundi(car.nitro*100)]
+		var corner := "DRIFTING" if car.drifting else "Space + A/D   Drift"
+		boost.text = "%s   /   NITRO %d%%\n%s     G   Repairs" % [mode,roundi(car.nitro*100),corner]
 		tank.position.y = boost.size.y-10
 		tank.size.x = (boost.size.x-24)*car.nitro
 		tank.color = Color("ffb54d") if car.nitro_depleted else Color("52eaff")

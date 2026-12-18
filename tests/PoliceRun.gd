@@ -51,6 +51,12 @@ func _police_test() -> bool:
 	await _key(KEY_3)
 	if car.boosting or car.damage!=0 or car.upgrades!=2 or job.ksh!=150 or police.patrols.size()!=1:
 		return false
+	stage = "drift during pursuit"
+	transfer._drive(1,1,true)
+	for i in 8:
+		await physics_frame
+	if not car.drifting or car.boosting or police.patrols.size()!=1:
+		return false
 	stage = "pull over"
 	car.park()
 	for i in 780:
@@ -61,7 +67,7 @@ func _police_test() -> bool:
 		print(police.banner.text," balance ",job.ksh)
 		return false
 	stage = "wrong way"
-	job.events._place_car(Vector3(63,0.64,-192),0,false)
+	job.events._place_car(Vector3(63,0.64,-224),0,false)
 	car.linear_velocity = Vector3(0,0,-8)
 	car.drive(0,0.55,false)
 	for i in 110:
@@ -142,4 +148,5 @@ func _police_test() -> bool:
 	for i in 90:
 		await physics_frame
 	return police.patrols.is_empty()
+
 

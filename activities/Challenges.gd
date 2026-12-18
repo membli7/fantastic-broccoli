@@ -5,7 +5,7 @@ const MARKET := Vector3(297,0,-250)
 const START_CAR := Vector3(308,0.64,-254)
 const ROUTE := [Vector3(297,0,-242),Vector3(303,0,-242),Vector3(308,0,-254),
 	Vector3(330,0,-272),Vector3(225,0,-305),Vector3(204,0,-305),Vector3(187,0,-297)]
-const STEPS := ["Run through the market", "Run between the bollards", "Enter the hatchback",
+const STEPS := ["Run through the market", "Run between the bollards", "Enter the Supra",
 	"Drive north on the loop", "Cross the railway bridge", "Stop and exit beyond the bridge", "Sprint to the finish"]
 const GOLD := Color("ffbf30")
 const AQUA := Color("0cd5bd")
@@ -112,7 +112,7 @@ func interact() -> bool:
 	if offer() == "":
 		return false
 	if car.linear_velocity.length() > 0.5 or car.global_basis.y.y < 0.7:
-		job.transfer.notice.emit("Park the hatchback first")
+		job.transfer.notice.emit("Park the Supra first")
 		return true
 	return_player = job._pose(player,player.get_node("Runner").rotation.y)
 	return_car = job._pose(car,car.rotation.y)

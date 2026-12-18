@@ -166,7 +166,7 @@ func hint() -> String:
 		if action != "":
 			return "%s  %s" % [_binding("interact"),action]
 	if _slow() and car.global_basis.y.y >= 0.7 and _near_door():
-		return "%s  Enter hatchback" % _binding("interact")
+		return "%s  Enter Supra" % _binding("interact")
 	return ""
 
 

@@ -4,7 +4,7 @@ func _initialize() -> void:
 	var track := StaticBody3D.new()
 	var surface := CollisionShape3D.new()
 	surface.shape = BoxShape3D.new()
-	surface.shape.size = Vector3(40,1,1200)
+	surface.shape.size = Vector3(400,1,1200)
 	surface.position.y = -0.5
 	track.add_child(surface)
 	var night := Node.new()
@@ -14,7 +14,7 @@ func _initialize() -> void:
 	await physics_frame
 	var passed := true
 	for parts in [0,1]:
-		var car = preload("res://vehicles/Hatchback.tscn").instantiate()
+		var car = preload("res://vehicles/Supra.tscn").instantiate()
 		car.position = Vector3(0,0.64,0)
 		track.add_child(car)
 		car.configure(0,parts)
@@ -55,7 +55,38 @@ func _initialize() -> void:
 		passed = passed and not car.boosting
 		car.queue_free()
 		await process_frame
+	for entry in [20.0,30.0]:
+		for side in [-1,1]:
+			var regular := await _corner(track,entry,side,false)
+			var slide := await _corner(track,entry,side,true)
+			print("Entry ",entry," side ",side," normal ",regular," drift ",slide)
+			passed = passed and slide.x>regular.x+0.25 and slide.y>entry*0.65 and absf(slide.z)<1.5
 	if passed:
 		print("SPEED_OK")
 	quit(0 if passed else 1)
+
+
+func _corner(track: Node, entry: float, side: int, drift: bool) -> Vector3:
+	var car = preload("res://vehicles/Supra.tscn").instantiate()
+	car.position = Vector3(0,0.64,0)
+	track.add_child(car)
+	for i in 30:
+		await physics_frame
+	car.linear_velocity = Vector3(0,0,-entry)
+	car.drive(side,1,drift)
+	for i in 90:
+		await physics_frame
+	var v: Vector3 = car.linear_velocity
+	var angle := atan2(side*v.x,-v.z)
+	var valid: bool = car.drifting==drift and car.contacts==4 and car.basis.y.y>0.95
+	if drift:
+		valid = valid and v.dot(car.basis.x)*side < -3
+	car.drive(0,1,false)
+	for i in 60:
+		await physics_frame
+	var lateral: float = car.linear_velocity.dot(car.basis.x)
+	valid = valid and not car.drifting and car.forward_speed()>0
+	car.queue_free()
+	await process_frame
+	return Vector3(angle,v.length(),lateral) if valid else Vector3(NAN,NAN,NAN)
 

@@ -22,6 +22,8 @@ var boosting := false
 var _boost_requested := false
 var _refill_delay := 0.0
 var nitro_depleted := false
+var drifting := false
+var _slide := 0.0
 
 
 func _ready() -> void:
@@ -68,6 +70,8 @@ func drive(turn: float, pedal: float, handbrake: bool, boost := false) -> void:
 func park() -> void:
 	drive(0, 0, true)
 	boosting = false
+	drifting = false
+	_slide = 0
 	_reverse_wait = 0.0
 
 
@@ -78,6 +82,8 @@ func forward_speed() -> float:
 func _physics_process(delta: float) -> void:
 	if freeze:
 		boosting = false
+		drifting = false
+		_slide = 0
 		return
 	if wet:
 		cooldown = maxf(0,cooldown-delta)
@@ -87,6 +93,9 @@ func _physics_process(delta: float) -> void:
 			cooldown = 0.8
 		prior = linear_velocity
 	var speed := forward_speed()
+	var entry_speed := 6.0 if drifting else 10.0
+	drifting = _brake and absf(_turn)>0.35 and _pedal>=0 and speed>=entry_speed and contacts>=3
+	_slide = move_toward(_slide,1.0 if drifting else 0.0,delta*(6 if drifting else 3))
 	boosting = _boost_requested and not nitro_depleted and speed>=0 and contacts>=2
 	if boosting:
 		nitro = maxf(0,nitro-delta/BOOST_SECONDS)
@@ -105,14 +114,29 @@ func _physics_process(delta: float) -> void:
 		_reverse_wait = 0.0
 	else:
 		_reverse_wait = spec.reverse_delay if speed < -0.08 else _reverse_wait + delta
-	var stopping := _brake or (_pedal < 0 and _reverse_wait < spec.reverse_delay) or (_pedal > 0 and speed < -0.08)
+	var stopping := (_brake and not drifting) or (_pedal < 0 and _reverse_wait < spec.reverse_delay) or (_pedal > 0 and speed < -0.08)
 	$Bodywork.brake_lights.visible = stopping and (not _brake or absf(speed)>0.1)
 	contacts = 0
 	for i in rays.size():
-		_wheel(rays[i], steering if i < 2 else 0.0, stopping, delta)
+		_wheel(rays[i], steering if i < 2 else 0.0, stopping, delta, i>=2)
+	if _slide>0 and contacts>=3 and speed>4:
+		_drift_assist(speed,delta)
 
 
-func _wheel(ray: RayCast3D, angle: float, stopping: bool, delta: float) -> void:
+func _drift_assist(speed: float, delta: float) -> void:
+	# Bend the velocity around the corner without adding forward energy.
+	var flat := linear_velocity.slide(global_basis.y)
+	var slip := atan2(flat.dot(global_basis.x),speed)
+	var turn := _turn if drifting else 0.0
+	var lateral := flat.normalized().cross(global_basis.y)
+	var assist := minf(20,speed*0.65)
+	apply_central_force(lateral*turn*mass*_slide*assist)
+	# Follow the bend with a controlled tail slide, then straighten on release.
+	var yaw := -turn*minf(1.35,(assist+7.0)/speed) + (-turn*0.38-slip)*4.0
+	angular_velocity.y = move_toward(angular_velocity.y,yaw,delta*10*_slide)
+
+
+func _wheel(ray: RayCast3D, angle: float, stopping: bool, delta: float, rear: bool) -> void:
 	ray.force_raycast_update()
 	var length := spec.unloaded_length
 	var offset := ray.global_position - global_position
@@ -127,7 +151,9 @@ func _wheel(ray: RayCast3D, angle: float, stopping: bool, delta: float) -> void:
 		var right := forward.cross(normal)
 		var speed := velocity.dot(forward)
 		var accel := -speed * 0.35
-		if stopping:
+		if drifting:
+			accel = _pedal*2.0-0.6
+		elif stopping:
 			accel = clampf(-speed * 20.0, -spec.braking, spec.braking)
 		elif _pedal > 0:
 			var power := spec.acceleration + (9.0 if boosting else 0.0)
@@ -139,7 +165,8 @@ func _wheel(ray: RayCast3D, angle: float, stopping: bool, delta: float) -> void:
 		if stopping:
 			traction -= get_gravity().slide(normal)
 		# Limit combined cornering and drive force by the load on this tire.
-		var tire := (traction * mass * 0.25).limit_length(load * spec.grip)
+		var grip := spec.grip*(1.0-0.42*_slide if rear and not stopping else 1.0)
+		var tire := (traction * mass * 0.25).limit_length(load * grip)
 		apply_force(normal * load + tire, offset)
 	var hub := ray.get_node("Hub") as Node3D
 	hub.position.y = spec.wheel_radius - length

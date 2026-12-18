@@ -456,7 +456,7 @@ func verify_feedback(main: Node) -> void:
 	var parked := car.global_position
 	player.global_position = car.to_global(Vector3(1.77,-0.61,-0.21))
 	await ticks(6)
-	check(hud.prompt.visible and hud.prompt.text.contains("Enter hatchback") and not hud.speed.visible, "On-foot prompt")
+	check(hud.prompt.visible and hud.prompt.text.contains("Enter Supra") and not hud.speed.visible, "On-foot prompt")
 	send_key(KEY_D)
 	await ticks(100)
 	send_key(KEY_D, false)
@@ -633,7 +633,7 @@ func verify_traffic(life: Node, car: RigidBody3D) -> void:
 		if bus.position.z < -165 and before > 1 and bus.linear_velocity.length() < before-0.015:
 			signalled = signalled or bus.get_node("BrakeLights").visible
 	check(signalled,"Approaching traffic signals braking")
-	check(bus.position.z > -175 and bus.linear_velocity.length()<0.25 and absf(car.position.z+180)<0.1,"Traffic brakes behind parked hatchback")
+	check(bus.position.z > -175 and bus.linear_velocity.length()<0.25 and absf(car.position.z+180)<0.1,"Traffic brakes behind parked Supra")
 	car.contact_monitor = true
 	car.max_contacts_reported = 12
 	car.call("configure",0,0)
@@ -664,7 +664,7 @@ func verify_traffic(life: Node, car: RigidBody3D) -> void:
 		await ticks(8)
 		print("Traffic ",kind," contact=",hit," closing=",closing," gap=",(bus.position-car.position).dot(direction))
 		check(hit and closing<2.0 and (bus.position-car.position).dot(direction)>2.5,kind+" collision stops penetration")
-	check(car.get("damage")>0, "Traffic impacts damage the hatchback")
+	check(car.get("damage")>0, "Traffic impacts damage the Supra")
 
 func job_scene(scene: PackedScene, path: String) -> Node:
 	var game := scene.instantiate()

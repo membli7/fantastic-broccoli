@@ -10,7 +10,8 @@ var materials := {}
 var rounded_person := preload("res://core/Coachwork.gd").rounded(Vector3.ONE,0.34)
 var van_meshes := {}
 var crowd_mesh := MultiMesh.new()
-var engine: AudioStreamPlayer3D
+const SupraSound = preload("res://vehicles/SupraSound.gd")
+var engine: SupraSound
 var impact: AudioStreamPlayer3D
 var previous_velocity := Vector3.ZERO
 var squeal: AudioStreamPlayer3D
@@ -340,10 +341,8 @@ func _physics_process(dt: float) -> void:
 						yields += 1
 		_steer(bus,target,dt)
 	if engine:
-		engine.position = car.position
 		var speed := car.linear_velocity.length()
-		var gear := mini(5,int(speed/5))
-		engine.pitch_scale = lerpf(engine.pitch_scale,0.82+gear*0.16+(speed-gear*5)*0.17,dt*10)
+		engine.update(dt,speed,car._pedal,car.boosting,car.drifting)
 		squeal.volume_db = clampf(-38+absf(car.linear_velocity.dot(car.global_basis.x))*10,-60,-10) if speed>3 else -70
 		var change := (car.linear_velocity-previous_velocity).length()
 		if change>1.4 and car.get_contact_count()>0 and not impact.playing:
@@ -413,7 +412,9 @@ func _soundscape() -> void:
 	bed.volume_db = -21
 	add_child(bed)
 	bed.play()
-	for body in [self,car]+buses.map(func(b): return b.body):
+	engine = SupraSound.new()
+	car.add_child(engine)
+	for body in [self]+buses.map(func(b): return b.body):
 		var sound := AudioStreamPlayer3D.new()
 		var crowd: bool = body == self
 		sound.stream = _loop(1 if crowd else 2)
@@ -422,9 +423,5 @@ func _soundscape() -> void:
 		sound.volume_db = -12 if crowd else -19
 		if crowd:
 			sound.position = Vector3(245,4,-205)
-		if body == car:
-			engine = sound
-			add_child(sound)
-		else:
-			body.add_child(sound)
+		body.add_child(sound)
 		sound.play()

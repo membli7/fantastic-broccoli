@@ -9,7 +9,7 @@
 
 [ext_resource type="PackedScene" path="res://actors/Player.tscn" id="5_player"]
 
-[ext_resource type="PackedScene" path="res://vehicles/Hatchback.tscn" id="6_car"]
+[ext_resource type="PackedScene" path="res://vehicles/Supra.tscn" id="6_car"]
 
 [ext_resource type="Script" path="res://core/Transfer.gd" id="7_transfer"]
 
