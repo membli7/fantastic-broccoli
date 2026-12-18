@@ -14,6 +14,24 @@ var _brake := true
 var _reverse_wait := 0.0
 var damage := 0
 var puncture := 0.0
+var flat_mask := 0
+const FLAT_TIME := 6.0
+
+func hit_tyres(mask: int) -> void:
+	flat_mask |= mask
+	puncture = FLAT_TIME
+
+func restore_tyres() -> void:
+	puncture = 0
+	flat_mask = 0
+
+func tyre_warning() -> String:
+	var names := PackedStringArray()
+	for i in rays.size():
+		if flat_mask & (1<<i):
+			names.append(["FR","FL","RR","RL"][i])
+	var location := "ALL" if flat_mask==15 else " ".join(names)
+	return "FLAT %s   %.1f s" % [location,puncture]
 var upgrades := 0
 var wet := false
 var prior := Vector3.ZERO
@@ -111,7 +129,8 @@ func _physics_process(delta: float) -> void:
 	var speed := forward_speed()
 	if puncture>0:
 		puncture = maxf(0,puncture-delta)
-		apply_central_force(-linear_velocity.slide(Vector3.UP)*mass*0.14)
+		if puncture==0:
+			restore_tyres()
 	if gearbox:
 		gearbox.advance(absf(speed),delta)
 		# Aerodynamic drag grows with velocity squared, including while coasting.
@@ -142,7 +161,7 @@ func _physics_process(delta: float) -> void:
 	$Bodywork.brake_lights.visible = stopping and (not _brake or absf(speed)>0.1)
 	contacts = 0
 	for i in rays.size():
-		_wheel(rays[i], steering if i < 2 else 0.0, stopping, delta, i>=2)
+		_wheel(rays[i], steering if i < 2 else 0.0, stopping, delta, i)
 	if _slide>0 and contacts>=3 and speed>4:
 		_drift_assist(speed,delta)
 
@@ -160,12 +179,16 @@ func _drift_assist(speed: float, delta: float) -> void:
 	angular_velocity.y = move_toward(angular_velocity.y,yaw,delta*10*_slide)
 
 
-func _wheel(ray: RayCast3D, angle: float, stopping: bool, delta: float, rear: bool) -> void:
+func _wheel(ray: RayCast3D, angle: float, stopping: bool, delta: float, index: int) -> void:
+	var rear := index>=2
 	ray.force_raycast_update()
 	var length := spec.unloaded_length
 	var offset := ray.global_position - global_position
 	var velocity := linear_velocity + angular_velocity.cross(offset - global_basis * center_of_mass)
 	var heading := -global_basis.z.rotated(global_basis.y, angle)
+	var flat := 0.0
+	if flat_mask & (1<<index):
+		flat = smoothstep(0,0.45,FLAT_TIME-puncture)*smoothstep(0,1.2,puncture)
 	if ray.is_colliding() and ray.get_collision_normal().dot(global_basis.y) > 0.55:
 		contacts += 1
 		length = ray.global_position.distance_to(ray.get_collision_point())
@@ -192,16 +215,20 @@ func _wheel(ray: RayCast3D, angle: float, stopping: bool, delta: float, rear: bo
 			accel = _pedal * power * maxf(0, 1 - speed / top)
 		elif _pedal < 0:
 			accel = _pedal * spec.reverse_acceleration * maxf(0, 1 + speed / spec.reverse_limit)
-		var traction := forward * accel - right * velocity.dot(right) * spec.lateral_response
+		# Drag at the affected contact patch also pulls the car to that side.
+		if flat>0:
+			accel -= clampf(speed*0.085,-5,5)*flat
+		var traction := forward * accel - right * velocity.dot(right) * spec.lateral_response*(1-0.5*flat)
 		if stopping:
 			traction -= get_gravity().slide(normal)
 		# Limit combined cornering and drive force by the load on this tire.
 		var grip := spec.grip*(1.0-0.42*_slide if rear and not stopping else 1.0)
-		if puncture>0:
-			grip *= 0.6
+		grip *= 1-0.46*flat
 		var tire := (traction * mass * 0.25).limit_length(load * grip)
 		apply_force(normal * load + tire, offset)
 	var hub := ray.get_node("Hub") as Node3D
-	hub.position.y = spec.wheel_radius - length
+	hub.position.y = spec.wheel_radius*(1-0.16*flat) - length
+	if supra:
+		hub.scale.y = 1-0.16*flat
 	hub.rotation.y = angle
 	hub.get_node("Wheel").rotation.x -= velocity.dot(heading) * delta / spec.wheel_radius

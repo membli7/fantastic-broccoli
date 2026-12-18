@@ -22,6 +22,11 @@ var city_limit := 0.0
 var city_braking := 0.0
 var city_grip := 0.0
 var traffic
+var siren: AudioStreamPlayer3D
+var lenses: Array[StandardMaterial3D] = []
+var flash_side := 0
+var direct_sight := false
+var sight_velocity := Vector3.ZERO
 var tactic := ""
 var target_x := 0.0
 var target_speed := 0.0
@@ -89,7 +94,24 @@ func look(target: Vector3, host: Node3D) -> bool:
 	if not hit.is_empty() and hit.collider!=host:
 		return false
 	seen = target
+	if host is RigidBody3D:
+		sight_velocity = host.linear_velocity
+	else:
+		sight_velocity = Vector3.ZERO
 	return true
+
+func signals(dt: float, clock: float, index: int, host: Node3D) -> void:
+	var phase := fmod(clock+index*0.13,0.64)
+	var pulse := fmod(phase,0.32)
+	flash_side = 0 if pulse>0.21 or (pulse>0.08 and pulse<0.13) else (-1 if phase<0.32 else 1)
+	for i in lenses.size():
+		lenses[i].emission_energy_multiplier = 3.2 if flash_side==2*i-1 else 0.18
+	if siren:
+		var to_listener := body.global_position.direction_to(host.global_position)
+		var closing := to_listener.dot(body.linear_velocity-host.velocity) if host is CharacterBody3D else to_listener.dot(body.linear_velocity-host.linear_velocity)
+		var pitch := (1.0+0.035*index)*343.0/(343.0-clampf(closing,-75,75))
+		siren.pitch_scale = lerpf(siren.pitch_scale,pitch,1-exp(-dt*9))
+		siren.attenuation_filter_cutoff_hz = 19000 if direct_sight else 2400
 
 func _blocked(shift: float, length: float) -> bool:
 	var eye := body.position+body.basis.x*shift
@@ -116,6 +138,9 @@ func tick(dt: float, chase: bool, visible: bool, elapsed: float) -> void:
 	if chase:
 		var last := Vector2(seen.x,-seen.z)
 		unseen = 0 if visible else unseen+dt
+		if not visible and motorway and unseen<1.6:
+			# Continue along the last observed heading through short occlusions.
+			last += Vector2(sight_velocity.x,-sight_velocity.z)*minf(1.6,unseen+0.55)
 		if unseen>=8:
 			# Sweep the road on either side of the last observation.
 			var middle := path.get_closest_offset(last)

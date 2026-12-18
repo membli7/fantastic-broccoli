@@ -51,6 +51,14 @@ func _draw() -> void:
 		draw_circle(search,13,Color("ffbc4422"))
 		draw_arc(search,13,0,TAU,32,Color("ffbc44"),1.5,true)
 		draw_arc(search,15,-PI/2,TAU*job.police.escape_progress-PI/2,32,ICE,2,true)
+	var air = job.police.air
+	if air and north>=320:
+		var pos := map(air.position)
+		var tint := Color("ffcd77") if air.tracking else Color("95acbc")
+		draw_circle(pos,6,Color("10192c"))
+		draw_arc(pos,5,0,TAU,16,tint,1.5,true)
+		draw_line(pos-Vector2(8,0),pos+Vector2(8,0),tint,2)
+		draw_line(pos-Vector2(0,8),pos+Vector2(0,8),tint,2)
 	if job.police.tactics.strip:
 		var spikes := map(job.police.tactics.strip.position)
 		draw_line(spikes-Vector2(8,0),spikes+Vector2(8,0),Color("ff6029"),4)
@@ -124,4 +132,12 @@ func _highway(road,driver: Node3D) -> void:
 		p.y = clampf(p.y,31,181)
 		q.y = clampf(q.y,31,181)
 		draw_line(p,q,Color("7397ae"),7,true)
+	for span in road.COVER:
+		var top := clampf(111+(north-span[1])*0.18,31,181)
+		var bottom := clampf(111+(north-span[0])*0.18,31,181)
+		if bottom>top:
+			for x in [road.WEST,road.EAST]:
+				draw_rect(Rect2(52+x*0.23,top,16,bottom-top),Color("46e5d677"))
+			if bottom-top>6:
+				caption(Vector2(10,(top+bottom)*0.5+4),"TUN" if span[1]-span[0]>100 else "BRG",ICE,10)
 	caption(Vector2(12,195),info,PINK if warning else PAPER,11)

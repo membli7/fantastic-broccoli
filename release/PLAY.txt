@@ -65,11 +65,30 @@ On highway straights above 115 km/h, an interceptor can take the lane
 ahead and slow down while another unit closes from behind. Change lanes
 once the lead car commits. A ram warning names the side of the attacker.
 Check the mirror and move away before it reaches your rear bumper.
+The patrol commits to a line in the last few metres. A glancing hit
+near a rear corner can spin the car, especially at high closing speed.
+Patrols abandon the ram if traffic blocks their approach.
 
 At Heat 3 above 140 km/h, watch for an orange spike strip on the map.
 The warning gives distance and the direction to dodge. Move smoothly
-into the open lane. A hit adds 15% damage and cuts grip for 6 seconds.
+into the open lane. Each tyre hit adds 4% damage, up to 15% per strip.
+For 6 seconds affected tyres lose grip and drag the car to that side.
+The nitro panel identifies front left (FL), front right (FR), rear left
+(RL) and rear right (RR). Grip returns gradually. Damage stays until fixed.
 Press G then 3 to pay for repairs and restore grip immediately.
+
+AIR SUPPORT
+At Heat 2 or higher, police can call in a helicopter on open highway
+straights above 140 km/h. Its spotlight can keep the chase alive even
+after you lose the ground units. Watch AIR TRACKING for the distance
+to the next bridge or tunnel. The minimap marks cover in teal and the
+helicopter with a crosshair.
+
+Drive beneath a bridge (BRG) or enter a tunnel (TUN) to break the beam.
+Air contact lost means the helicopter has lost sight. Ground patrols
+can still follow you. Use the 700 m tunnels to build a gap and stay
+hidden for the full escape timer. If police keep sight of you, another
+helicopter can join later on an open stretch.
 
 Lose every patrol to start the escape timer. The amber circle marks your
 last known position. Fill the mint ring by staying hidden for 8 seconds

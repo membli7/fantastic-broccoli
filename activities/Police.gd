@@ -10,6 +10,9 @@ var highway
 var patrols: Array[Driver] = []
 var roadblock: Driver
 var tactics := preload("res://activities/PursuitTactics.gd").new()
+const AirPatrol = preload("res://activities/AirPatrol.gd")
+var air: AirPatrol
+var air_delay := 0.0
 var block_time := 0.0
 var pressure := 0.0
 var last_seen := Vector3.ZERO
@@ -186,13 +189,14 @@ func _spawn(lane: Curve2D, point: Vector2, distance: float, block: bool, screen 
 		var lens = shell.panel(light.position,Vector3(0.58,0.16,0.25),light.light_color)
 		lens.material_override.emission_enabled = true
 		lens.material_override.emission = light.light_color
+		unit.lenses.append(lens.material_override)
 		lamps.append(light)
 	if DisplayServer.get_name()!="headless":
 		var siren := AudioStreamPlayer3D.new()
 		siren.stream = life._loop(6)
 		siren.unit_size = 15
 		siren.volume_db = -9 if patrols.size()==1 else -15
-		siren.pitch_scale = 1.0+0.12*(patrols.size()-1)
+		unit.siren = siren
 		unit.body.add_child(siren)
 		siren.play()
 
@@ -264,13 +268,32 @@ func _clean_passes(dt: float) -> void:
 					car.nitro_depleted = false
 	approaching = next
 
+func _air_support(dt: float, driving: bool, reported: bool) -> bool:
+	air_delay = maxf(0,air_delay-dt)
+	if not air and air_delay==0 and driving and reported and patrols.size()>=2 and job.car.forward_speed()>39 and tactics.straight(job.car):
+		var north: float = -job.car.position.z
+		var runway := true
+		for i in 9:
+			if highway.covered(north+signf(job.car.basis.z.z)*i*20):
+				runway = false
+		if runway:
+			air = AirPatrol.new()
+			air.launch(self)
+	if not air:
+		return false
+	air.tick(dt,job.car,driving)
+	if air.lost>2.0:
+		air.queue_free()
+		air = null
+		air_delay = 10
+		return false
+	return air.tracking
+
 func _chase(dt: float) -> void:
 	_clean_passes(dt)
 	elapsed += dt
 	radio_time -= dt
 	blue = fmod(elapsed,0.5)<0.25
-	for i in lamps.size():
-		lamps[i].visible = (i%2==1)==blue
 	var driving: bool = job.transfer.seated
 	var host: Node3D = job.car if driving else job.player
 	var aim := host.position+Vector3.UP*(0.42 if driving else 1.2)
@@ -278,14 +301,22 @@ func _chase(dt: float) -> void:
 	var gap := INF
 	var close := false
 	var observers: Array[Driver] = []
-	for patrol in patrols:
+	for i in patrols.size():
+		var patrol := patrols[i]
 		patrol.highway_mode(-patrol.body.position.z>=highway.START)
 		var distance := patrol.body.position.distance_to(host.position)
 		gap = minf(gap,distance)
-		if patrol.look(aim,host):
+		patrol.direct_sight = patrol.look(aim,host)
+		patrol.signals(dt,elapsed,i,host)
+		lamps[i*2].visible = patrol.flash_side==-1
+		lamps[i*2+1].visible = patrol.flash_side==1
+		if patrol.direct_sight:
 			observers.append(patrol)
 			close = close or distance<10
 	var spotted := not observers.is_empty()
+	var aerial := _air_support(dt,driving,spotted)
+	job.transfer.rig.air_view = aerial
+	spotted = spotted or aerial
 	if spotted:
 		last_seen = aim
 		if escape_progress>0.2:
@@ -332,6 +363,12 @@ func _chase(dt: float) -> void:
 			status = "%s in %d s   /   Break sight" % ["Backup" if patrols.size()==1 else "Roadblock",ceili(next-pressure)]
 	banner.add_theme_color_override("font_color",tint)
 	banner.text = "HEAT %d/3   /   %s   /   %d m\n%s" % [patrols.size(),reason,roundi(gap),status]
+	if aerial:
+		var cover: String = highway.next_cover(-host.position.z,signf(host.basis.z.z))
+		banner.text += "\nAIR TRACKING   /   "+(cover if cover!="" else "Break sight")
+	elif air and air.lost>=0.32 or air_delay>8:
+		banner.text += "\nAir contact lost"
+	banner.reset_size()
 	if stopped>=STOP_TIME:
 		var fine := mini(100,job.ksh)
 		job.ksh -= fine
@@ -345,6 +382,11 @@ func _chase(dt: float) -> void:
 		_reset()
 
 func _reset() -> void:
+	job.transfer.rig.air_view = false
+	if air:
+		air.queue_free()
+		air = null
+	air_delay = 0
 	tactics.reset()
 	_clear_chain()
 	if not patrols.is_empty():

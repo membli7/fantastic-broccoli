@@ -59,7 +59,7 @@ func _physics_process(delta: float) -> void:
 		var mode := "BOOST" if car.boosting else ("REFILL" if car.nitro_depleted else "SHIFT")
 		var corner := "DRIFTING" if car.drifting else "Space + A/D   Drift"
 		if car.puncture>0:
-			corner = "LOW GRIP   %.1f s" % car.puncture
+			corner = car.tyre_warning()
 		var gear := "R" if car.forward_speed() < -0.15 else str(car.gearbox.gear+1)
 		boost.text = "GEAR %s   /   %s   /   NITRO %d%%\n%s     G   Repairs" % [gear,mode,roundi(car.nitro*100),corner]
 		tank.position.y = boost.size.y-10

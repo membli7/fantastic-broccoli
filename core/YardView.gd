@@ -2,6 +2,7 @@ extends Node3D
 
 var tracked_car: RigidBody3D
 var manual_orbit := 0.0
+var air_view := false
 
 @onready var arm: SpringArm3D = $SpringArm3D
 @onready var camera: Camera3D = $SpringArm3D/Camera3D
@@ -15,7 +16,10 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var boost: bool = tracked_car != null and tracked_car.get("boosting")==true
-	camera.fov = lerpf(camera.fov,base_fov+(8.0 if boost else 0.0),1-exp(-6*delta))
+	var widen := air_view and tracked_car!=null and manual_orbit<=0
+	var target_fov := base_fov+(8.0 if boost else 0.0)+(10.0 if widen else 0.0)
+	camera.fov = lerpf(camera.fov,target_fov,1-exp(-6*delta))
+	camera.rotation.x = lerpf(camera.rotation.x,deg_to_rad(6) if widen else 0.0,1-exp(-4*delta))
 	global_position = target.global_position
 	manual_orbit = maxf(0, manual_orbit-delta)
 	if tracked_car and manual_orbit <= 0 and tracked_car.linear_velocity.length() > 1:

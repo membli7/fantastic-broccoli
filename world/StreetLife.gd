@@ -389,9 +389,13 @@ func _loop(kind: int) -> AudioStreamWAV:
 		elif kind == 5:
 			sample = 0.23*sin(917*t+4*sin(9*t))+0.28*low
 		elif kind == 6:
-			sample = 0.44*sin(760*t+300*sin(0.5*t))
+			var phase := 760*t+300*sin(0.5*t)
+			sample = 0.36*sin(phase)+0.10*sin(2*phase)+0.035*sin(3*phase)
 		elif kind == 7:
 			sample = 0.76*low+0.32*slow+0.16*sin(74*t)+0.08*sin(148*t)
+		elif kind == 8:
+			var blades := pow(0.5+0.5*cos(22*t+0.4*sin(2*t)),4)
+			sample = (0.24*sin(66*t)+0.14*sin(110*t)+0.55*slow)*(0.22+blades)+0.04*sin(416*t)
 		data.encode_s16(i*2,int(clampf(sample,-1,1)*30000*minf(1,minf(i,frames-1-i)/90.0)))
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS

@@ -62,7 +62,7 @@ func _lights() -> void:
 	var police = job.police
 	for patrol in police.patrols:
 		var roof: Vector3 = patrol.body.global_position+Vector3.UP*0.96
-		if patrol.unseen>0 or not camera.is_position_in_frustum(roof):
+		if not patrol.direct_sight or not camera.is_position_in_frustum(roof):
 			continue
 		var point := camera.unproject_position(roof)
 		point.x = WIDTH-point.x
@@ -71,8 +71,10 @@ func _lights() -> void:
 		for side in [-1,1]:
 			var color := Color("328fff") if side==1 else Color("ff343b")
 			var lamp := point.round()+Vector2(side*5,-3)
-			if police.blue==(side==1):
+			if patrol.flash_side==side:
 				overlay.draw_circle(lamp,6,Color(color,0.35))
+			else:
+				color = color.darkened(0.58)
 			overlay.draw_rect(Rect2(lamp-Vector2(4,1),Vector2(8,3)),color)
 
 func _check_side(body: Node3D) -> void:

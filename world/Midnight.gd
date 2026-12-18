@@ -133,6 +133,7 @@ func _process(dt: float) -> void:
 	if camera == null:
 		return
 	var eye := camera.global_position
+	rain.visible = not get_parent().highway.covered(-eye.z)
 	rain.position = eye+Vector3.UP*9
 	storm -= dt
 	if storm<0:
