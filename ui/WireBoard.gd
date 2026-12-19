@@ -111,6 +111,9 @@ func _draw() -> void:
 		draw_rect(Rect2(30+i*4,41-bar/2,2,bar),TEAL)
 	_text(114,49,"NIGHT WIRE",24,PAPER)
 	if jobs.menu:
+		if jobs.page==7:
+			_ops()
+			return
 		if jobs.page==6:
 			_roster()
 			return
@@ -172,6 +175,42 @@ func _draw() -> void:
 				actions = "Q   Return to your starting point" if jobs.race.personal else "B   Race board          Q   Return to garage"
 			_text(32,201,actions,17,MUTED)
 
+func _ops() -> void:
+	var league = jobs.race.league
+	var ops = jobs.ops
+	var id: int = league.choice
+	var n: int = ops.level[id]
+	var loan: int = ops.loan[id]
+	var zone: int = ops.route[id] if ops.away(id) else ops.target
+	var busy: bool = ops.away(id) or jobs.calls.sent==id
+	_text(310,47,"%s    /    LV %d" % [league.NAMES[id],n],20,TEAL)
+	_text(590,47,"KSh %d" % jobs.job.ksh,18,GOLD)
+	draw_rect(Rect2(26,74,348,232),Color("102737"))
+	_text(42,102,"GARAGE LOAN" if loan>=0 else "DRIVER’S CAR",14,TEAL)
+	if showroom:
+		draw_texture_rect(showroom.get_texture(),Rect2(26,94,348,181),false)
+	_text(42,287,jobs.car.MODELS[loan if loan>=0 else league.CARS[id]],19,PAPER)
+	var price := "Max level" if n==3 else "KSh %d" % ops.COST[n]
+	var action := "Send driver"
+	if league.owns(zone):
+		action = "Already held"
+	elif ops.route.has(zone):
+		action = "In progress"
+	var labels := ["Train", "Cycle car", "Target", "Takeover"]
+	var values := [price,"Next / return" if loan>=0 else "Assign spare",league.ZONES[zone],action]
+	for i in 4:
+		var y := 74+i*60
+		draw_rect(Rect2(390,y,354,52),Color("174047") if i==3 else Color("102737"))
+		_text(404,y+33,str(i+1),18,MUTED if busy else TEAL)
+		_text(438,y+33,labels[i],17,PAPER)
+		_text(577,y+33,values[i],16,MUTED if busy else GOLD)
+	_text(32,339,"Per gate     Attack %d%%     Defence %d%%" % [ops.odds(jobs,id,zone,true),ops.odds(jobs,id,zone)],16,TEAL)
+	_text(412,339,"Win 2 of 3 gates   /   48s on the road",16,PAPER)
+	_text(32,372,"Training improves acceleration, grip and gate odds (+4 points per level).",16,MUTED)
+	var report: String = ops.status(jobs,id) if ops.away(id) else "Defending" if busy else ops.reports[id]
+	_text(32,413,ops.notice if ops.notice else report if report else "Loans stay with this driver until you cycle back to their own car.",16,GOLD)
+	_text(32,469,"1–4   Manage driver           Q   Roster           B   Close",17,PAPER)
+
 func _roster() -> void:
 	var league = jobs.race.league
 	var calls = jobs.calls
@@ -185,10 +224,14 @@ func _roster() -> void:
 		if pick==i:
 			draw_rect(Rect2(26,y,4,59),TEAL)
 		_text(44,y+35,str(i+1),19,TEAL)
-		_text(83,y+25,league.NAMES[i]+"    /    "+jobs.car.MODELS[league.CARS[i]],17,PAPER)
+		var loan: int = jobs.ops.loan[i]
+		var model: int = loan if loan>=0 else league.CARS[i]
+		_text(83,y+25,"%s    /    %s    /    LV %d" % [league.NAMES[i],jobs.car.MODELS[model],jobs.ops.level[i]],17,PAPER)
 		_text(83,y+47,league.STYLE[i],14,MUTED)
 		var price := "KSh %d" % league.FEES[i] if league.FEES[i] else "Free"
 		var state := ("Active" if league.partner==i else "Recruited") if hired else price
+		if jobs.ops.away(i):
+			state = "Attacking"
 		_text(604,y+35,"Defending" if calls.sent==i else state,16,TEAL if hired else GOLD)
 	_text(34,291,"DISTRICT",13,MUTED)
 	_text(156,291,"CONTROL",13,MUTED)
@@ -198,6 +241,8 @@ func _roster() -> void:
 		var y := 316+i*25
 		_text(34,y,league.ZONES[i],16,PAPER)
 		var holder: String = "YOUR CREW" if league.owns(i) else league.Driver.CREWS[i]
+		if jobs.ops.route.has(i):
+			holder = "ATTACKING"
 		_text(156,y,"CONTESTED" if calls.zone==i else holder,15,GOLD if calls.zone==i else TEAL if league.owns(i) else Color(league.Driver.COLORS[i]))
 		var rate := str(calls.RENT[i])
 		if league.owns(i):
@@ -208,7 +253,7 @@ func _roster() -> void:
 	if pick>=0:
 		prompt = ("Select " if league.roster & (1<<pick) else "Recruit ")+league.NAMES[pick]+" for 2v2"
 	_text(33,410,league.notice if league.notice else prompt,18,GOLD)
-	_text(33,465,"1–3   Driver       4   Solo       Enter   Confirm       Q   Back",17,PAPER)
+	_text(33,465,"1–3   Driver      4   Solo      5   Manage      Enter   Confirm      Q   Back",17,PAPER)
 
 func _race() -> void:
 	var r = jobs.race
@@ -246,9 +291,9 @@ func _race() -> void:
 		hint = "First at each gate scores. Win two gates and cross the finish yourself."
 		if r.league.owns(c):
 			warning = "Lose, quit or reload and you lose "+r.league.ZONES[c]+(" and your car." if cash<0 else " and your stake." if cash else ".")
-	var locked: bool = cash<0 and jobs.auction.owned==(1<<r.ride)
+	var locked: bool = cash<0 and jobs.ops.fleet(jobs.auction.owned)==(1<<r.ride)
 	if locked:
-		warning = "Pink slips locked   /   Own two cars to enter."
+		warning = "Pink slips locked   /   Need two available cars."
 		hint = "Your last car is protected. Choose free entry or a cash wager."
 	_text(31,348,warning,17,GOLD if cash else PAPER)
 	_text(31,386,r.message if r.message else hint,16,MUTED)
@@ -333,6 +378,8 @@ func _club() -> void:
 			_text(420,y+40,"%d km/h" % roundi(jobs.car.LIMITS[i]*3.6),16,MUTED)
 			var owned: bool = (sale.owned & (1<<i))!=0
 			var label := "Driving" if sale.selected==i else "Select" if owned else "From KSh %d" % sale.OPEN[i]
+			if jobs.ops.loan.has(i):
+				label = "On loan"
 			_text(580,y+40,label,16,TEAL if owned else GOLD)
 		_text(35,429,sale.message,16,GOLD)
 	_text(34,474,"1 – 4   Choose       B   Close" if sale.lot<0 else "Westlands Motor Exchange",17,PAPER)

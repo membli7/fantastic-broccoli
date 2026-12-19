@@ -59,6 +59,7 @@ func change(w, id: int, action: int) -> void:
 	var old := record()
 	var cash: int = w.job.ksh
 	var getaway: int = w.car.workshop.getaway
+	var ride: int = w.race.ride
 	var partner: int = league.partner
 	match action:
 		1:
@@ -107,6 +108,7 @@ func change(w, id: int, action: int) -> void:
 		restore(old)
 		w.job.ksh = cash
 		w.car.workshop.getaway = getaway
+		w.race.ride = ride
 		league.partner = partner
 		notice = "Save failed. No change."
 
