@@ -4,7 +4,9 @@ func _initialize() -> void:
 	slot = "res://build/wire-%d.json" % OS.get_process_id()
 	await _scene()
 	var passed: bool
-	if "--ops" in OS.get_cmdline_user_args():
+	if "--direction" in OS.get_cmdline_user_args():
+		passed = _direction_checks()
+	elif "--ops" in OS.get_cmdline_user_args():
 		passed = await _ops()
 	elif "--turf" in OS.get_cmdline_user_args():
 		passed = await _turf()
@@ -31,6 +33,39 @@ func _initialize() -> void:
 	else:
 		push_error("Night Wire failed at "+stage)
 	quit(0 if passed else 1)
+
+func _direction_checks() -> bool:
+	var w = main.get_node("BeforeKickoff").jobs
+	stage = "Workshop estimate with damage and garage engine"
+	car.configure(40,1)
+	var estimate: float = car.tuned_limit(2)
+	car.workshop.builds[0][3] = 2
+	car.apply_build()
+	if not is_equal_approx(estimate,car.spec.speed_limit) or not is_equal_approx(estimate,(car.LIMITS[0]+10)*0.92):
+		return false
+	stage = "Survey rejects wrong-way driving, reversing and lateral slides"
+	w.index = 5
+	car.position = Vector3(322.5,0.64,-900)
+	for motion in [Vector3.BACK,Vector3.FORWARD,Vector3.RIGHT]:
+		car.rotation.y = PI if motion!=Vector3.RIGHT else -PI/2
+		car.linear_velocity = motion*18
+		w._contract(1)
+		if w.progress!=0:
+			return false
+	car.rotation.y = 0
+	car.linear_velocity = Vector3.FORWARD*18
+	w._contract(1)
+	if w.progress!=1:
+		return false
+	stage = "Side Channel requires northbound speed"
+	w.index = 6
+	w.illicit = true
+	w.phase = 1
+	w.progress = 0
+	car.rotation.y = PI
+	car.linear_velocity = Vector3.BACK*50
+	w._contract(1)
+	return w.progress==0
 
 func _ops() -> bool:
 	var job = main.get_node("BeforeKickoff")
@@ -88,11 +123,22 @@ func _ops() -> bool:
 		return false
 	await _reload()
 	w = main.get_node("BeforeKickoff").jobs
+	stage = "District persisted before defence"
+	if w.race.league.territory!=1:
+		return false
 	stage = "Loaned teammate build"
 	for key in [KEY_U,KEY_4,KEY_1,KEY_ENTER,KEY_ENTER]:
 		await _key(key)
 	var mate = w.race.league.mate
-	return w.race.league.territory==1 and mate and mate.body.model==1 and mate.body.workshop.builds[1]==car.workshop.builds[1]
+	if not mate or mate.body.model!=1 or mate.body.workshop.builds[1]!=car.workshop.builds[1]:
+		return false
+	stage = "Defence stake and training after contact"
+	if not w.race.league.defending or w.race.league.territory!=0:
+		return false
+	var grip: float = mate.body.spec.grip
+	var power: float = mate.body.spec.acceleration
+	mate.body.take_impact(20)
+	return is_equal_approx(mate.body.spec.grip,grip) and is_equal_approx(mate.body.spec.acceleration,power*0.96)
 
 func _turf() -> bool:
 	var job = main.get_node("BeforeKickoff")

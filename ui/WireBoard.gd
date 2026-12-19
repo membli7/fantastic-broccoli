@@ -182,6 +182,8 @@ func _ops() -> void:
 	var n: int = ops.level[id]
 	var loan: int = ops.loan[id]
 	var zone: int = ops.route[id] if ops.away(id) else ops.target
+	if jobs.calls.sent==id:
+		zone = jobs.calls.zone
 	var busy: bool = ops.away(id) or jobs.calls.sent==id
 	_text(310,47,"%s    /    LV %d" % [league.NAMES[id],n],20,TEAL)
 	_text(590,47,"KSh %d" % jobs.job.ksh,18,GOLD)
@@ -192,7 +194,9 @@ func _ops() -> void:
 	_text(42,287,jobs.car.MODELS[loan if loan>=0 else league.CARS[id]],19,PAPER)
 	var price := "Max level" if n==3 else "KSh %d" % ops.COST[n]
 	var action := "Send driver"
-	if league.owns(zone):
+	if busy:
+		action = "Defending" if jobs.calls.sent==id else "On the road"
+	elif league.owns(zone):
 		action = "Already held"
 	elif ops.route.has(zone):
 		action = "In progress"
@@ -208,7 +212,7 @@ func _ops() -> void:
 	_text(412,339,"Win 2 of 3 gates   /   48s on the road",16,PAPER)
 	_text(32,372,"Training improves acceleration, grip and gate odds (+4 points per level).",16,MUTED)
 	var report: String = ops.status(jobs,id) if ops.away(id) else "Defending" if busy else ops.reports[id]
-	_text(32,413,ops.notice if ops.notice else report if report else "Loans stay with this driver until you cycle back to their own car.",16,GOLD)
+	_text(32,413,report if busy else ops.notice if ops.notice else report if report else "Loans stay with this driver until you cycle back to their own car.",16,GOLD)
 	_text(32,469,"1–4   Manage driver           Q   Roster           B   Close",17,PAPER)
 
 func _roster() -> void:
@@ -313,11 +317,12 @@ func _workshop() -> void:
 	_text(43,116,"JUNCTION CUSTOMS",15,MUTED)
 	if showroom and shown==car.model:
 		draw_texture_rect(showroom.get_texture(),Rect2(25,127,392,204),false)
-	var speed: float = car.LIMITS[car.model]+bench.EXTRA_SPEED[tune]+(4 if car.upgrades&1 else 0)
+	var speed: float = car.tuned_limit(tune)
+	var current: int = bench.builds[car.model][3]
 	_text(43,350,"+%d%% power" % roundi((bench.POWER[tune]-1)*100),20,TEAL)
-	_text(225,350,"%d km/h" % roundi(speed*3.6),20,PAPER)
-	_text(43,375,"Engine tune",14,MUTED)
-	_text(225,375,"Limiter before wear",14,MUTED)
+	_text(225,350,"%d → %d km/h" % [roundi(car.spec.speed_limit*3.6),roundi(speed*3.6)],18,PAPER)
+	_text(43,375,"Stage %d → %d" % [current,tune],14,MUTED)
+	_text(225,375,"Limiter at current wear",14,MUTED)
 	for i in 5:
 		var y := 83+i*63
 		draw_rect(Rect2(435,y,310,56),Color("122c3d"))

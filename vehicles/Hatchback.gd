@@ -37,6 +37,7 @@ var wet := false
 var prior := Vector3.ZERO
 var cooldown := 0.0
 var race_rival := false
+var ai_controlled := false
 const BOOST_SECONDS := 3.0
 const REFILL_SECONDS := 12.0
 var nitro := 1.0
@@ -112,6 +113,20 @@ func _ready() -> void:
 		$Bodywork.make_wheel(ray, spec.wheel_radius)
 
 
+func tuned_limit(stage: int) -> float:
+	return (LIMITS[model]+Workshop.EXTRA_SPEED[stage]+(4.0 if upgrades & 1 else 0.0))*(1.0-damage*0.002)
+
+func take_impact(wear: int) -> void:
+	if not ai_controlled:
+		configure(damage+wear,upgrades)
+		return
+	# AI pace, training and highway handling are assigned after the factory tune.
+	# Apply only the incremental power loss so impacts cannot erase those settings.
+	var previous := damage
+	damage = clampi(damage+wear,0,100)
+	spec.acceleration *= (1.0-damage*0.002)/(1.0-previous*0.002)
+	$Bodywork.condition(damage,(upgrades & 8)!=0)
+
 func configure(wear: int, parts: int) -> void:
 	damage = clampi(wear,0,100)
 	upgrades = parts
@@ -129,7 +144,7 @@ func configure(wear: int, parts: int) -> void:
 	spec.speed_limit = top-damage*0.035
 	if supra:
 		var stage: int = workshop.builds[model][3]
-		spec.speed_limit = (LIMITS[model]+Workshop.EXTRA_SPEED[stage]+(4.0 if parts & 1 else 0.0))*(1.0-damage*0.002)
+		spec.speed_limit = tuned_limit(stage)
 		spec.acceleration *= [1.0,1.09,0.91,1.24][model]*Workshop.POWER[stage]
 		spec.braking = (10.8 if parts & 2 else 9.95)*[1.0,1.08,0.94,1.06][model]
 		spec.grip = (1.12 if parts & 4 else 1.025) if wet else 1.15
@@ -177,7 +192,7 @@ func _physics_process(delta: float) -> void:
 		cooldown = maxf(0,cooldown-delta)
 		var hit := prior.distance_to(linear_velocity)
 		if cooldown==0 and hit>3.0 and get_contact_count()>0 and prior.length()>1.5:
-			configure(damage+roundi((hit-2)*2.5),upgrades)
+			take_impact(roundi((hit-2)*2.5))
 			cooldown = 0.8
 		prior = linear_velocity
 	var speed := forward_speed()

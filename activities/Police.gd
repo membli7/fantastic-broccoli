@@ -15,6 +15,7 @@ const AirPatrol = preload("res://activities/AirPatrol.gd")
 var air: AirPatrol
 var air_delay := 0.0
 var block_time := 0.0
+var block_heading := Vector2.ZERO
 var pressure := 0.0
 var last_seen := Vector3.ZERO
 var radio := ""
@@ -169,7 +170,7 @@ func _spawn(lane: Curve2D, point: Vector2, distance: float, block: bool, screen 
 			clear = false
 		if screen and not tactics.clear_approach(life.motorway,spawn,heading.y,job.car.forward_speed()-9):
 			clear = false
-		if fast and block and not life.motorway.open_passage(spawn,5.5):
+		if fast and block and not life.motorway.open_passage(spawn,absf(back)/maxf(1,job.car.linear_velocity.length())):
 			clear = false
 		for patrol in patrols:
 			if patrol.body.position.distance_to(spawn)<10:
@@ -196,6 +197,7 @@ func _spawn(lane: Curve2D, point: Vector2, distance: float, block: bool, screen 
 	unit.seen = job.car.position
 	if block:
 		roadblock = unit
+		block_heading = heading
 		block_time = 9
 		unit.tag.text = "ROADBLOCK"
 	else:
@@ -324,6 +326,16 @@ func _air_support(dt: float, driving: bool, reported: bool) -> bool:
 		return false
 	return air.tracking
 
+func _block_warning(host: Node3D) -> String:
+	var offset := roadblock.body.position-host.position
+	var distance := roundi(offset.length())
+	var action := "Change lanes"
+	# On a straight, compare lateral clearance in the direction of travel.
+	if -host.position.z>=highway.START and absf(block_heading.y)>0.98:
+		var right := offset.x*block_heading.y
+		action = "Hold lane" if absf(right)>3.5 else "Move LEFT"
+	return "Roadblock   %d m   /   %s" % [distance,action]
+
 func _chase(dt: float) -> void:
 	convoy = maxf(0,convoy-dt)
 	_clean_passes(dt)
@@ -370,6 +382,7 @@ func _chase(dt: float) -> void:
 			continue
 		if spotted:
 			patrol.seen = last_seen
+			patrol.sight_velocity = job.car.linear_velocity if driving else Vector3.ZERO
 			patrol.unseen = 0
 		patrol.tick(dt,true,observers.has(patrol),elapsed)
 	if driving and spotted and speed>4 and convoy<=0:
@@ -388,8 +401,8 @@ func _chase(dt: float) -> void:
 	elif escape_progress>0:
 		status = "Searching   /   Escape in %.1f s" % maxf(0,escape_time*(1-escape_progress))
 		tint = Color("62f5dd")
-	elif roadblock:
-		status = "Roadblock   %d m   /   Change lanes" % roundi(roadblock.body.position.distance_to(host.position))
+	elif roadblock and driving:
+		status = _block_warning(host)
 		tint = Color("ff7884")
 	elif radio_time>0:
 		status = radio
@@ -399,10 +412,14 @@ func _chase(dt: float) -> void:
 			status = "%s in %d s   /   Break sight" % ["Backup" if patrols.size()==1 else "Roadblock",ceili(next-pressure)]
 	banner.add_theme_color_override("font_color",tint)
 	banner.text = "HEAT %d/3   /   %s   /   %d m\n%s" % [patrols.size(),reason,roundi(gap),status]
+	if roadblock and driving and escape_progress>0:
+		banner.text += "\n"+_block_warning(host)
 	if aerial:
 		var cover: String = highway.next_cover(-host.position.z,signf(host.basis.z.z))
 		banner.text += "\nAIR TRACKING   /   "+(cover if cover!="" else "Break sight")
-	elif air and air.lost>=0.32 or air_delay>8:
+	elif air and air.lost<AirPatrol.BREAK_TIME:
+		banner.text += "\nAir searching"
+	elif air or air_delay>8:
 		banner.text += "\nAir contact lost"
 	if convoy>0:
 		banner.text += "\nGHOST CONVOY   %.1f s   /   " % convoy + ("+5 s secured" if extended else "%d/3 passes for +5 s" % passes)

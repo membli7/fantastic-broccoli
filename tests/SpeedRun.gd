@@ -71,7 +71,9 @@ func _initialize() -> void:
 			print("Entry ",entry," side ",side," normal ",regular," drift ",slide)
 			passed = passed and slide.x>regular.x+0.25 and slide.y>entry*0.65 and absf(slide.z)<1.5
 	var engine := preload("res://vehicles/SupraSound.gd").new()
-	track.add_child(engine)
+	var audio_car := preload("res://vehicles/Supra.tscn").instantiate()
+	track.add_child(audio_car)
+	audio_car.add_child(engine)
 	for i in 180:
 		engine.gearbox.advance(35.0,1.0/60)
 		engine.update(1.0/60,35.0,1.0,true,false)

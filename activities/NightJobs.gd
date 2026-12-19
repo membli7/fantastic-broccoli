@@ -600,10 +600,15 @@ func _contract(dt: float) -> void:
 					_finish(true,"Last passenger home before the market closes.")
 		5:
 			var low := 55 if phase==0 else 85
-			var valid := kmh>=low and kmh<=low+20 and x>=320 and x<330
+			var northbound: bool = -car.linear_velocity.z>0.9*car.linear_velocity.length() and car.forward_speed()>0
+			var valid := northbound and kmh>=low and kmh<=low+20 and x>=320 and x<330
 			progress = maxf(0,progress+dt*(1.0 if valid else -0.5))
 			fraction = progress/6
 			meter = "SCANNING" if valid else "MATCH SPEED"
+			if x<320 or x>=330:
+				meter = "RETURN TO A2 NORTH"
+			elif kmh>5 and not northbound:
+				meter = "DRIVE NORTH"
 			goal = "Survey %d / 2   •   %d–%d km/h   •   %.1f / 6 s\nStay northbound   /   %d m left" % [phase+1,low,low+20,progress,ceili(1510-north)]
 			if north>=1510:
 				_finish(false,"The survey ended before both scans were ready.")
@@ -635,7 +640,7 @@ func _contract(dt: float) -> void:
 				elif north>=1800:
 					_finish(false,"The relay encrypted its feed at the tunnel.")
 			else:
-				if car.forward_speed()*3.6>=150 and x>=320 and x<330:
+				if car.forward_speed()*3.6>=150 and -car.linear_velocity.z>=0.9*car.linear_velocity.length() and x>=320 and x<330:
 					progress += dt
 				fraction = progress/5
 				meter = "SCRAMBLER   /   %.1f s" % minf(progress,5)

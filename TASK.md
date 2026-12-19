@@ -244,3 +244,14 @@ Local evidence is in `build/district-20261217-142235/` (district.pck, district.l
 - Updated Fresh Standalone in place with Release.ps1. No ZIP, downloads or installs. Bodywork, Enamel, Glass, GroundShade, Transit, StreetLife, JunctionEstate, Flats and Midnight now build tapered cars, detailed matatus, rounded walkers, new apartment and garage facades. Room lighting follows blackout state. These facades simulate interiors. Collision shapes and tuning remain unchanged.
 - Nairobi.ps1 Verify passed both source and exported gameplay suites. YardBenchmark adds body.png, apartments.png and matatu.png in build. Market preview p95 was 35.45 ms. Release.ps1 passed Before Kickoff and Last Light on the updated EXE.
 - Two 720p garage-to-pitch runs in build/graphics-20261217-194730 and build/graphics-20261217-194901 recorded p95 of 34.851 and 34.834 ms. The first had 167 and 491 ms stalls on the west road. Neither repeated on the second run. Monitor on longer drives. These runs exclude live chase timing.
+
+## 19 Dec 2026 - Pursuit, crew and mission checks
+
+Reviewed phase2 at 6ca4b79 in the cloud. The Windows release folder was untouched.
+
+- [x] Preserve AI acceleration bonuses, grip and speed settings through collisions while reducing power for damage. Show current and proposed workshop limits at current wear. Show the active district for a deployed defender.
+- [x] Share observed velocity among patrols, project highway traffic at the estimated roadblock arrival time and keep lane guidance visible while searching. Block aerial sightings under bridge and tunnel decks, including portal edges.
+- [x] Require northbound travel during Road Survey scans and Side Channel escape timing. Test both directions of roadblock guidance.
+- [x] Correct two outdated tests. Verify ownership before staking a defence and verify the loaned build during it. Attach the sound test to a car so it can read the model.
+- [x] Godot 4.8 Linux source, headless at 60 fixed FPS. All 18 runs passed with no script errors in the final logs. Run with a writable build directory and NAIROBI_PREVIEW set to its absolute path. Use godot --headless --fixed-fps 60 --script tests/WireRun.gd -- --direction for the new checks. Also passed WireRun default, ops, teams, crew, turf, city, races and showroom, PoliceRun default, fines and maneuvers, PursuitRun, SpeedRun, HandlingRun, Framework and DistrictRun playtest and night.
+- [ ] Windows playtest at 1280 × 720. Check banner overlap with simultaneous heat, roadblock and air messages, spotlight alignment at both tunnel portals, workshop readability, engine audio and post-impact pursuit difficulty. Rebuild Fresh Standalone on Windows after review.

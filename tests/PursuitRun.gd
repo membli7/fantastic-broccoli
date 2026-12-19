@@ -63,6 +63,23 @@ func _attacks() -> bool:
 	var police = job.police
 	var ai = police.tactics
 	var traffic = police.life.motorway
+	stage = "Roadblock guidance in both directions"
+	var marker := Node3D.new()
+	main.add_child(marker)
+	for direction in [1,-1]:
+		var lane_x: float = 60.0-2.5*direction
+		var road = police.highway.lane_at(Vector2(lane_x,1200))
+		if not police._spawn(road,Vector2(lane_x,1200),150,true):
+			return false
+		marker.position = Vector3(lane_x,0,-1200)
+		if not police._block_warning(marker).contains("Move LEFT"):
+			return false
+		marker.position.x -= 5*direction
+		if not police._block_warning(marker).contains("Hold lane"):
+			return false
+		police._reset()
+	marker.free()
+	await physics_frame
 	stage = "rear contact geometry"
 	if ai.ram_impulse(car,Vector3(0,0,4),6)!=Vector3.ZERO or ai.ram_impulse(car,Vector3(1,0,4),-2)!=Vector3.ZERO:
 		return false

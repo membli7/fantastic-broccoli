@@ -33,6 +33,12 @@ Zuri joins for free and boosts early. Kamau costs KSh 450 and pushes
 for the second gate. Amani costs KSh 900 and saves nitro for the finish.
 Each teammate brings their own car. Only your chosen race car is at risk.
 
+Select a hired driver on the roster and press 5 for crew operations.
+Use 1 to train, 2 to loan a spare car or return it, 3 to choose a
+district and 4 to send the driver. A takeover takes 48 seconds of
+play. Win two of three gates to claim the district. A driver on a run
+cannot race with you. Loaned cars keep their workshop upgrades.
+
 With a teammate, Night Stakes is 2v2. Press 5 on the race board to
 choose who starts in the front row. The first car through each gate
 scores a point for its team. Take two of three points and drive through
@@ -72,8 +78,9 @@ You can also press V from the garage menu or any idle board page.
 Press Enter to fit the preview. Q goes back and B closes without fitting.
 Cosmetics are free. Engine stages cost KSh 350, 850 and 1,600 per car
 for 8%, 17% and 28% more power. Pay only the difference to upgrade.
-You can refit an unlocked stage for free. The limiter shown assumes
-no damage and no nitro. Garage performance parts still apply fleet-wide.
+You can refit an unlocked stage for free. Compare the current and
+proposed limiters at your car's current damage level, without nitro.
+Garage performance parts still apply fleet-wide.
 
 CREW HEISTS
 Stop at Junction Garage in free roam. Press B, then D twice from Radio.
@@ -120,7 +127,7 @@ Drive north on A2. Scan for six seconds at 55–75 km/h and then six
 at 85–105 km/h. The current scan fades slowly outside its speed range.
 3  Side Channel   /   Illegal   /   KSh 750
 Match the marked relay from the adjacent lane for four seconds total.
-Spend five seconds at 150+ km/h and cross the gold tunnel exit gate.
+Drive north for five seconds at 150+ km/h and cross the gold tunnel exit gate.
 4  Double Booking   /   Your call   /   KSh 400 or 850
 Keep below 110 until the split. Take the left lane and stop for two
 seconds at the clinic, or take the right lane to sell to the broker.
@@ -214,7 +221,9 @@ wrong-way driving. The closed race is exempt.
 Heat rises when police see you driving above 14.4 km/h. After 10 seconds
 an interceptor joins. At 22 seconds, watch for a yellow roadblock on the
 map. Steer around the parked patrol using the open lane. It joins the
-chase when you approach or after 9 seconds.
+chase when you approach or after 9 seconds. On highway straights,
+watch for Move LEFT or Hold lane. Check traffic before changing lanes.
+The roadblock warning stays visible during the escape countdown.
 
 On highway straights above 115 km/h, an interceptor can take the lane
 ahead and slow down while another unit closes from behind. Change lanes
@@ -240,6 +249,7 @@ to the next bridge or tunnel. The minimap marks cover in teal and the
 helicopter with a crosshair.
 
 Drive beneath a bridge (BRG) or enter a tunnel (TUN) to break the beam.
+Air searching indicates a brief break in tracking.
 Air contact lost means the helicopter has lost sight. Ground patrols
 can still follow you. Use the 700 m tunnels to build a gap and stay
 hidden for the full escape timer. If police keep sight of you, another

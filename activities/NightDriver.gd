@@ -59,6 +59,7 @@ func _init(district: Node, route: Curve2D, id: int, lane: float, patrol := false
 	body = preload("res://vehicles/Supra.tscn").instantiate() if coupe else MODEL.instantiate()
 	if patrol:
 		traffic = district.get_node("StreetLife").motorway
+	body.ai_controlled = true
 	body.race_rival = not patrol
 	body.get_node("Bodywork").paint = Color("edf4ff" if patrol else COLORS[id])
 	district.add_child(body)

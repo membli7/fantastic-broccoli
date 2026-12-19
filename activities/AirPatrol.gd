@@ -2,6 +2,8 @@ extends Node3D
 
 const Road = preload("res://world/Highway.gd")
 const RANGE := 148.0
+const BREAK_TIME := 0.32
+var highway: Road
 var tracking := false
 var lost := 0.0
 var age := 0.0
@@ -18,6 +20,7 @@ var sound: AudioStreamPlayer3D
 
 func launch(police) -> void:
 	var car: RigidBody3D = police.job.car
+	highway = police.highway
 	police.job.district.add_child(self)
 	center = Road.WEST if car.position.x<Road.CENTER else Road.EAST
 	heading = signf(car.basis.z.z)
@@ -31,13 +34,16 @@ func tick(dt: float, car: RigidBody3D, driving: bool) -> void:
 	age += dt
 	var target := car.global_position+Vector3.UP*0.65
 	var eye := global_position-Vector3.UP*1.25
-	var clear := driving and target.distance_squared_to(eye)<RANGE*RANGE
+	var clear := driving and lost<BREAK_TIME and target.distance_squared_to(eye)<RANGE*RANGE
+	# Deck edges can admit a diagonal ray through a portal even under a roof.
+	if clear and absf(target.x-center)<Road.WIDTH*0.5 and highway.covered(-target.z):
+		clear = false
 	if clear:
 		var ray := PhysicsRayQueryParameters3D.create(eye,target,1)
 		clear = get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 	# Once the crew loses the car, fly the last course instead of following
 	# the hidden driver. Even a short bridge lets a fast car slip away.
-	if clear and lost<0.32:
+	if clear:
 		lost = 0
 		var desired := target+car.linear_velocity*0.045
 		aim = aim.lerp(desired,1-exp(-dt*19))
@@ -46,8 +52,10 @@ func tick(dt: float, car: RigidBody3D, driving: bool) -> void:
 		velocity = velocity.move_toward(requested.limit_length(75),dt*9)
 	else:
 		lost += dt
-		velocity = velocity.move_toward(Vector3(0,4,0),dt*13)
-		aim += velocity*dt
+		# Coast during brief occlusions, then climb away without reading the hidden car.
+		if lost>=BREAK_TIME:
+			velocity = velocity.move_toward(Vector3(0,7,0),dt*13)
+		aim += velocity.slide(Vector3.UP)*dt
 	position += velocity*dt
 	rotation = Vector3(-0.12,atan2(-velocity.x,heading*maxf(5,absf(velocity.z))),-velocity.x*0.025)
 	tracking = clear and lost==0 and aim.distance_to(target)<5.5
@@ -75,6 +83,8 @@ func _draw_beam() -> void:
 		return
 	var start := camera.unproject_position(lamp.global_position)
 	var end := camera.unproject_position(aim)
+	if start.distance_squared_to(end)<1.0:
+		return
 	var across := start.direction_to(end).orthogonal()
 	var width := clampf(start.distance_to(end)*0.14,8,44)
 	for i in range(10,0,-1):
