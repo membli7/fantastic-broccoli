@@ -619,6 +619,7 @@ func _crew() -> bool:
 		var path := Curve2D.new()
 		for p in [Vector2(308,250),Vector2(318,250),Vector2(324,252),Vector2(327,258),Vector2(327,280),Vector2(325,330)]:
 			path.add_point(p)
+		var lane_x := 325.0
 		for i in 3000:
 			await physics_frame
 			if not wire.running():
@@ -629,7 +630,10 @@ func _crew() -> bool:
 				var error := Vector2(-car.global_basis.z.x,car.global_basis.z.z).angle_to(aim-pos)
 				car.drive(-error*2.6,(10-car.forward_speed())*0.7,false)
 			else:
-				car.drive((325-car.position.x)*0.036-car.linear_velocity.x*0.027+car.angular_velocity.y*0.19,1,false,true)
+				# Take the open lane and hold it through roadblock release.
+				if job.police.roadblock:
+					lane_x = 322.5 if job.police.roadblock.body.position.x>325 else 327.5
+				car.drive((lane_x-car.position.x)*0.036-car.linear_velocity.x*0.027+car.angular_velocity.y*0.19,1,false,true)
 			if i%360==0:
 				print(car.position," ",wire.goal)
 		print(wire.result," ",wire.summary)

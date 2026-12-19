@@ -26,6 +26,10 @@ var banner := Label.new()
 var lamps: Array[OmniLight3D] = []
 var blue := false
 var speeding := 0.0
+var challenge := false
+const OPEN := "Open challenge"
+var block_side := 1.0
+
 var opposing := 0.0
 var escape_progress := 0.0
 var stopped := 0.0
@@ -39,6 +43,13 @@ var approaching := {}
 const PASS_WINDOW := 8.0
 var convoy := 0.0
 var extended := false
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_P:
+		if job.transfer.seated and job.story.available() and not job.story.stage \
+				and not job.story.menu and not job.story.mobile and patrols.is_empty():
+			challenge = true
+			get_viewport().set_input_as_handled()
 
 func crew_ready() -> bool:
 	return job.jobs.trust==2 and job.transfer.seated and patrols.size()>=2 and job.jobs.index!=3
@@ -83,8 +94,11 @@ func _physics_process(dt: float) -> void:
 		return
 	banner.visible = result_time>0 or job.transfer.seated
 	if result_time<=0:
-		banner.text = "LIMIT   %d km/h   /   Keep left" % _limit(-job.car.position.z)
+		banner.text = "OPEN ROAD   /   P   Call pursuit" if job.jobs.index<0 and not job.story.stage and job.step in [0,5] else "Keep left   /   Yield at crossings"
+		if job.jobs.index in [4,5,7]:
+			banner.text = "CONTRACT   /   %d km/h" % _limit(-job.car.position.z)
 	if not job.transfer.seated:
+		challenge = false
 		speeding = 0
 		opposing = 0
 		return
@@ -95,10 +109,17 @@ func _physics_process(dt: float) -> void:
 	var at := lane.get_closest_offset(point)
 	var tangent := _direction(lane,at)
 	var offence := _violation(point,motion,lane.sample_baked(at).distance_to(point),tangent,dt)
+	if challenge:
+		challenge = false
+		if not job.jobs.busy() and job.story.available() and not job.story.stage:
+			offence = OPEN
 	if not offence.is_empty():
 		if motion.dot(tangent)<0:
 			lane = _opposite(lane)
 		_dispatch(offence,lane,point)
+		if offence==OPEN and patrols.is_empty():
+			banner.text = "No clear approach   /   Try P again on open road"
+			result_time = 2
 
 func _limit(north: float) -> int:
 	return highway.LIMIT if north>=highway.START else LIMIT
@@ -120,7 +141,7 @@ func _direction(lane: Curve2D, at: float) -> Vector2:
 	return lane.sample_baked(at).direction_to(lane.sample_baked(fposmod(at+1,lane.get_baked_length())))
 
 func _violation(point: Vector2, motion: Vector2, distance: float, tangent: Vector2, dt: float) -> String:
-	speeding = speeding+dt if motion.length()*3.6>_limit(point.y) else 0.0
+	speeding = speeding+dt if job.jobs.index in [3,4,5,6,7,8,9] and motion.length()*3.6>_limit(point.y) else 0.0
 	var width := 4.3 if point.y>=highway.START else 2.5
 	opposing = opposing+dt if distance<width and motion.dot(tangent)<-4 else 0.0
 	if speeding>=0.75:
@@ -155,8 +176,11 @@ func _spawn(lane: Curve2D, point: Vector2, distance: float, block: bool, screen 
 		var p := lane.sample_baked(offset)
 		heading = _direction(lane,offset)
 		if fast and block:
-			# Block the inner lane, leaving the outer passing lane clear.
-			p += Vector2(heading.y,-heading.x)*2
+			# Commit to a lane at deployment. Never slide the barricade after warning.
+			var lateral := Vector2(heading.y,-heading.x)
+			var approach := (point-lane.sample_baked(at)).dot(_direction(lane,at).orthogonal())
+			block_side = -1.0 if approach< -1.4 else 1.0
+			p += lateral*(2.0 if block_side>0 else -3.0)
 		elif screen:
 			var middle := p.x-0.5*heading.y
 			p.x = middle+(2.5 if point.x>=middle else -2.5)
@@ -189,6 +213,7 @@ func _spawn(lane: Curve2D, point: Vector2, distance: float, block: bool, screen 
 		if attempt==5:
 			return false
 	var unit := Driver.new(job.district,lane,0,0,true)
+	unit.search_role = patrols.size()
 	unit.body.contact_monitor = true
 	patrols.append(unit)
 	unit.place(spawn,atan2(-heading.x,heading.y)+(1.85 if block else 0.0))
@@ -319,7 +344,7 @@ func _air_support(dt: float, driving: bool, reported: bool) -> bool:
 	if not air:
 		return false
 	air.tick(dt,job.car,driving)
-	if air.lost>2.0:
+	if air.lost>air.SEARCH_TIME:
 		air.queue_free()
 		air = null
 		air_delay = 10
@@ -333,7 +358,7 @@ func _block_warning(host: Node3D) -> String:
 	# On a straight, compare lateral clearance in the direction of travel.
 	if -host.position.z>=highway.START and absf(block_heading.y)>0.98:
 		var right := offset.x*block_heading.y
-		action = "Hold lane" if absf(right)>3.5 else "Move LEFT"
+		action = "Hold lane" if absf(right)>3.5 else ("Move LEFT" if block_side>0 else "Move RIGHT")
 	return "Roadblock   %d m   /   %s" % [distance,action]
 
 func _chase(dt: float) -> void:
@@ -411,13 +436,15 @@ func _chase(dt: float) -> void:
 		if pressure<next:
 			status = "%s in %d s   /   Break sight" % ["Backup" if patrols.size()==1 else "Roadblock",ceili(next-pressure)]
 	banner.add_theme_color_override("font_color",tint)
-	banner.text = "HEAT %d/3   /   %s   /   %d m\n%s" % [patrols.size(),reason,roundi(gap),status]
+	var bounty: int = [0,0,300,650][patrols.size()] if reason==OPEN else 0
+	var title := "KSh %d escape" % bounty if bounty else reason
+	banner.text = "HEAT %d/3   /   %s   /   %d m\n%s" % [patrols.size(),title,roundi(gap),status]
 	if roadblock and driving and escape_progress>0:
 		banner.text += "\n"+_block_warning(host)
 	if aerial:
 		var cover: String = highway.next_cover(-host.position.z,signf(host.basis.z.z))
 		banner.text += "\nAIR TRACKING   /   "+(cover if cover!="" else "Break sight")
-	elif air and air.lost<AirPatrol.BREAK_TIME:
+	elif air and not air.under_cover and air.lost<AirPatrol.SEARCH_TIME:
 		banner.text += "\nAir searching"
 	elif air or air_delay>8:
 		banner.text += "\nAir contact lost"
@@ -433,6 +460,10 @@ func _chase(dt: float) -> void:
 		job.jobs.caught()
 	elif escape_progress>=1:
 		banner.text = "Evaded   /   Heat %d   /   %.1f s" % [patrols.size(),elapsed]
+		if bounty:
+			var receipt: String = job.save_reward(bounty,0)
+			banner.text += "\n"+(receipt if receipt!="" else "Save failed. No payment.")
+			banner.reset_size()
 		_reset()
 
 func _issue_fine() -> String:
@@ -448,6 +479,7 @@ func _issue_fine() -> String:
 	return "Stopped   /   KSh %d paid\nKSh %d due from future payouts" % [paid,job.fines_due]
 
 func _reset() -> void:
+	challenge = false
 	convoy = 0
 	extended = false
 	job.transfer.rig.air_view = false

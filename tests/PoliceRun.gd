@@ -71,12 +71,15 @@ func _police_test() -> bool:
 		await physics_frame
 	if not police.patrols.is_empty():
 		return false
-	stage = "speeding"
+	stage = "Open road speed and opt-in pursuit"
 	car.linear_velocity = Vector3(0,0,-16)
 	car.drive(0,1,false)
 	for i in 60:
 		await physics_frame
-	if police.patrols.size()!=1 or police.reason!="Speeding":
+	if not police.patrols.is_empty():
+		return false
+	await _key(KEY_P)
+	if police.patrols.size()!=1 or police.reason!="Open challenge":
 		return false
 	stage = "boost and repair during pursuit"
 	Input.action_press("sprint")
@@ -222,6 +225,8 @@ func _highway() -> bool:
 	var block_at := INF
 	for i in 3700:
 		await physics_frame
+		if i==345:
+			await _key(KEY_P)
 		if not earned and police.passes==2:
 			car.nitro = 0
 			car.nitro_depleted = true

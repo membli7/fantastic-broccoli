@@ -59,6 +59,10 @@ func _draw() -> void:
 		draw_arc(search,15,-PI/2,TAU*job.police.escape_progress-PI/2,32,ICE,2,true)
 	var air = job.police.air
 	if air and north>=320:
+		if air.lost>0 and not air.under_cover:
+			var sweep := map(air.aim)
+			if sweep.y>40 and sweep.y<180:
+				draw_arc(sweep,6,0,TAU,18,Color("ffbc54"),1.5,true)
 		var pos := map(air.position)
 		var tint := Color("ffcd77") if air.tracking else Color("95acbc")
 		draw_circle(pos,6,Color("10192c"))
@@ -129,7 +133,11 @@ func _highway(road,driver: Node3D) -> void:
 		info += "   %d m" % roundi(remain)
 		if warning:
 			info = "BRAKE   /   "+info
-	caption(Vector2(14,21),title,ICE)
+	var f = story.job.jobs.frontier
+	var sector := (0 if west else 1)+(2 if north>=2250 else 0)
+	if north<road.BEND:
+		title = f.NAMES[sector]+" / "+f.owner(sector)
+	caption(Vector2(14,21),title,Color("ffbc54") if sector==f.dispute else ICE,11)
 	caption(Vector2(184,21),"N",PAPER)
 	for i in range(1,road.line.size()):
 		var a: Vector2 = road.line[i-1]

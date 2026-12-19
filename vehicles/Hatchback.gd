@@ -13,13 +13,14 @@ var _pedal := 0.0
 var _brake := true
 var _reverse_wait := 0.0
 var damage := 0
+var impact_total := 0
 var puncture := 0.0
 var flat_mask := 0
 const FLAT_TIME := 6.0
 
 func hit_tyres(mask: int) -> void:
 	flat_mask |= mask
-	puncture = FLAT_TIME
+	puncture = 3.0 if workshop.kits[model]==2 else FLAT_TIME
 
 func restore_tyres() -> void:
 	puncture = 0
@@ -117,7 +118,10 @@ func tuned_limit(stage: int) -> float:
 	return (LIMITS[model]+Workshop.EXTRA_SPEED[stage]+(4.0 if upgrades & 1 else 0.0))*(1.0-damage*0.002)
 
 func take_impact(wear: int) -> void:
+	if workshop.kits[model]==3:
+		wear = roundi(wear*0.7)
 	if not ai_controlled:
+		impact_total += wear
 		configure(damage+wear,upgrades)
 		return
 	# AI pace, training and highway handling are assigned after the factory tune.
@@ -216,7 +220,7 @@ func _physics_process(delta: float) -> void:
 	elif _refill_delay>0:
 		_refill_delay -= delta
 	else:
-		nitro = minf(1,nitro+delta/REFILL_SECONDS)
+		nitro = minf(1,nitro+delta/(9.0 if workshop.kits[model]==1 else REFILL_SECONDS))
 		if nitro>=0.25:
 			nitro_depleted = false
 	var limit := steering_lock(speed)

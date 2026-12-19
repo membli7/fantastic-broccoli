@@ -11,7 +11,12 @@ const BRIEFS := [
 	"Deliver to the clinic or risk a chase for the broker.",
 	"Meet Nia, identify the right case and get back to your car.",
 	"Sync with Nia, recover the missing tapes and escape on A2.",
-	"Beat the rival through both mint gates and the gold finish."
+	"Beat the rival through both mint gates and the gold finish.",
+	"Protect two fragile deliveries on A1. Stop at both arches.",
+	"Cross three A2 speed traps inside the marked speed bands.",
+	"Weave through six narrow gates on A1. Watch for patrols.",
+	"Choose a tunnel lane on A2. Charge for 2 s in the dark.",
+	"Rule the full loop. A1 north, North Turn, then A2 south."
 ]
 const TIPS := [
 	"Mint gives 1. Gold gives 2 above 120 km/h.",
@@ -24,7 +29,12 @@ const TIPS := [
 	"Stay under 110 until the split. Left is legal. Right starts a chase.",
 	"E to get out, inspect and board. Shift to sprint. Watch for decoys.",
 	"Press E on green at the console. Stay close while Nia packs.",
-	"Police join mid-race. Hold Shift + W for nitro. Q twice forfeits."
+	"Police join mid-race. Hold Shift + W for nitro. Q twice forfeits.",
+	"Hold each stop for 1.5 s. No more than 8 new damage.",
+	"Targets in km/h   •   80–110   /   135–165   /   95–125",
+	"Read the next lane early. Defences reverse the pattern.",
+	"Left coast, exit 160+. Right nitro, exit 210+ for KSh 350 extra.",
+	"Gold 165 s   /   Silver 200 s   /   Bronze 255 s. Brake for the bend."
 ]
 const TYPES := ["LEGAL","LEGAL","ILLEGAL","YOUR CALL"]
 const TEAL := Color("63f4d3")
@@ -129,6 +139,9 @@ func _draw() -> void:
 		if jobs.page>=2:
 			_club()
 			return
+		if jobs.contracts and jobs.frontier_open:
+			_frontier()
+			return
 		if jobs.contracts:
 			_text(32,83,"Legal jobs build crew trust. Sirens cancel them." if jobs.trust<2 else "Press H at Heat 2 for air diversion and a full nitro tank.",16,MUTED)
 			_text(513,83,"GHOST CONVOY   READY" if jobs.trust==2 else "CREW TRUST     %d / 2" % jobs.trust,15,TEAL)
@@ -152,7 +165,7 @@ func _draw() -> void:
 			var award := "Best %d" % jobs.best[i] if jobs.best[i] else "KSh %d" % jobs.PAY[i]
 			_text(615,y+30,award,16,TEAL if jobs.best[i] else GOLD)
 			_text(615,y+56,jobs.radio.PARTS[i].to_upper(),13,MUTED)
-		_text(32,473,"1 – 4   Start       B   Close       J   "+("Mute" if jobs.radio.enabled else "Unmute"),17,PAPER)
+		_text(32,473,"1–4   Start     5   Territories     B   Close" if jobs.contracts else "1–4   Start     B   Close     J   Radio",17,PAPER)
 		_text(493,473,"KSh %d     /     %d REP" % [jobs.job.ksh,jobs.job.reputation],16,TEAL)
 	else:
 		var i: int = jobs.index
@@ -160,7 +173,7 @@ func _draw() -> void:
 		if jobs.result=="":
 			if i==10 and jobs.race.league.mate:
 				_text(32,99,"First car through each gate earns one point. Take two and finish.",19,PAPER)
-				_text(32,136,"F within 65 m refills both tanks once. Shift + W boosts your car.",17,MUTED)
+				_text(32,136,"F within %d m   /   Refill both tanks + %s" % [jobs.race.league.reach(),jobs.race.league.SKILL[jobs.race.league.partner]],17,MUTED)
 			else:
 				_text(32,99,BRIEFS[i],20,PAPER)
 				_text(32,136,TIPS[i],18,MUTED)
@@ -174,6 +187,31 @@ func _draw() -> void:
 			if i==10:
 				actions = "Q   Return to your starting point" if jobs.race.personal else "B   Race board          Q   Return to garage"
 			_text(32,201,actions,17,MUTED)
+
+func _frontier() -> void:
+	var f = jobs.frontier
+	var status := "Each held sector adds KSh 50 per territory job."
+	if f.dispute>=0:
+		status = "Defend %s before %d other wins   /   +KSh 250" % [f.NAMES[f.dispute],f.remaining]
+	_text(30,84,status,16,GOLD)
+	_text(570,84,"+KSh %d / run" % f.bonus(),16,TEAL)
+	for i in 4:
+		var y := 102+i*83
+		var tint := GOLD if f.dispute==i else TEAL if f.held & (1<<i) else Color("ff8598")
+		draw_rect(Rect2(25,y,720,76),Color("112939"))
+		draw_rect(Rect2(25,y,4,76),tint)
+		_text(43,y+45,str(i+1),22,tint)
+		_text(82,y+29,jobs.TITLES[11+i],20,PAPER)
+		_text(268,y+29,f.NAMES[i]+"   /   "+f.owner(i),15,tint)
+		_text(82,y+55,BRIEFS[11+i],15,MUTED)
+		_text(602,y+29,"KSh %d" % (jobs.PAY[11+i]+f.bonus()+(250 if f.dispute==i else 0)),16,PAPER)
+		_text(602,y+55,"Best %d" % f.scores[i] if f.scores[i] else "Uncleared",14,MUTED)
+	_text(30,472,"1–4   Start     5   City jobs     B   Close",17,PAPER)
+	if f.unlocked():
+		var best := "   %.2f s" % (f.crown_ms/1000.0) if f.crown_ms else ""
+		_text(445,472,"6   CROWN CIRCUIT"+best,16,GOLD)
+	else:
+		_text(430,472,"Secure all four to unlock a final",15,MUTED)
 
 func _ops() -> void:
 	var league = jobs.race.league
@@ -309,7 +347,8 @@ func _workshop() -> void:
 	var bench = car.workshop
 	var build: Array = bench.draft
 	var tune: int = build[3]
-	var due: int = bench.price()
+	var kit_due: int = bench.kit_cost(car.model)
+	var due: int = bench.price()+kit_due
 	var wallet: int = jobs.job.ksh
 	_text(311,47,"WORKSHOP    /    "+car.MODELS[car.model].to_upper(),18,TEAL)
 	_text(602,47,"KSh %d" % wallet,18,GOLD)
@@ -334,8 +373,11 @@ func _workshop() -> void:
 			if hex!="":
 				draw_circle(Vector2(712,y+28),12,Color(hex))
 		elif i==3:
-			_text(627,y+34,"KSh %d" % due if due else "Owned",15,GOLD)
-	_text(28,426,bench.message if bench.message!="" else "Cosmetics are free. Engine prices credit earlier stages.",16,GOLD if due>wallet else MUTED)
+			_text(627,y+34,"KSh %d" % bench.price() if bench.price() else "Owned",15,GOLD)
+	var kit: int = bench.preview_kit
+	_text(28,416,"6    "+bench.KITS[kit]+"    /    "+bench.DETAILS[kit],16,TEAL)
+	_text(594,416,"KSh %d" % kit_due if kit_due else "Owned",16,GOLD)
+	_text(28,441,bench.message if bench.message!="" else "One kit per car. Refit owned parts for free.",15,MUTED)
 	_text(28,472,"1–5   Cycle      Enter   Fit%s      Q   Back      B   Close" % (" for KSh %d" % due if due else " free"),17,PAPER)
 
 func _club() -> void:

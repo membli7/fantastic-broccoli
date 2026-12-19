@@ -4,7 +4,9 @@ const Driver = preload("res://activities/NightDriver.gd")
 const NAMES := ["Zuri","Kamau","Amani"]
 const FEES := [0,450,900]
 const CARS := [1,2,3]
-const STYLE := ["Quick launch • boosts early","High grip • attacks the second gate","High top speed • saves nitro for the finish"]
+const STYLE := ["Quick launch • F grants 5 s of nitro","High grip • F restores both cars’ tyres","High top speed • F works within 140 m"]
+const SKILL := ["5 s nitro","Tyre rescue","Long-range boost"]
+
 const ZONES := ["Bridge","Soko","Junction"]
 const PERKS := ["+100 KSh per cash race win","+100 KSh per City Job","Half-price repairs"]
 const MINT := Color("5dfad5")
@@ -24,6 +26,9 @@ var boost_time := 0.0
 var used := false
 var defending := false
 var previous := []
+
+func reach() -> int:
+	return 140 if partner==2 else 65
 
 func owns(zone: int) -> bool:
 	return (territory & (1<<zone))!=0
@@ -77,6 +82,7 @@ func setup(w, race, road: Curve2D, yaw: float) -> void:
 	mate.tag.text = NAMES[partner].to_upper()+"   /   CREW"
 	mate.tag.modulate = MINT
 	if loan>=0:
+		mate.body.workshop.kits[loan] = w.car.workshop.kits[loan]
 		mate.body.workshop.builds[loan] = w.car.workshop.builds[loan].duplicate()
 		mate.body.race_rival = false
 		mate.body.configure(0,w.car.upgrades)
@@ -105,18 +111,24 @@ func clear() -> void:
 func call_boost(w) -> void:
 	if not mate or used:
 		return
-	if mate.body.position.distance_to(w.car.position)>65:
-		w._flash("Get within 65 m of "+NAMES[partner])
+	if mate.body.position.distance_to(w.car.position)>reach():
+		w._flash("Get within %d m of %s" % [reach(),NAMES[partner]])
 		return
 	used = true
-	boost_time = 3
+	boost_time = 5 if partner==0 else 3
 	for body in [w.car,mate.body]:
+		if partner==1:
+			body.restore_tyres()
 		body.nitro = 1
 		body.nitro_depleted = false
-	w._flash(NAMES[partner]+"   /   Tanks full! Shift + W")
+	w._flash(NAMES[partner]+"   /   "+SKILL[partner]+"   /   Shift + W")
 
 func tick(w, race, dt: float, you: float, them: float) -> void:
 	boost_time = maxf(0,boost_time-dt)
+	if partner==0 and boost_time>3:
+		for body in [mate.body,w.car]:
+			body.nitro = 1
+			body.nitro_depleted = false
 	var ally: float = (-mate.body.position.z-race.GRID[race.crew])*race.direction
 	var enemy: float = (-wing.body.position.z-race.GRID[race.crew])*race.direction
 	race.drive_ai(w,mate,ally,[0.015,0.38,0.69][partner],boost_time>0)
@@ -147,7 +159,7 @@ func tick(w, race, dt: float, you: float, them: float) -> void:
 	previous = distances
 	w.meter = "CREW   %d  –  %d   %s" % [team_points,rival_points,Driver.CREWS[race.crew]]
 	var gap := roundi(ally-you)
-	w.goal += "\n%s  %+d m   /   " % [NAMES[partner],gap]+("Boost used" if used else "F   Crew boost within 65 m")
+	w.goal += "\n%s  %+d m   /   " % [NAMES[partner],gap]+("Boost used" if used else "F   %s   /   %d m" % [SKILL[partner],reach()])
 	if race.gate==3:
 		var win := team_points>=2
 		var outcome := "secured" if win else "lost"

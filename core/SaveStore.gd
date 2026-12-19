@@ -76,9 +76,37 @@ func _valid(data: Dictionary, version := VERSION) -> bool:
 		return false
 	if data.has("builds") and not preload("res://vehicles/Workshop.gd").valid(data.builds):
 		return false
+	if data.has("kits") or data.has("kit_rights"):
+		for key in ["kits","kit_rights"]:
+			if not data.get(key) is Array or data[key].size()!=4:
+				return false
+		for i in 4:
+			var kit = data.kits[i]
+			var rights = data.kit_rights[i]
+			if not _integer(kit) or kit>3 or not _integer(rights) or rights>15:
+				return false
+			if kit and not (int(rights) & (1<<int(kit))):
+				return false
 	var raids = data.get("heist_scores",[0,0])
 	if not raids is Array or raids.size()!=2 or not _integer(raids[0]) or not _integer(raids[1]):
 		return false
+	if data.has("frontier"):
+		var f = data.frontier
+		if not f is Dictionary or not _integer(f.get("crown_ms",0)):
+			return false
+		if not _integer(f.get("held")) or f.held>15:
+			return false
+		if not _integer(f.get("clears")) or not _integer(f.get("dispute"),-1) or f.dispute>3:
+			return false
+		if not _integer(f.get("remaining")) or f.remaining>2 or (f.dispute<0)!=(f.remaining==0):
+			return false
+		if f.dispute>=0 and not (int(f.held) & (1<<int(f.dispute))):
+			return false
+		if not f.get("scores") is Array or f.scores.size()!=4:
+			return false
+		for score in f.scores:
+			if not _integer(score):
+				return false
 	var contracts = data.get("contract_scores",[])
 	if data.has("contract_scores"):
 		if not contracts is Array or contracts.size()!=4:

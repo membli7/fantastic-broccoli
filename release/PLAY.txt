@@ -5,6 +5,38 @@ Keep NairobiUnderground.pck next to it with the same name. If you want a
 desktop shortcut, create one to the EXE instead of moving the EXE alone.
 No installation, account or internet connection is needed.
 
+OPEN ROAD   /   HIGHWAY TERRITORIES
+At Junction Garage, press B and use A or D to select City jobs.
+Press 5 to switch between the city and the four highway territories.
+Choose 1–4 to start. T retries. B on the result returns to the board.
+
+1   RIDGE   /   Glass Run   /   KSh 550
+Stop at two transfer arches on A1 for 1.5 seconds each. Keep new impact
+wear at 8 or less. Repairing the car cannot undo cargo damage.
+2   EASTBANK   /   Pulse Check   /   KSh 700
+Hit three A2 speed bands in order. Aim for 95, 150 and 110 km/h.
+3   SKYLINE   /   Lane Shift   /   KSh 950
+Cross six narrow A1 gates. A defence mirrors the lane sequence.
+4   AFTERGLOW   /   Last Voltage   /   KSh 1,200
+Break from the patrol. Choose at the A2 tunnel entrance. Stay above
+90 km/h for two continuous seconds inside while charging.
+Left lane   Release W, S and Shift. Exit at 160 km/h or more.
+Right lane  Nitro refills. Boost for two seconds and exit at 210 km/h
+            or more for KSh 350 extra.
+
+Each secure sector adds KSh 50 to your next territory mission. After
+every second clear, rivals may dispute a different sector you hold.
+Win there for KSh 250 extra or lose it after two wins elsewhere.
+Failures, pauses and time away never advance this counter. Watch the
+highway map header for the owner. Existing city districts keep their
+own income and timed defence challenges.
+
+Secure all four with no disputes to reveal 6 on the territory board.
+Crown Circuit runs north on A1, around North Turn and south on A2.
+Pass all five gates on the left carriageway. Nitro refills at each
+split. Earn KSh 2,500 within 165 seconds, 2,000 within 200 or 1,500
+within 255. A completed circuit stays unlocked. Your best time saves.
+
 DISTRICT INCOME AND RIVAL CHALLENGES
 Earn money automatically for every 60 seconds of play per district.
 Bridge pays KSh 40, Soko pays KSh 60 and Junction pays KSh 80.
@@ -43,7 +75,9 @@ With a teammate, Night Stakes is 2v2. Press 5 on the race board to
 choose who starts in the front row. The first car through each gate
 scores a point for its team. Take two of three points and drive through
 every gate yourself to win. Press F once within 65 m of your partner to
-refill both tanks and signal a boost. Use Shift + W to burn your nitro.
+refill both tanks. Zuri holds both tanks full for two extra seconds.
+Kamau also restores punctured tyres. Amani extends the call to 140 m.
+Use Shift + W to burn your nitro.
 
 Team wins take districts from rival crews. Mint marks your districts on
 the city map. The rival colour returns if you lose the defence, withdraw,
@@ -76,6 +110,11 @@ Press V at Junction Garage to preview changes to your current vehicle.
 You can also press V from the garage menu or any idle board page.
 1 changes paint, 2 rims, 3 body kit, 4 engine stage and 5 underglow.
 Press Enter to fit the preview. Q goes back and B closes without fitting.
+6 cycles one auxiliary kit per car. Enter buys and fits the preview.
+Fast refill   KSh 550    Recharge in 9 seconds after the normal delay
+Run-flat      KSh 700    Puncture recovery in 3 seconds
+Reinforced    KSh 850    Reduce impact wear by 30% before rounding
+Refit a purchased kit on that car for free. Loaned cars keep their kit.
 Cosmetics are free. Engine stages cost KSh 350, 850 and 1,600 per car
 for 8%, 17% and 28% more power. Pay only the difference to upgrade.
 You can refit an unlocked stage for free. Compare the current and
@@ -170,8 +209,8 @@ SUPRA TURBO
 The six-speed gearbox shifts automatically. Watch the gear beside the
 nitro gauge. Lift off W to coast and use S to brake before corners.
 Allow about 50 metres to stop from 112 km/h on a level road.
-The stock limiter is 257 km/h. The district has short straights and a
-50 km/h speed limit. Engine upgrades and nitro are game modifications.
+The stock limiter is 257 km/h. Engine upgrades and nitro raise it.
+In free roam, speed alone never triggers a chase.
 
 NORTH HIGHWAYS
 From Junction Garage head north past the matatu stage. Stay straight
@@ -179,8 +218,8 @@ under the A1 Ridge sign instead of turning right onto the bridge.
 The A2 Eastern entrance is north of Soko. Each highway has a 4.2 km
 straight with two lanes each way. Keep left of the double yellow lines.
 Both roads meet at North Turn. Watch the minimap for the braking warning
-and slow to 80 km/h before the bend. The highway limit is 110 km/h.
-Highway patrols can see farther. Watch for roadblocks in the inner lane.
+and slow to 80 km/h before the bend. Check traffic ahead.
+Highway patrols can see farther. Either lane can be blocked.
 Both highways carry cars, SUVs and matatus. Slower vehicles keep left.
 Watch amber indicators before a pass or a return to the left lane.
 Drivers react to fast approaches and police. If a lane is blocked,
@@ -214,15 +253,17 @@ Press G again to cancel. Driving and pursuit timers continue during repairs.
 Visit Junction Garage for upgrades and race selection.
 
 TRAFFIC POLICE
-Keep left, stay at or below 50 km/h and yield at occupied zebra crossings.
-Police give you 0.75 seconds to correct speeding and 1.5 seconds to correct
-wrong-way driving. The closed race is exempt.
+Keep left and yield at occupied zebra crossings. Wrong-way driving
+for 1.5 seconds can draw police. Some contracts retain speed rules.
+In free roam, press P while driving to invite a pursuit. Escape at
+Heat 2 for KSh 300 or Heat 3 for KSh 650. Ordinary chases pay nothing.
+Getting stopped can cost KSh 100. Outstanding fines reduce payouts.
 
 Heat rises when police see you driving above 14.4 km/h. After 10 seconds
 an interceptor joins. At 22 seconds, watch for a yellow roadblock on the
 map. Steer around the parked patrol using the open lane. It joins the
 chase when you approach or after 9 seconds. On highway straights,
-watch for Move LEFT or Hold lane. Check traffic before changing lanes.
+watch for Move LEFT, Move RIGHT or Hold lane. Check traffic before changing lanes.
 The roadblock warning stays visible during the escape countdown.
 
 On highway straights above 115 km/h, an interceptor can take the lane
@@ -249,7 +290,8 @@ to the next bridge or tunnel. The minimap marks cover in teal and the
 helicopter with a crosshair.
 
 Drive beneath a bridge (BRG) or enter a tunnel (TUN) to break the beam.
-Air searching indicates a brief break in tracking.
+Air searching means the beam is sweeping your last reported course.
+The amber ring shows the search area. Stay clear until contact breaks.
 Air contact lost means the helicopter has lost sight. Ground patrols
 can still follow you. Use the 700 m tunnels to build a gap and stay
 hidden for the full escape timer. If police keep sight of you, another

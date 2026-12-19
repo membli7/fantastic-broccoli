@@ -3,6 +3,10 @@ extends Node3D
 const Road = preload("res://world/Highway.gd")
 const RANGE := 148.0
 const BREAK_TIME := 0.32
+const SEARCH_TIME := 3.6
+var course := Vector3.ZERO
+var last_fix := Vector3.ZERO
+var under_cover := false
 var highway: Road
 var tracking := false
 var lost := 0.0
@@ -27,6 +31,7 @@ func launch(police) -> void:
 	position = Vector3(center+heading*19,18,car.position.z-heading*90)
 	velocity.z = -heading*car.forward_speed()*0.72
 	aim = car.position
+	last_fix = aim
 	if DisplayServer.get_name()!="headless":
 		_build(police)
 
@@ -34,9 +39,13 @@ func tick(dt: float, car: RigidBody3D, driving: bool) -> void:
 	age += dt
 	var target := car.global_position+Vector3.UP*0.65
 	var eye := global_position-Vector3.UP*1.25
-	var clear := driving and lost<BREAK_TIME and target.distance_squared_to(eye)<RANGE*RANGE
+	var sweeping := lost>=BREAK_TIME
+	var clear := driving and not under_cover and target.distance_squared_to(eye)<RANGE*RANGE
+	if sweeping:
+		clear = clear and aim.distance_to(target)<6.0
 	# Deck edges can admit a diagonal ray through a portal even under a roof.
-	if clear and absf(target.x-center)<Road.WIDTH*0.5 and highway.covered(-target.z):
+	if absf(target.x-center)<Road.WIDTH*0.5 and highway.covered(-target.z):
+		under_cover = true
 		clear = false
 	if clear:
 		var ray := PhysicsRayQueryParameters3D.create(eye,target,1)
@@ -45,6 +54,8 @@ func tick(dt: float, car: RigidBody3D, driving: bool) -> void:
 	# the hidden driver. Even a short bridge lets a fast car slip away.
 	if clear:
 		lost = 0
+		last_fix = target
+		course = car.linear_velocity.slide(Vector3.UP).limit_length(78)
 		var desired := target+car.linear_velocity*0.045
 		aim = aim.lerp(desired,1-exp(-dt*19))
 		var station := Vector3(center+heading*(19+2*sin(age*0.67)),15+sin(age*1.25),target.z-55*heading)
@@ -55,7 +66,8 @@ func tick(dt: float, car: RigidBody3D, driving: bool) -> void:
 		# Coast during brief occlusions, then climb away without reading the hidden car.
 		if lost>=BREAK_TIME:
 			velocity = velocity.move_toward(Vector3(0,7,0),dt*13)
-		aim += velocity.slide(Vector3.UP)*dt
+		# A moving search cone follows the last observation. A deck breaks lock for good.
+		aim = last_fix+course*lost+Vector3.RIGHT*12*sin(maxf(0,lost-BREAK_TIME)*3.6)
 	position += velocity*dt
 	rotation = Vector3(-0.12,atan2(-velocity.x,heading*maxf(5,absf(velocity.z))),-velocity.x*0.025)
 	tracking = clear and lost==0 and aim.distance_to(target)<5.5
@@ -65,9 +77,9 @@ func tick(dt: float, car: RigidBody3D, driving: bool) -> void:
 	tail.rotate_x(51*dt)
 	beacon.visible = fmod(age,1.0)<0.12
 	sound.volume_db = -4-14*minf(1,lost)
-	lamp.visible = tracking
+	lamp.visible = tracking or (lost>0 and not under_cover and eye.distance_to(aim)<RANGE)
 	mist.visible = tracking
-	if tracking:
+	if lamp.visible:
 		lamp.global_position = eye+velocity*dt
 		lamp.look_at(aim,Vector3.UP)
 		mist.queue_redraw()

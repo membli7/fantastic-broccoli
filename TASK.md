@@ -255,3 +255,13 @@ Reviewed phase2 at 6ca4b79 in the cloud. The Windows release folder was untouche
 - [x] Correct two outdated tests. Verify ownership before staking a defence and verify the loaned build during it. Attach the sound test to a car so it can read the model.
 - [x] Godot 4.8 Linux source, headless at 60 fixed FPS. All 18 runs passed with no script errors in the final logs. Run with a writable build directory and NAIROBI_PREVIEW set to its absolute path. Use godot --headless --fixed-fps 60 --script tests/WireRun.gd -- --direction for the new checks. Also passed WireRun default, ops, teams, crew, turf, city, races and showroom, PoliceRun default, fines and maneuvers, PursuitRun, SpeedRun, HandlingRun, Framework and DistrictRun playtest and night.
 - [ ] Windows playtest at 1280 × 720. Check banner overlap with simultaneous heat, roadblock and air messages, spotlight alignment at both tunnel portals, workshop readability, engine audio and post-impact pursuit difficulty. Rebuild Fresh Standalone on Windows after review.
+
+## 19 Dec 2026 - Open Road and highway territories
+
+Based on def67d3 on fix/phase2-pursuit-and-crew. Controls and reward details are in release/PLAY.txt.
+
+- [x] Free roam has no speed enforcement. P invites a pursuit with Heat 2 and 3 escape bounties. Highway patrols split their search, commit to a lane for barricades and sweep the last observed course by air. Deck cover breaks the aircraft lock.
+- [x] Added four highway sectors, mission records, rival disputes, defence bonuses and the unlockable Crown Circuit. City turf stays independent. Saves without frontier or kit fields load with defaults.
+- [x] Added three workshop kits with per-car ownership, crew loan support and purchase rollback. F now has distinct crew effects for Zuri, Kamau and Amani.
+- [x] Godot 4.8 headless source checks on Linux. The previous 18 checks and eight FrontierRun cases passed. Run tests/FrontierRun.gd with -- followed by 0, 1, 2, 3, "3 surge" (two arguments), --systems, --tactics or --crown. Use the same fixed 60 FPS and build directory as above. Both Last Voltage routes passed with distinct payouts. Crown Circuit finished in 218.15 seconds with a saved Bronze time. The heist driver now takes the open lane at a roadblock. Two consecutive crew runs passed after the change.
+- [ ] Test the rendered territory board, air search ring and kit text at 720p, check traffic and pursuit difficulty by hand, then rebuild the Windows package in place. The cloud run did not modify the existing executable or PCK.

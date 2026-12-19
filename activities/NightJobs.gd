@@ -1,9 +1,9 @@
 extends Node
 
 const Board = preload("res://ui/WireBoard.gd")
-const TITLES := ["Pirate Radio","Route 33","Soko Slide","Dead Air","Last Fare","Road Survey","Side Channel","Double Booking","Soko Switch","Lost Masters","Night Stakes"]
-const PAY := [450,600,550,900,300,350,750,400,1250,1750]
-const LIMITS := [52,55,45,60,95,65,68,75,125,145,105]
+const TITLES := ["Pirate Radio","Route 33","Soko Slide","Dead Air","Last Fare","Road Survey","Side Channel","Double Booking","Soko Switch","Lost Masters","Night Stakes","Glass Run","Pulse Check","Lane Shift","Last Voltage","Crown Circuit"]
+const PAY := [450,600,550,900,300,350,750,400,1250,1750,0,550,700,950,1200,1500]
+const LIMITS := [52,55,45,60,95,65,68,75,125,145,105,85,60,52,55,255]
 var race := preload("res://activities/StreetRace.gd").new()
 var calls := preload("res://activities/TurfCalls.gd").new()
 var ops := preload("res://activities/CrewOps.gd").new()
@@ -11,6 +11,8 @@ const START := [Vector3(55,0.64,-405),Vector3(322.5,0.64,-620),Vector3(57,0.64,-
 	Vector3(57,0.64,-164),Vector3(322.5,0.64,-620),Vector3(322.5,0.64,-620),Vector3(55,0.64,-410),
 	Vector3(308,0.64,-250),Vector3(308,0.64,-250)]
 const BUYER_PAY := 850
+var frontier := preload("res://activities/Frontier.gd").new()
+var frontier_open := false
 var page := 0
 var prior_page := 0
 var contracts: bool:
@@ -87,11 +89,14 @@ func can_open() -> bool:
 	return not busy() and job.story.available() and job.story.stage==0 and not job.story.menu and not job.story.mobile and job.story.at_garage() and job.police.patrols.is_empty()
 
 func write(data: Dictionary) -> void:
+	data.frontier = frontier.record()
 	data.wire_scores = best.duplicate()
 	data.contract_scores = records.duplicate()
 	data.crew_trust = trust
 	data.fleet = auction.owned
 	data.ride = auction.selected
+	data.kits = car.workshop.kits.duplicate()
+	data.kit_rights = car.workshop.unlocked.duplicate()
 	data.builds = car.workshop.builds.duplicate(true)
 	data.getaway = car.workshop.getaway
 	data.heist_scores = raid.scores.duplicate()
@@ -107,6 +112,7 @@ func write(data: Dictionary) -> void:
 			data.player = on_foot.duplicate()
 
 func load_record(data: Dictionary) -> void:
+	frontier.restore(data.get("frontier",{}))
 	race.league.restore(data)
 	calls.restore(data.get("turf",{}))
 	ops.restore(data.get("crew_ops",{}))
@@ -220,6 +226,8 @@ func _input(event: InputEvent) -> void:
 			page = prior_page
 		elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_ENTER:
 			car.workshop.install(job)
+		elif event.is_action_pressed("shop_6"):
+			car.workshop.cycle_kit()
 		else:
 			for i in 5:
 				if event.is_action_pressed("shop_"+str(i+1)):
@@ -242,6 +250,14 @@ func _input(event: InputEvent) -> void:
 	elif index>=0 and index!=10 and event.is_action_pressed("event_retry"):
 		command = str(index)
 	elif menu:
+		if page==1 and frontier_open and frontier.unlocked() and event.is_action_pressed("shop_6"):
+			command = "15"
+			get_viewport().set_input_as_handled()
+			return
+		if page==1 and event.is_action_pressed("shop_5"):
+			frontier_open = not frontier_open
+			get_viewport().set_input_as_handled()
+			return
 		if event.is_action_pressed("move_left") or event.is_action_pressed("move_right"):
 			auction.close()
 			page = posmod(page+(1 if event.is_action_pressed("move_right") else -1),4)
@@ -260,7 +276,7 @@ func _input(event: InputEvent) -> void:
 						car.workshop.next_getaway(job,ops.fleet(auction.owned))
 					get_viewport().set_input_as_handled()
 					return
-				command = str(i+4*page)
+				command = str(i+11 if page==1 and frontier_open else i+4*page)
 		if command=="":
 			return
 	elif index>=0 and result!="" and event.is_action_pressed("night_jobs"):
@@ -294,7 +310,7 @@ func _start(choice: int) -> void:
 		on_foot = [] if job.transfer.seated else job._pose(job.player,job.player.get_node("Runner").rotation.y)
 	_cleanup()
 	index = choice
-	illicit = index==6 or index>=8
+	illicit = index in [6,8,9,10,13,14]
 	meter = ""
 	fraction = 0
 	menu = false
@@ -311,6 +327,9 @@ func _start(choice: int) -> void:
 	points = 0
 	if index==10:
 		race.setup(self)
+	elif index>=11:
+		car.select_model(auction.selected)
+		frontier.setup(self)
 	else:
 		car.select_model(car.workshop.getaway if index>=8 else auction.selected)
 		job.story._seat(START[index],-PI/2 if index>=8 else 0)
@@ -381,6 +400,9 @@ func _finish(success: bool, reason: String) -> void:
 	if not success:
 		return
 	var score := maxi(1,points+roundi((LIMITS[index]-time)*10))
+	if index>=11:
+		summary += "\n"+frontier.settle(self,score)
+		return
 	if index>=8:
 		var id := index-8
 		var old_score: int = raid.scores[id]
@@ -458,6 +480,7 @@ func tick(dt: float) -> void:
 		countdown = 0
 		_finish(false,"You withdrew.")
 	elif action=="open" and can_open():
+		frontier_open = false
 		menu = true
 	elif action.is_valid_int() and (index>=0 or (menu and job.story.at_garage())):
 		_start(int(action))
@@ -511,6 +534,7 @@ func tick(dt: float) -> void:
 				3: _blackout(dt)
 				8,9: raid.tick(self,dt)
 				10: race.tick(self,dt)
+				11,12,13,14,15: frontier.tick(self,dt)
 				_: _contract(dt)
 	board.visible = not job.story.mobile
 	board.queue_redraw()

@@ -27,6 +27,7 @@ var lenses: Array[StandardMaterial3D] = []
 var flash_side := 0
 var direct_sight := false
 var sight_velocity := Vector3.ZERO
+var search_role := -1
 var tactic := ""
 var target_x := 0.0
 var target_speed := 0.0
@@ -143,14 +144,20 @@ func tick(dt: float, chase: bool, visible: bool, elapsed: float) -> void:
 		if not visible and motorway and unseen<1.6:
 			# Continue along the last observed heading through short occlusions.
 			last += Vector2(sight_velocity.x,-sight_velocity.z)*minf(1.6,unseen+0.55)
-		if unseen>=8:
+		if search_role>=0 and not visible and unseen>=1.6:
+			# Fan out along the last reported route, without querying the hidden car.
+			var middle := path.get_closest_offset(last)
+			var reach := minf(1.0,(unseen-1.6)/2.0)
+			var sweep: float = [0.0,1.0,-1.0][search_role]*(55 if motorway else 19)
+			last = path.sample_baked(clampf(middle+sweep*reach,0,end))
+		elif unseen>=8:
 			# Sweep the road on either side of the last observation.
 			var middle := path.get_closest_offset(last)
 			var direction := 1 if crew%2 else -1
 			last = path.sample_baked(clampf(middle+direction*12*cos((unseen-8)*0.45),0,end))
 		if visible or p.distance_to(last)<25 or near>end-2 or near>=path.get_closest_offset(last):
 			goal = last
-		limit = pursuit_speed if visible else 10.0
+		limit = pursuit_speed if visible else (24.0 if motorway and search_role>=0 and unseen<2.5 else 10.0)
 		if tactic!="":
 			# Aim along the straight even when screening a car behind us.
 			goal = Vector2(target_x,p.y+signf(body.basis.z.z)*maxf(10,speed*0.46))

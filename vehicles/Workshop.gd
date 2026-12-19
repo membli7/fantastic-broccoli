@@ -14,6 +14,12 @@ const COST := [0,350,850,1600]
 const POWER := [1.0,1.08,1.17,1.28]
 const EXTRA_SPEED := [0.0,3.0,6.0,9.0]
 const BASE := [0,0,0,0,0,0]
+const KITS := ["Stock","Fast refill","Run-flat","Reinforced"]
+const DETAILS := ["No auxiliary kit","Nitro recharges in 9 s","Tyre recovery in 3 s","30% less impact wear"]
+const PRICES := [0,550,700,850]
+var kits := [0,0,0,0]
+var unlocked := [0,0,0,0]
+var preview_kit := 0
 var builds := []
 var draft := []
 var message := ""
@@ -40,12 +46,16 @@ static func valid(data: Variant) -> bool:
 
 func load_record(data: Dictionary) -> void:
 	getaway = int(data.get("getaway",0))
+	for i in 4:
+		kits[i] = int(data.get("kits",[0,0,0,0])[i])
+		unlocked[i] = int(data.get("kit_rights",[0,0,0,0])[i])
 	if data.has("builds"):
 		for i in 4:
 			for j in BASE.size():
 				builds[i][j] = int(data.builds[i][j])
 
 func begin(id: int) -> void:
+	preview_kit = kits[id]
 	draft = builds[id].duplicate()
 	message = ""
 
@@ -53,20 +63,33 @@ func cycle(i: int) -> void:
 	draft[i] = (draft[i]+1)%OPTIONS[i].size()
 	message = ""
 
+func cycle_kit() -> void:
+	preview_kit = (preview_kit+1)%KITS.size()
+	message = ""
+
+func kit_cost(id: int) -> int:
+	return 0 if unlocked[id] & (1<<preview_kit) else PRICES[preview_kit]
+
 func price() -> int:
 	return maxi(0,COST[draft[3]]-COST[draft[5]])
 
 func install(job) -> void:
 	var id: int = job.car.model
-	var due := price()
+	var due := price()+kit_cost(id)
 	if due>job.ksh:
 		message = "Need KSh %d more" % (due-job.ksh)
 		return
+	var old_kit: int = kits[id]
+	var rights: int = unlocked[id]
+	kits[id] = preview_kit
+	unlocked[id] |= 1<<preview_kit
 	var previous: Array = builds[id]
 	builds[id] = draft.duplicate()
 	builds[id][5] = maxi(draft[3],draft[5])
 	job.ksh -= due
 	if not job.checkpoint():
+		kits[id] = old_kit
+		unlocked[id] = rights
 		builds[id] = previous
 		job.ksh += due
 		message = "Save failed. No charge."
