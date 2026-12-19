@@ -4,7 +4,9 @@ func _initialize() -> void:
 	slot = "res://build/wire-%d.json" % OS.get_process_id()
 	await _scene()
 	var passed: bool
-	if "--turf" in OS.get_cmdline_user_args():
+	if "--ops" in OS.get_cmdline_user_args():
+		passed = await _ops()
+	elif "--turf" in OS.get_cmdline_user_args():
 		passed = await _turf()
 	elif "--teams" in OS.get_cmdline_user_args():
 		passed = await _teams()
@@ -29,6 +31,68 @@ func _initialize() -> void:
 	else:
 		push_error("Night Wire failed at "+stage)
 	quit(0 if passed else 1)
+
+func _ops() -> bool:
+	var job = main.get_node("BeforeKickoff")
+	var w = job.jobs
+	var ops = w.ops
+	w.race.league.roster = 7
+	w.auction.owned = 15
+	job.ksh = 2000
+	car.workshop.builds[1] = [3,2,2,2,1,2]
+	car.workshop.getaway = 1
+	stage = "Training and loan"
+	for key in [KEY_U,KEY_4,KEY_1,KEY_5]:
+		await _key(key)
+	job.store.locked = true
+	await _key(KEY_1)
+	await _key(KEY_2)
+	job.store.locked = false
+	if w.page!=7 or job.ksh!=2000 or ops.level[0] or ops.loan[0]!=-1 or car.workshop.getaway!=1:
+		return false
+	await _key(KEY_1)
+	await _key(KEY_2)
+	if job.ksh!=1800 or ops.level[0]!=1 or ops.loan[0]!=1 or car.workshop.getaway!=0:
+		return false
+	if DisplayServer.get_name()!="headless":
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://build/crew-ops.png")
+		return true
+	stage = "Parallel dispatch"
+	w.auction.choose(job,1)
+	await _key(KEY_4)
+	await _key(KEY_2)
+	if w.auction.selected!=0 or ops.loan[0]!=1 or ops.route[0]!=0 or w.calls.available(w,0):
+		return false
+	for key in [KEY_Q,KEY_2,KEY_5,KEY_2,KEY_4,KEY_B]:
+		await _key(key)
+	if ops.route[1]!=1 or ops.loan[1]!=2 or w.menu:
+		return false
+	ops.results[0] = 3
+	ops.results[1] = 1
+	ops.advance(w,44)
+	stage = "Resume attacks"
+	if not job.checkpoint():
+		return false
+	await _reload()
+	job = main.get_node("BeforeKickoff")
+	w = job.jobs
+	ops = w.ops
+	if ops.level[0]!=1 or ops.route[1]!=1 or ops.results[0]!=3:
+		return false
+	w._start(5)
+	for tick in 500:
+		await physics_frame
+	stage = "Takeover during Road Survey"
+	if not w.running() or w.race.league.territory!=1 or ops.away(1) or ops.reports[1]=="" or w.calls.clocks[0]<=0:
+		return false
+	await _reload()
+	w = main.get_node("BeforeKickoff").jobs
+	stage = "Loaned teammate build"
+	for key in [KEY_U,KEY_4,KEY_1,KEY_ENTER,KEY_ENTER]:
+		await _key(key)
+	var mate = w.race.league.mate
+	return w.race.league.territory==1 and mate and mate.body.model==1 and mate.body.workshop.builds[1]==car.workshop.builds[1]
 
 func _turf() -> bool:
 	var job = main.get_node("BeforeKickoff")
