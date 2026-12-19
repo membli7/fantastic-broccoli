@@ -86,6 +86,11 @@ func _physics_process(delta: float) -> void:
 	if challenge != "":
 		_holding = false
 		_elapsed = 0.0
+	if challenge=="countdown" and router.active_actor()==Router.Actor.PLAYER:
+		foot_input.emit(Vector2.ZERO,false,false)
+		_jump = false
+		_interact = false
+		return
 	if challenge == "passing":
 		_jump = false
 		_interact = false

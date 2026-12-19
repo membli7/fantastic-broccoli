@@ -141,6 +141,8 @@ func hint() -> String:
 
 
 func interact() -> bool:
+	if jobs.heist_live():
+		return jobs.raid.interact(jobs)
 	if jobs.busy() or story.menu or (story.stage==2 and story.countdown>0):
 		return true
 	if story.stage:
@@ -248,7 +250,7 @@ func _display() -> void:
 	var goal: String = TITLES[step]
 	if step == 2 and not transfer.seated:
 		target = car.position
-		goal = "Enter the Supra"
+		goal = "Enter your car"
 	if step == 3 and not _in_lot():
 		target = PARK
 		if not transfer.seated:
@@ -283,7 +285,7 @@ func _display() -> void:
 		caption = jobs.status()
 		marker.hide()
 	elif jobs.can_open():
-		caption += "\n[B]  Night Wire    /    8 jobs   •   Legal and illegal"
+		caption += "\n[B] Jobs • Heists • Auctions    [V] Workshop    [U] Street races"
 	if fines_due>0 and not jobs.busy() and events.active=="" and story.stage==0:
 		caption += "\nFines due   KSh %d   /   Up to 50%% of payouts" % fines_due
 	if objective.text != caption:

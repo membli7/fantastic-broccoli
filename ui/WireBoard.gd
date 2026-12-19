@@ -8,7 +8,10 @@ const BRIEFS := [
 	"Pick up a passenger and drive across the bridge to Soko.",
 	"Scan the highway at two speeds before the survey ends.",
 	"Steal a relay feed from a moving vehicle. Outrun the patrol.",
-	"Deliver to the clinic or sell to a broker for KSh 850."
+	"Deliver to the clinic or risk a chase for the broker.",
+	"Meet Nia, identify the right case and get back to your car.",
+	"Sync with Nia, recover the missing tapes and escape on A2.",
+	"Beat the rival through both mint gates and the gold finish."
 ]
 const TIPS := [
 	"Mint gives 1. Gold gives 2 above 120 km/h.",
@@ -18,7 +21,10 @@ const TIPS := [
 	"Stop for 2 seconds at both arches. Stay under 50 km/h.",
 	"Hold 55–75, then 85–105 km/h. Sirens cancel the job.",
 	"Pull alongside for 4 seconds. Then spend 5 seconds at 150+ km/h.",
-	"Stay under 110 until the split. Left is legal. Right starts a chase."
+	"Stay under 110 until the split. Left is legal. Right starts a chase.",
+	"E to get out, inspect and board. Shift to sprint. Watch for decoys.",
+	"Press E on green at the console. Stay close while Nia packs.",
+	"Police join mid-race. Hold Shift + W for nitro. Q twice forfeits."
 ]
 const TYPES := ["LEGAL","LEGAL","ILLEGAL","YOUR CALL"]
 const TEAL := Color("63f4d3")
@@ -27,6 +33,57 @@ const PAPER := Color("f2f7ff")
 const MUTED := Color("a4bbcd")
 var jobs
 var card := StyleBoxFlat.new()
+var showroom: SubViewport
+var display_body: Node3D
+var shown := -1
+var look := []
+var mounts := []
+
+func preview(id: int, dt: float, build := []) -> void:
+	if shown!=id:
+		shown = id
+		mounts.clear()
+		look = []
+		if showroom:
+			showroom.queue_free()
+			showroom = null
+		if id<0:
+			return
+		showroom = SubViewport.new()
+		showroom.size = Vector2i(576,300)
+		showroom.own_world_3d = true
+		showroom.transparent_bg = true
+		add_child(showroom)
+		var lens := Camera3D.new()
+		showroom.add_child(lens)
+		lens.projection = Camera3D.PROJECTION_ORTHOGONAL
+		lens.size = 2.95
+		lens.position = Vector3(0,2.9,8)
+		lens.look_at(Vector3(0,0.11,0))
+		for yaw in [-35,135]:
+			var light := DirectionalLight3D.new()
+			showroom.add_child(light)
+			light.rotation_degrees = Vector3(-42,yaw,0)
+			light.light_energy = 1.45
+		var shell = jobs.car.auction_body(id)
+		display_body = shell
+		showroom.add_child(shell)
+		shell.rotation.y = -0.93
+		for ray in jobs.car.rays:
+			var wheel := RayCast3D.new()
+			wheel.enabled = false
+			shell.add_child(wheel)
+			wheel.position = Vector3(ray.position.x,-0.302,ray.position.z)
+			mounts.append(wheel)
+			shell.make_wheel(wheel,jobs.car.spec.wheel_radius)
+	if id>=0:
+		if build!=look and not build.is_empty():
+			display_body.call("style",build,id)
+			display_body.call("condition",jobs.car.damage,(jobs.car.upgrades&8)!=0)
+			for mount in mounts:
+				display_body.call("make_wheel",mount,jobs.car.spec.wheel_radius,build[1])
+			look = build.duplicate()
+		display_body.rotate_y(dt*0.42)
 
 func setup(source: Node) -> void:
 	jobs = source
@@ -54,8 +111,26 @@ func _draw() -> void:
 		draw_rect(Rect2(30+i*4,41-bar/2,2,bar),TEAL)
 	_text(114,49,"NIGHT WIRE",24,PAPER)
 	if jobs.menu:
-		_text(343,46,"A / D     "+("01   Radio      [ 02   City jobs ]" if jobs.contracts else "[ 01   Radio ]      02   City jobs"),17,TEAL)
-		_text(32,83,"Earn cash every shift. Legal clients cancel if police give chase. First clear adds 10 REP." if jobs.contracts else "Rebuild the station mix. Each first clear unlocks a track, cash and 10 REP.",16,MUTED)
+		if jobs.page==6:
+			_roster()
+			return
+		if jobs.page==5:
+			_race()
+			return
+		if jobs.page==4:
+			_workshop()
+			return
+		_text(211,46,"U  Races      A / D",15,MUTED)
+		for tab in 4:
+			_text(370+tab*94,46,["Radio","City jobs","Heists","Auctions"][tab],16,TEAL if jobs.page==tab else MUTED)
+		if jobs.page>=2:
+			_club()
+			return
+		if jobs.contracts:
+			_text(32,83,"Legal jobs build crew trust. Sirens cancel them." if jobs.trust<2 else "Press H at Heat 2 for air diversion and a full nitro tank.",16,MUTED)
+			_text(513,83,"GHOST CONVOY   READY" if jobs.trust==2 else "CREW TRUST     %d / 2" % jobs.trust,15,TEAL)
+		else:
+			_text(32,83,"Rebuild the station mix. Each first clear unlocks a track, cash and 10 REP.",16,MUTED)
 		for i in 4:
 			var slot := i+4 if jobs.contracts else i
 			var accent := GOLD if jobs.contracts and i>=2 else TEAL
@@ -68,7 +143,7 @@ func _draw() -> void:
 			if jobs.contracts:
 				if jobs.records[i]:
 					_text(345,y+28,"Best %d" % jobs.records[i],14,MUTED)
-				_text(615,y+30,"KSh 400 / 850" if i==3 else "KSh %d" % jobs.PAY[slot],16,PAPER)
+				_text(615,y+30,"KSh %d / %d" % [jobs.city_pay(7),jobs.city_pay(7,true)] if i==3 else "KSh %d" % jobs.city_pay(slot),16,PAPER)
 				_text(615,y+56,TYPES[i],13,accent)
 				continue
 			var award := "Best %d" % jobs.best[i] if jobs.best[i] else "KSh %d" % jobs.PAY[i]
@@ -80,15 +155,188 @@ func _draw() -> void:
 		var i: int = jobs.index
 		_text(540,47,jobs.TITLES[i].to_upper(),18,GOLD)
 		if jobs.result=="":
-			_text(32,99,BRIEFS[i],20,PAPER)
-			_text(32,136,TIPS[i],18,MUTED)
-			_text(32,195,"START IN   %d" % ceili(jobs.countdown),23,TEAL)
+			if i==10 and jobs.race.league.mate:
+				_text(32,99,"First car through each gate earns one point. Take two and finish.",19,PAPER)
+				_text(32,136,"F within 65 m refills both tanks once. Shift + W boosts your car.",17,MUTED)
+			else:
+				_text(32,99,BRIEFS[i],20,PAPER)
+				_text(32,136,TIPS[i],18,MUTED)
+			_text(32,195,"Q again to forfeit" if i==10 and jobs.race.forfeit>0 else "START IN   %d" % ceili(jobs.countdown),23,TEAL)
 		else:
-			_text(32,93,jobs.result,23,TEAL if jobs.result.ends_with("COMPLETE") else GOLD)
+			_text(32,93,jobs.result,23,TEAL if jobs.result.ends_with("COMPLETE") or jobs.result=="RACE WON" else GOLD)
 			var lines: PackedStringArray = jobs.summary.split("\n")
 			for j in lines.size():
 				_text(32,128+26*j,lines[j],18,PAPER)
-			_text(32,201,"T   Retry          B   Missions          Q   Return to garage",17,MUTED)
+			var actions := "T   Retry          B   Missions          Q   Return to garage"
+			if i==10:
+				actions = "Q   Return to your starting point" if jobs.race.personal else "B   Race board          Q   Return to garage"
+			_text(32,201,actions,17,MUTED)
+
+func _roster() -> void:
+	var league = jobs.race.league
+	var calls = jobs.calls
+	var pick: int = league.choice
+	_text(318,47,"CREW ROSTER",19,TEAL)
+	_text(590,47,"KSh %d" % jobs.job.ksh,18,GOLD)
+	for i in 3:
+		var y := 70+i*65
+		var hired: bool = (league.roster & (1<<i))!=0
+		draw_rect(Rect2(26,y,718,59),Color("174047") if pick==i else Color("102737"))
+		if pick==i:
+			draw_rect(Rect2(26,y,4,59),TEAL)
+		_text(44,y+35,str(i+1),19,TEAL)
+		_text(83,y+25,league.NAMES[i]+"    /    "+jobs.car.MODELS[league.CARS[i]],17,PAPER)
+		_text(83,y+47,league.STYLE[i],14,MUTED)
+		var price := "KSh %d" % league.FEES[i] if league.FEES[i] else "Free"
+		var state := ("Active" if league.partner==i else "Recruited") if hired else price
+		_text(604,y+35,"Defending" if calls.sent==i else state,16,TEAL if hired else GOLD)
+	_text(34,291,"DISTRICT",13,MUTED)
+	_text(156,291,"CONTROL",13,MUTED)
+	_text(300,291,"KSh / MIN",13,MUTED)
+	_text(420,291,"PERK",13,MUTED)
+	for i in 3:
+		var y := 316+i*25
+		_text(34,y,league.ZONES[i],16,PAPER)
+		var holder: String = "YOUR CREW" if league.owns(i) else league.Driver.CREWS[i]
+		_text(156,y,"CONTESTED" if calls.zone==i else holder,15,GOLD if calls.zone==i else TEAL if league.owns(i) else Color(league.Driver.COLORS[i]))
+		var rate := str(calls.RENT[i])
+		if league.owns(i):
+			rate += "   •   %ds" % ceili(calls.PERIOD-calls.clocks[i])
+		_text(300,y,rate,15,TEAL if league.owns(i) else MUTED)
+		_text(420,y,league.PERKS[i],15,MUTED)
+	var prompt := "Return to solo racing"
+	if pick>=0:
+		prompt = ("Select " if league.roster & (1<<pick) else "Recruit ")+league.NAMES[pick]+" for 2v2"
+	_text(33,410,league.notice if league.notice else prompt,18,GOLD)
+	_text(33,465,"1–3   Driver       4   Solo       Enter   Confirm       Q   Back",17,PAPER)
+
+func _race() -> void:
+	var r = jobs.race
+	var c: int = r.crew
+	var cash: int = r.STAKES[r.bet]
+	var color := Color(r.Driver.COLORS[c])
+	var team: bool = r.league.partner>=0
+	_text(310,47,"NIGHT STAKES",19,TEAL)
+	_text(590,47,"KSh %d" % jobs.job.ksh,18,GOLD)
+	draw_rect(Rect2(26,76,360,237),Color("112939"))
+	draw_rect(Rect2(26,76,360,4),color)
+	_text(44,111,"2    "+jobs.car.MODELS[r.ride].to_upper(),18,PAPER)
+	if showroom and shown==r.ride:
+		draw_texture_rect(showroom.get_texture(),Rect2(29,113,354,184),false)
+	if team:
+		_text(45,302,"5    Front row   /   "+(r.league.NAMES[r.league.partner] if r.league.lead else "You"),16,TEAL)
+	_text(410,101,"1    "+r.Driver.CREWS[c],22,color)
+	_text(410,133,r.ROUTES[c],18,PAPER)
+	_text(410,161,"%d m    /    " % r.LENGTH[c]+("Best %.2f s" % (r.times[c]/1000.0) if r.times[c] else "No time yet"),16,MUTED)
+	_text(410,205,"3    "+r.stake_text(jobs),18,GOLD)
+	var reward := "KSh %d" % r.winnings(jobs)
+	if cash<0 and r.winnings(jobs)==0:
+		reward = jobs.car.MODELS[r.PRIZE[c]]
+	_text(410,239,"Win   +"+reward+"    /    +10 REP",16,TEAL)
+	if team:
+		_text(410,270,"2v2   /   "+r.league.NAMES[r.league.partner]+"   •   "+("Defend " if r.league.owns(c) else "Take ")+r.league.ZONES[c],16,TEAL)
+		_text(410,299,r.league.PERKS[c],15,MUTED)
+	else:
+		_text(410,270,"Keep your car if you win" if cash<0 else "Winner also gets the stake back",15,MUTED)
+	var warning := "Free run   /   No stake at risk. Police fines and damage still apply."
+	if cash:
+		warning = "Lose, quit or reload and you lose your "+("car." if cash<0 else "stake.")
+	var hint := "Two mint gates. One gold finish. Police chase both drivers mid-race."
+	if team:
+		hint = "First at each gate scores. Win two gates and cross the finish yourself."
+		if r.league.owns(c):
+			warning = "Lose, quit or reload and you lose "+r.league.ZONES[c]+(" and your car." if cash<0 else " and your stake." if cash else ".")
+	var locked: bool = cash<0 and jobs.auction.owned==(1<<r.ride)
+	if locked:
+		warning = "Pink slips locked   /   Own two cars to enter."
+		hint = "Your last car is protected. Choose free entry or a cash wager."
+	_text(31,348,warning,17,GOLD if cash else PAPER)
+	_text(31,386,r.message if r.message else hint,16,MUTED)
+	_text(31,429,"1   Rival       2   Car       3   Stake       4   Recruit / select teammate",16,MUTED)
+	_text(31,471,"3   Change stake          Q   Board          B   Close" if locked else "Enter   Confirm & race          Q   Board          B   Close",18,PAPER)
+
+func _workshop() -> void:
+	var car = jobs.car
+	var bench = car.workshop
+	var build: Array = bench.draft
+	var tune: int = build[3]
+	var due: int = bench.price()
+	var wallet: int = jobs.job.ksh
+	_text(311,47,"WORKSHOP    /    "+car.MODELS[car.model].to_upper(),18,TEAL)
+	_text(602,47,"KSh %d" % wallet,18,GOLD)
+	draw_rect(Rect2(24,83,395,308),Color("112939"))
+	_text(43,116,"JUNCTION CUSTOMS",15,MUTED)
+	if showroom and shown==car.model:
+		draw_texture_rect(showroom.get_texture(),Rect2(25,127,392,204),false)
+	var speed: float = car.LIMITS[car.model]+bench.EXTRA_SPEED[tune]+(4 if car.upgrades&1 else 0)
+	_text(43,350,"+%d%% power" % roundi((bench.POWER[tune]-1)*100),20,TEAL)
+	_text(225,350,"%d km/h" % roundi(speed*3.6),20,PAPER)
+	_text(43,375,"Engine tune",14,MUTED)
+	_text(225,375,"Limiter before wear",14,MUTED)
+	for i in 5:
+		var y := 83+i*63
+		draw_rect(Rect2(435,y,310,56),Color("122c3d"))
+		_text(450,y+35,str(i+1),20,TEAL)
+		_text(481,y+23,bench.LABELS[i],14,MUTED)
+		_text(481,y+46,bench.OPTIONS[i][build[i]],18,PAPER)
+		if i==0 or i==4:
+			var hex: String = bench.COLORS[build[i]] if i==0 else bench.LIGHTS[build[i]]
+			if hex!="":
+				draw_circle(Vector2(712,y+28),12,Color(hex))
+		elif i==3:
+			_text(627,y+34,"KSh %d" % due if due else "Owned",15,GOLD)
+	_text(28,426,bench.message if bench.message!="" else "Cosmetics are free. Engine prices credit earlier stages.",16,GOLD if due>wallet else MUTED)
+	_text(28,472,"1–5   Cycle      Enter   Fit%s      Q   Back      B   Close" % (" for KSh %d" % due if due else " free"),17,PAPER)
+
+func _club() -> void:
+	var sale = jobs.auction
+	var wallet: int = jobs.job.ksh
+	var raid = jobs.raid
+	if jobs.page==2:
+		_text(32,83,"Kito watches the street. Nia takes the bag. You drive the getaway.",16,MUTED)
+		for i in 2:
+			var y := 105+i*106
+			draw_rect(Rect2(25,y,720,98),Color("112939"))
+			_text(42,y+37,str(i+1),24,GOLD)
+			_text(85,y+32,jobs.TITLES[8+i],22,PAPER)
+			_text(85,y+59,BRIEFS[8+i],16,MUTED)
+			_text(85,y+83,"%d s    /    Best %d    /    On foot + getaway" % [jobs.LIMITS[8+i],raid.scores[i]],14,TEAL)
+			_text(609,y+32,"KSh %d" % (jobs.PAY[8+i]-(200 if raid.quiet else 0)),17,GOLD)
+		_text(38,362,"3    "+("Lookout   /   Kito delays backup for KSh 200" if raid.quiet else "Rush   /   Keep the full cut, face earlier backup"),18,TEAL)
+		var getaway: int = jobs.car.workshop.getaway
+		_text(38,401,"4    Getaway   /   "+jobs.car.MODELS[getaway],18,PAPER)
+		_text(84,428,"Buy another car at Auctions" if sale.owned==1 else "Cycle owned cars",14,MUTED)
+		if showroom and shown==getaway:
+			draw_texture_rect(showroom.get_texture(),Rect2(502,321,228,119),false)
+	elif sale.lot>=0:
+		var id: int = sale.lot
+		draw_rect(Rect2(25,96,720,276),Color("112939"))
+		_text(50,151,"LOT 0%d    /    %s" % [id,jobs.car.MODELS[id]],26,PAPER)
+		_text(50,186,sale.NOTES[id],17,MUTED)
+		_text(50,252,"KSh %d" % (sale.price if sale.leading else sale.price+50),37,TEAL if sale.leading else GOLD)
+		_text(260,248,"Leading bid" if sale.leading else "Next bid",18,MUTED)
+		if showroom and shown==id:
+			draw_texture_rect(showroom.get_texture(),Rect2(437,173,288,150),false)
+		_text(614,151,"%.1f s" % sale.seconds,21,GOLD)
+		_text(50,304,sale.message,18,PAPER)
+		draw_rect(Rect2(50,335,660*sale.seconds/10,5),TEAL)
+		_text(38,421,"Space    Bid       Q    Withdraw       Only the winning bid is charged",17,PAPER)
+	else:
+		_text(32,83,"Choose an owned car or open an auction. Press V to customise your current car.",16,MUTED)
+		for i in 4:
+			var y := 105+75*i
+			draw_rect(Rect2(25,y,720,69),Color("112939"))
+			draw_rect(Rect2(25,y,7,69),Color(["ff681c","ffd43a","137983","944ce5"][i]))
+			_text(45,y+43,str(i+1),22,TEAL)
+			_text(84,y+28,jobs.car.MODELS[i],20,PAPER)
+			_text(84,y+52,sale.NOTES[i],15,MUTED)
+			_text(420,y+40,"%d km/h" % roundi(jobs.car.LIMITS[i]*3.6),16,MUTED)
+			var owned: bool = (sale.owned & (1<<i))!=0
+			var label := "Driving" if sale.selected==i else "Select" if owned else "From KSh %d" % sale.OPEN[i]
+			_text(580,y+40,label,16,TEAL if owned else GOLD)
+		_text(35,429,sale.message,16,GOLD)
+	_text(34,474,"1 – 4   Choose       B   Close" if sale.lot<0 else "Westlands Motor Exchange",17,PAPER)
+	_text(580,474,"KSh %d" % wallet,17,TEAL)
 
 func _meter() -> void:
 	var fraction := 0.0

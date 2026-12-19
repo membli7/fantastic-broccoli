@@ -36,6 +36,31 @@ var chain_time := 0.0
 var reward_time := 0.0
 var approaching := {}
 const PASS_WINDOW := 8.0
+var convoy := 0.0
+var extended := false
+
+func crew_ready() -> bool:
+	return job.jobs.trust==2 and job.transfer.seated and patrols.size()>=2 and job.jobs.index!=3
+
+func call_crew() -> bool:
+	if not crew_ready():
+		return false
+	job.jobs.trust = 0
+	if not job.checkpoint():
+		job.jobs.trust = 2
+		return false
+	convoy = 12
+	extended = false
+	_clear_chain()
+	job.car.nitro = 1
+	job.car.nitro_depleted = false
+	if air:
+		air.queue_free()
+		air = null
+	job.transfer.rig.air_view = false
+	air_delay = 0
+	# Existing road hazards remain live. Only new coordinated attacks are delayed.
+	return true
 
 func setup(owner_job: Node) -> void:
 	job = owner_job
@@ -136,6 +161,10 @@ func _spawn(lane: Curve2D, point: Vector2, distance: float, block: bool, screen 
 			p.x = middle+(2.5 if point.x>=middle else -2.5)
 		spawn = Vector3(p.x,0.64,-p.y)
 		var clear := spawn.distance_to(job.car.position)>18
+		var race = job.jobs.race
+		for racer in [race.rival,race.league.mate,race.league.wing]:
+			if racer and spawn.distance_to(racer.body.position)<10:
+				clear = false
 		if fast and not life.motorway.clear_at(spawn,14):
 			clear = false
 		if screen and not tactics.clear_approach(life.motorway,spawn,heading.y,job.car.forward_speed()-9):
@@ -177,6 +206,10 @@ func _spawn(lane: Curve2D, point: Vector2, distance: float, block: bool, screen 
 		unit.body.spec.acceleration = 7.5
 		unit.body.spec.speed_limit = 60
 		unit.pursuit_speed = 42
+	equip_unit(unit,lamps)
+	return true
+
+func equip_unit(unit: Driver, lights: Array[OmniLight3D]) -> void:
 	var shell = unit.body.get_node("Bodywork")
 	shell.panel(Vector3(0,0.98,0),Vector3(1.25,0.08,0.27),Color("10192c"))
 	for side in [-1,1]:
@@ -191,7 +224,7 @@ func _spawn(lane: Curve2D, point: Vector2, distance: float, block: bool, screen 
 		lens.material_override.emission_enabled = true
 		lens.material_override.emission = light.light_color
 		unit.lenses.append(lens.material_override)
-		lamps.append(light)
+		lights.append(light)
 	if DisplayServer.get_name()!="headless":
 		var siren := AudioStreamPlayer3D.new()
 		siren.stream = life._loop(6)
@@ -200,8 +233,6 @@ func _spawn(lane: Curve2D, point: Vector2, distance: float, block: bool, screen 
 		unit.siren = siren
 		unit.body.add_child(siren)
 		siren.play()
-
-	return true
 
 func _callout(message: String) -> void:
 	radio = message
@@ -263,6 +294,9 @@ func _clean_passes(dt: float) -> void:
 				passes += 1
 				chain_time = PASS_WINDOW
 				if passes==3:
+					if convoy>0 and not extended:
+						convoy += 5
+						extended = true
 					passes = 0
 					reward_time = 1.6
 					car.nitro = minf(1,car.nitro+0.3)
@@ -291,6 +325,7 @@ func _air_support(dt: float, driving: bool, reported: bool) -> bool:
 	return air.tracking
 
 func _chase(dt: float) -> void:
+	convoy = maxf(0,convoy-dt)
 	_clean_passes(dt)
 	elapsed += dt
 	radio_time -= dt
@@ -315,7 +350,7 @@ func _chase(dt: float) -> void:
 			observers.append(patrol)
 			close = close or distance<10
 	var spotted := not observers.is_empty()
-	var aerial := _air_support(dt,driving,spotted)
+	var aerial := convoy<=0 and _air_support(dt,driving,spotted)
 	job.transfer.rig.air_view = aerial
 	spotted = spotted or aerial
 	if spotted:
@@ -328,7 +363,7 @@ func _chase(dt: float) -> void:
 			roadblock.tag.text = "POLICE"
 			roadblock = null
 			_callout("Block released   /   Third car in pursuit")
-	tactics.update(self,dt,driving and spotted)
+	tactics.update(self,dt,driving and spotted and convoy<=0)
 	for patrol in patrols:
 		if patrol==roadblock:
 			patrol.body.park()
@@ -337,7 +372,7 @@ func _chase(dt: float) -> void:
 			patrol.seen = last_seen
 			patrol.unseen = 0
 		patrol.tick(dt,true,observers.has(patrol),elapsed)
-	if driving and spotted and speed>4:
+	if driving and spotted and speed>4 and convoy<=0:
 		_escalate(dt)
 	stopped = stopped+dt if close and speed<0.6 else 0
 	var escape_time := ESCAPE_TIME if driving else 5.0
@@ -358,7 +393,7 @@ func _chase(dt: float) -> void:
 		tint = Color("ff7884")
 	elif radio_time>0:
 		status = radio
-	elif patrols.size()<3 and driving and speed>4:
+	elif convoy<=0 and patrols.size()<3 and driving and speed>4:
 		var next := BACKUP_AT if patrols.size()==1 else BLOCK_AT
 		if pressure<next:
 			status = "%s in %d s   /   Break sight" % ["Backup" if patrols.size()==1 else "Roadblock",ceili(next-pressure)]
@@ -369,6 +404,10 @@ func _chase(dt: float) -> void:
 		banner.text += "\nAIR TRACKING   /   "+(cover if cover!="" else "Break sight")
 	elif air and air.lost>=0.32 or air_delay>8:
 		banner.text += "\nAir contact lost"
+	if convoy>0:
+		banner.text += "\nGHOST CONVOY   %.1f s   /   " % convoy + ("+5 s secured" if extended else "%d/3 passes for +5 s" % passes)
+	elif crew_ready():
+		banner.text += "\nH   Ghost Convoy   /   Air diversion + nitro"
 	banner.reset_size()
 	if stopped>=STOP_TIME:
 		banner.text = _issue_fine()
@@ -392,6 +431,8 @@ func _issue_fine() -> String:
 	return "Stopped   /   KSh %d paid\nKSh %d due from future payouts" % [paid,job.fines_due]
 
 func _reset() -> void:
+	convoy = 0
+	extended = false
 	job.transfer.rig.air_view = false
 	if air:
 		air.queue_free()

@@ -1,14 +1,24 @@
 extends Node
 
 const Board = preload("res://ui/WireBoard.gd")
-const TITLES := ["Pirate Radio","Route 33","Soko Slide","Dead Air","Last Fare","Road Survey","Side Channel","Double Booking"]
-const PAY := [450,600,550,900,300,350,750,400]
-const LIMITS := [52,55,45,60,95,65,68,75]
+const TITLES := ["Pirate Radio","Route 33","Soko Slide","Dead Air","Last Fare","Road Survey","Side Channel","Double Booking","Soko Switch","Lost Masters","Night Stakes"]
+const PAY := [450,600,550,900,300,350,750,400,1250,1750]
+const LIMITS := [52,55,45,60,95,65,68,75,125,145,105]
+var race := preload("res://activities/StreetRace.gd").new()
+var calls := preload("res://activities/TurfCalls.gd").new()
+var ops := preload("res://activities/CrewOps.gd").new()
 const START := [Vector3(55,0.64,-405),Vector3(322.5,0.64,-620),Vector3(57,0.64,-164),Vector3(55,0.64,-410),
-	Vector3(57,0.64,-164),Vector3(322.5,0.64,-620),Vector3(322.5,0.64,-620),Vector3(55,0.64,-410)]
+	Vector3(57,0.64,-164),Vector3(322.5,0.64,-620),Vector3(322.5,0.64,-620),Vector3(55,0.64,-410),
+	Vector3(308,0.64,-250),Vector3(308,0.64,-250)]
 const BUYER_PAY := 850
-var contracts := false
+var page := 0
+var prior_page := 0
+var contracts: bool:
+	get: return page==1
+var raid := preload("res://activities/CrewRaid.gd").new()
+var auction := preload("res://activities/MotorAuction.gd").new()
 var records := [0,0,0,0]
+var trust := 0
 var illicit := false
 var meter := ""
 var fraction := 0.0
@@ -49,6 +59,7 @@ func setup(owner_job: Node) -> void:
 	traffic = job.police.life.motorway
 	job.hud.add_child(board)
 	board.setup(self)
+	calls.setup(job)
 	add_child(radio)
 	job.district.add_child(gates)
 	job.district.add_child(tag)
@@ -66,8 +77,11 @@ func busy() -> bool:
 func running() -> bool:
 	return index>=0 and result=="" and countdown<=0
 
+func heist_live() -> bool:
+	return index in [8,9] and running() and raid.stage<4
+
 func suppress_patrols() -> bool:
-	return busy() and (index<3 or not running())
+	return busy() and (index<3 or not running() or heist_live() or (index==10 and not race.police_live))
 
 func can_open() -> bool:
 	return not busy() and job.story.available() and job.story.stage==0 and not job.story.menu and not job.story.mobile and job.story.at_garage() and job.police.patrols.is_empty()
@@ -75,6 +89,16 @@ func can_open() -> bool:
 func write(data: Dictionary) -> void:
 	data.wire_scores = best.duplicate()
 	data.contract_scores = records.duplicate()
+	data.crew_trust = trust
+	data.fleet = auction.owned
+	data.ride = auction.selected
+	data.builds = car.workshop.builds.duplicate(true)
+	data.getaway = car.workshop.getaway
+	data.heist_scores = raid.scores.duplicate()
+	data.street_times = race.times.duplicate()
+	race.league.write(data)
+	data.turf = calls.record()
+	data.crew_ops = ops.record()
 	# A mid-run autosave keeps the garage as the return point.
 	if index>=0:
 		data.car = origin.duplicate()
@@ -83,6 +107,22 @@ func write(data: Dictionary) -> void:
 			data.player = on_foot.duplicate()
 
 func load_record(data: Dictionary) -> void:
+	race.league.restore(data)
+	calls.restore(data.get("turf",{}))
+	ops.restore(data.get("crew_ops",{}))
+	if data.has("street_times"):
+		for i in 3:
+			race.times[i] = int(data.street_times[i])
+	auction.owned = int(data.get("fleet",1))
+	auction.selected = int(data.get("ride",0))
+	car.workshop.load_record(data)
+	car.select_model(auction.selected)
+	if auction.selected==0:
+		car.apply_build()
+	if data.has("heist_scores"):
+		for i in 2:
+			raid.scores[i] = int(data.heist_scores[i])
+	trust = int(data.get("crew_trust",0))
 	if data.has("contract_scores"):
 		for i in 4:
 			records[i] = int(data.contract_scores[i])
@@ -90,35 +130,147 @@ func load_record(data: Dictionary) -> void:
 		for i in 4:
 			best[i] = int(data.wire_scores[i])
 
+func open_workshop() -> void:
+	if not menu and not can_open():
+		return
+	prior_page = page
+	page = 4
+	menu = true
+	car.workshop.begin(car.model)
+
 func _input(event: InputEvent) -> void:
 	if get_tree().paused or job.transfer.ticket or not job.initialized or job.story.mobile:
+		return
+	if calls.zone>=0 and not menu and not job.story.menu and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_X,KEY_N,KEY_Y]:
+		calls.respond(self,event.physical_keycode)
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_F and index==10 and running():
+		race.league.call_boost(self)
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_U and auction.lot<0 and page<4 and (menu or can_open()):
+		page = 5
+		menu = true
+		race.ride = auction.selected
+		race.bet = 0
+		race.message = ""
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_V and auction.lot<0 and page!=4 and (menu or can_open()):
+		open_workshop()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.physical_keycode==KEY_H and event.pressed and not event.echo:
+		if job.police.call_crew():
+			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("wire_radio"):
 		radio.enabled = not radio.enabled
 		job.transfer.notice.emit("Night Wire   /   "+("On" if radio.enabled else "Muted"))
+	elif menu and page==7 and not event.is_action_pressed("night_jobs"):
+		if event.is_action_pressed("event_leave"):
+			page = 6
+		else:
+			for i in 4:
+				if event.is_action_pressed("shop_"+str(i+1)):
+					ops.change(self,race.league.choice,i+1)
+	elif menu and page==6 and not event.is_action_pressed("night_jobs"):
+		if event.is_action_pressed("event_leave"):
+			page = 5
+		elif event.is_action_pressed("shop_5"):
+			var id := race.league.choice
+			if id<0 or not (race.league.roster & (1<<id)):
+				race.league.notice = "Select a hired driver first."
+			else:
+				page = 7
+				ops.notice = ""
+				ops.target = id
+				for j in 3:
+					var district := (id+j)%3
+					if not race.league.owns(district) and not ops.route.has(district):
+						ops.target = district
+						break
+		elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_ENTER:
+			if race.league.select_driver(job):
+				page = 5
+				race.message = ""
+		else:
+			for i in 4:
+				if event.is_action_pressed("shop_"+str(i+1)):
+					race.league.choice = i if i<3 else -1
+					race.league.notice = ""
+	elif menu and page==5 and not event.is_action_pressed("night_jobs"):
+		if event.is_action_pressed("event_leave"):
+			page = 0
+		elif event.is_action_pressed("shop_4"):
+			page = 6
+			race.league.choice = maxi(0,race.league.partner)
+			race.league.notice = ""
+		elif event.is_action_pressed("shop_5") and race.league.partner>=0:
+			race.league.lead = not race.league.lead
+		elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_ENTER:
+			command = "race"
+		else:
+			for i in 3:
+				if event.is_action_pressed("shop_"+str(i+1)):
+					race.cycle(self,i)
+	elif menu and page==4 and not event.is_action_pressed("night_jobs"):
+		if event.is_action_pressed("event_leave"):
+			page = prior_page
+		elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_ENTER:
+			car.workshop.install(job)
+		else:
+			for i in 5:
+				if event.is_action_pressed("shop_"+str(i+1)):
+					car.workshop.cycle(i)
+	elif menu and auction.lot>=0:
+		if event.is_action_pressed("handbrake"):
+			auction.bid(job)
+		elif event.is_action_pressed("event_leave") or event.is_action_pressed("night_jobs"):
+			auction.close()
+		else:
+			return
 	elif event.is_action_pressed("night_jobs") and (menu or can_open()):
 		command = "close" if menu else "open"
+	elif index==10 and result=="" and event.is_action_pressed("event_leave"):
+		if race.forfeit>0:
+			command = "forfeit"
+		race.forfeit = 3
 	elif busy() and event.is_action_pressed("event_leave"):
 		command = "close"
-	elif index>=0 and event.is_action_pressed("event_retry"):
+	elif index>=0 and index!=10 and event.is_action_pressed("event_retry"):
 		command = str(index)
 	elif menu:
 		if event.is_action_pressed("move_left") or event.is_action_pressed("move_right"):
-			contracts = not contracts
+			auction.close()
+			page = posmod(page+(1 if event.is_action_pressed("move_right") else -1),4)
 			get_viewport().set_input_as_handled()
 			return
 		for i in 4:
 			if event.is_action_pressed("shop_"+str(i+1)):
-				command = str(i+4 if contracts else i)
+				if page==3:
+					auction.choose(job,i)
+					get_viewport().set_input_as_handled()
+					return
+				if page==2 and i>=2:
+					if i==2:
+						raid.quiet = not raid.quiet
+					else:
+						car.workshop.next_getaway(job,ops.fleet(auction.owned))
+					get_viewport().set_input_as_handled()
+					return
+				command = str(i+4*page)
 		if command=="":
 			return
 	elif index>=0 and result!="" and event.is_action_pressed("night_jobs"):
-		command = "board"
+		command = "close" if index==10 and race.personal else "board"
 	else:
 		return
 	get_viewport().set_input_as_handled()
 
 func _cleanup() -> void:
+	race.clear()
 	job.police._reset()
 	job.police.banner.hide()
 	job.police.result_time = 0
@@ -136,12 +288,13 @@ func _cleanup() -> void:
 	tag.hide()
 
 func _start(choice: int) -> void:
+	board.preview(-1,0)
 	if index<0:
 		origin = job._pose(car,car.rotation.y)
 		on_foot = [] if job.transfer.seated else job._pose(job.player,job.player.get_node("Runner").rotation.y)
 	_cleanup()
 	index = choice
-	illicit = index==6
+	illicit = index==6 or index>=8
 	meter = ""
 	fraction = 0
 	menu = false
@@ -156,12 +309,18 @@ func _start(choice: int) -> void:
 	danger = 0
 	covered = false
 	points = 0
-	job.story._seat(START[index],0)
+	if index==10:
+		race.setup(self)
+	else:
+		car.select_model(car.workshop.getaway if index>=8 else auction.selected)
+		job.story._seat(START[index],-PI/2 if index>=8 else 0)
 	car.freeze = true
 	car.nitro = 1
 	car.nitro_depleted = false
 	job.transfer.notice.emit("")
-	if index==0:
+	if index in [8,9]:
+		raid.setup(self)
+	elif index==0:
 		_radio_gate()
 	elif index==2:
 		job.police.life.race_closure(true)
@@ -179,8 +338,15 @@ func _start(choice: int) -> void:
 		_arch(Vector3(57.5,0,-730),4.85,GOLD,"BROKER",0)
 
 func _leave() -> void:
+	if page==4:
+		page = prior_page
+	if page in [5,6,7]:
+		page = 0
+	auction.close()
+	board.preview(-1,0)
 	if index>=0:
 		_cleanup()
+		car.select_model(auction.selected)
 		job.story._seat(Vector3(origin[0],origin[1],origin[2]),origin[3])
 		if not on_foot.is_empty():
 			job.transfer.reset_event_player(Vector3(on_foot[0],on_foot[1],on_foot[2]))
@@ -193,6 +359,10 @@ func _leave() -> void:
 	job.transfer.controls.challenge = ""
 	board.hide()
 
+func city_pay(id: int, broker := false) -> int:
+	var base: int = BUYER_PAY if id==7 and broker else PAY[id]
+	return base+(100 if race.league.owns(1) else 0)
+
 func _finish(success: bool, reason: String) -> void:
 	if not running():
 		return
@@ -204,20 +374,43 @@ func _finish(success: bool, reason: String) -> void:
 	summary = reason
 	_cleanup()
 	job.transfer.controls.challenge = "countdown"
+	if index==10:
+		result = "RACE WON" if success else "RACE LOST"
+		summary += "\n"+race.settle(self,success)
+		return
 	if not success:
 		return
 	var score := maxi(1,points+roundi((LIMITS[index]-time)*10))
+	if index>=8:
+		var id := index-8
+		var old_score: int = raid.scores[id]
+		raid.scores[id] = maxi(old_score,score)
+		var cut: int = PAY[index]-(200 if raid.quiet else 0)
+		var slip: String = job.save_reward(cut,15 if old_score==0 else 0)
+		if slip.is_empty():
+			raid.scores[id] = old_score
+			summary = "Save failed. Heist payout cancelled."
+		else:
+			summary += "\nYour cut   "+slip+"\nBest %d   /   B then D for auctions" % raid.scores[id]
+		return
 	if index>=4:
 		var slot := index-4
 		var previous: int = records[slot]
 		records[slot] = maxi(score,previous)
-		var cash_due: int = BUYER_PAY if index==7 and illicit else PAY[index]
+		var cash_due := city_pay(index,illicit)
+		var old_trust := trust
+		if index==7:
+			trust = maxi(0,trust-1) if illicit else 2
+		elif not illicit:
+			trust = mini(2,trust+1)
 		var payout: String = job.save_reward(cash_due,10 if previous==0 else 0)
 		if payout.is_empty():
+			trust = old_trust
 			records[slot] = previous
 			summary = "Save failed. Score and payout cancelled."
 			return
-		summary += "\n"+payout+"\n%d pts    /    Best %d" % [score,records[slot]]
+		var crew := "H at Heat 2   •   Ghost Convoy ready" if trust==2 else "Crew trust   %d / 2" % trust
+		summary += "\n"+payout+"\n%d pts    /    Best %d    /    %s" % [score,records[slot],crew]
 		return
 	var old: int = best[index]
 	var cash: int = PAY[index] if old==0 else 0
@@ -244,18 +437,57 @@ func tick(dt: float) -> void:
 	radio.mix_tracks(self,dt)
 	var action := command
 	command = ""
-	if action in ["close","board"]:
+	if action=="defend" and calls.zone>=0 and calls.sent<0 and calls.can_race(self) and car.linear_velocity.length()<0.5:
+		race.crew = calls.zone
+		race.ride = auction.selected
+		race.bet = 0
+		if race.enter(self,true):
+			_start(10)
+		else:
+			job.transfer.notice.emit(race.message)
+	elif action in ["close","board"]:
+		var back_to_race := action=="board" and index==10
 		_leave()
 		menu = action=="board"
+		if back_to_race:
+			page = 5
+	elif action=="race" and menu and page==5 and job.story.at_garage():
+		if race.enter(self):
+			_start(10)
+	elif action=="forfeit" and index==10:
+		countdown = 0
+		_finish(false,"You withdrew.")
 	elif action=="open" and can_open():
 		menu = true
 	elif action.is_valid_int() and (index>=0 or (menu and job.story.at_garage())):
 		_start(int(action))
 	if menu and not job.story.at_garage():
 		_leave()
+	calls.tick(self,dt)
 	if not busy():
 		return
+	if menu:
+		auction.tick(job,dt)
+		if page==7:
+			var id := race.league.choice
+			var loan: int = ops.loan[id]
+			if loan>=0:
+				board.preview(loan,dt,car.workshop.builds[loan])
+			else:
+				board.preview(race.league.CARS[id],dt,[2,1,1,0,1,0])
+		elif page==6:
+			board.preview(-1,dt)
+		elif page==5:
+			board.preview(race.ride,dt,car.workshop.builds[race.ride])
+		elif page==4:
+			board.preview(car.model,dt,car.workshop.draft)
+		elif page==2:
+			board.preview(car.workshop.getaway,dt,car.workshop.builds[car.workshop.getaway])
+		else:
+			board.preview(auction.lot,dt)
 	job.transfer.controls.challenge = "night_wire" if running() else "countdown"
+	if heist_live():
+		job.transfer.controls.challenge = "heist"
 	if menu or not running():
 		car.park()
 		if index>=0 and countdown>0:
@@ -270,13 +502,15 @@ func tick(dt: float) -> void:
 		if time>=LIMITS[index]:
 			_finish(false,"Time expired.")
 		elif car.global_basis.y.y<0.3:
-			_finish(false,"The Supra rolled.")
+			_finish(false,"The car rolled.")
 		else:
 			match index:
 				0: _radio()
 				1: _tail(dt)
 				2: _slide(dt)
 				3: _blackout(dt)
+				8,9: raid.tick(self,dt)
+				10: race.tick(self,dt)
 				_: _contract(dt)
 	board.visible = not job.story.mobile
 	board.queue_redraw()
@@ -284,7 +518,8 @@ func tick(dt: float) -> void:
 func status() -> String:
 	if menu:
 		return "NIGHT WIRE    /    JUNCTION GARAGE\nKSh %d     •     REP %d" % [job.ksh,job.reputation]
-	var header := "%s    /    %.1f s    /    T Retry   Q Leave" % [TITLES[index].to_upper(),LIMITS[index]-time]
+	var header := "%s    /    %.1f s    /    " % [TITLES[index].to_upper(),LIMITS[index]-time]
+	header += "Q Forfeit" if index==10 else "T Retry   Q Leave"
 	return header+"\n"+goal+("\n"+ticker if ttl>0 else "")
 
 func _flash(line: String) -> void:
@@ -413,7 +648,7 @@ func _contract(dt: float) -> void:
 			if phase==0:
 				meter = "CHOOSE A BUYER"
 				fraction = (north-410)/320
-				goal = "Left   Clinic KSh 400   /   Right   Broker KSh 850\nPick a lane in %d m   •   Limit 110" % ceili(730-north)
+				goal = "Left   Clinic %d + full trust   /   Right   Broker %d −1 trust\nPick a lane in %d m   •   Limit 110" % [city_pay(7),city_pay(7,true),ceili(730-north)]
 				if north>=730:
 					if x<50 or x>=60:
 						_finish(false,"You missed both buyers.")

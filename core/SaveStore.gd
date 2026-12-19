@@ -45,6 +45,40 @@ func _valid(data: Dictionary, version := VERSION) -> bool:
 	for score in scores:
 		if not _integer(score):
 			return false
+	if not _integer(data.get("crew_trust",0)) or data.get("crew_trust",0)>2:
+		return false
+	var fleet = data.get("fleet",1)
+	var ride = data.get("ride",0)
+	if not _integer(fleet,1) or fleet>15 or not _integer(ride) or ride>3:
+		return false
+	if not (int(fleet)&(1<<int(ride))):
+		return false
+	var times = data.get("street_times",[0,0,0])
+	for field in ["roster","territory"]:
+		if not _integer(data.get(field,0)) or data.get(field,0)>7:
+			return false
+	var partner = data.get("partner",-1)
+	if not _integer(partner,-1) or partner>2:
+		return false
+	if partner>=0 and not (int(data.get("roster",0)) & (1<<int(partner))):
+		return false
+	if data.has("turf") and not _valid_turf(data.turf,int(data.get("territory",0)),int(data.get("roster",0))):
+		return false
+	if not times is Array or times.size()!=3:
+		return false
+	for ms in times:
+		if not _integer(ms):
+			return false
+	var getaway = data.get("getaway",0)
+	if not _integer(getaway) or getaway>3 or not (int(fleet)&(1<<int(getaway))):
+		return false
+	if data.has("crew_ops") and not _valid_ops(data):
+		return false
+	if data.has("builds") and not preload("res://vehicles/Workshop.gd").valid(data.builds):
+		return false
+	var raids = data.get("heist_scores",[0,0])
+	if not raids is Array or raids.size()!=2 or not _integer(raids[0]) or not _integer(raids[1]):
+		return false
 	var contracts = data.get("contract_scores",[])
 	if data.has("contract_scores"):
 		if not contracts is Array or contracts.size()!=4:
@@ -70,6 +104,58 @@ func _valid(data: Dictionary, version := VERSION) -> bool:
 		return false
 	return data.get("mode") in ["foot","driving"] and _integer(data.get("best_ms")) and _integer(data.get("elapsed_ms"))
 
+
+func _valid_ops(data: Dictionary) -> bool:
+	var ops = data.crew_ops
+	if not ops is Dictionary:
+		return false
+	for field in ["level","loan","route","left","results","reports"]:
+		if not ops.get(field) is Array or ops[field].size()!=3:
+			return false
+	var reserved := (1<<int(data.get("ride",0))) | (1<<int(data.get("getaway",0)))
+	var zones := int(data.get("territory",0))
+	for i in 3:
+		if not _integer(ops.level[i]) or ops.level[i]>3 or not _integer(ops.loan[i],-1) or ops.loan[i]>3:
+			return false
+		if not _integer(ops.route[i],-1) or ops.route[i]>2 or not _bounded(ops.left[i],48):
+			return false
+		if not _integer(ops.results[i]) or ops.results[i]>7 or not ops.reports[i] is String or ops.reports[i].length()>64:
+			return false
+		if not (int(data.get("roster",0)) & (1<<i)) and (ops.level[i]>0 or ops.loan[i]>=0 or ops.route[i]>=0):
+			return false
+		if ops.loan[i]>=0:
+			var car := 1<<int(ops.loan[i])
+			if reserved & car or not (int(data.get("fleet",1)) & car):
+				return false
+			reserved |= car
+		if ops.route[i]>=0:
+			var zone := 1<<int(ops.route[i])
+			if zones & zone or data.get("partner",-1)==i or data.get("turf",{}).get("sent",-1)==i:
+				return false
+			zones |= zone
+	return true
+
+func _bounded(value: Variant, ceiling: float) -> bool:
+	return (value is float or value is int) and is_finite(value) and value>=0 and value<=ceiling
+
+func _valid_turf(turf: Variant, territory: int, roster: int) -> bool:
+	if not turf is Dictionary or not _integer(turf.get("zone"),-1) or not _integer(turf.get("sent"),-1):
+		return false
+	if turf.zone>2 or turf.sent>2 or not _bounded(turf.get("next"),190):
+		return false
+	if turf.zone>=0 and not (territory & (1<<int(turf.zone))):
+		return false
+	if turf.sent>=0 and (turf.zone<0 or not (roster & (1<<int(turf.sent)))):
+		return false
+	if not _bounded(turf.get("remaining"),24 if turf.sent>=0 else 90):
+		return false
+	for field in ["clocks","rolls"]:
+		if not turf.get(field) is Array or turf[field].size()!=3:
+			return false
+	for i in 3:
+		if not _bounded(turf.clocks[i],60) or not _integer(turf.rolls[i]) or turf.rolls[i]>99:
+			return false
+	return true
 
 func load_slot() -> Dictionary:
 	recovered = false

@@ -15,6 +15,9 @@ var enamel := ShaderMaterial.new()
 @onready var scars := Node3D.new()
 var paint := PAINT
 var glass := ShaderMaterial.new()
+var kit: Node3D
+var paint_trim: Node3D
+const Workshop = preload("res://vehicles/Workshop.gd")
 
 
 func part(parent: Node3D, mesh: Mesh, at: Vector3, color: Color) -> MeshInstance3D:
@@ -26,7 +29,14 @@ func part(parent: Node3D, mesh: Mesh, at: Vector3, color: Color) -> MeshInstance
 	var visual := MeshInstance3D.new()
 	visual.mesh = mesh
 	visual.material_override = materials[color]
-	parent.add_child(visual)
+	# Keep painted mirrors and spoilers out of the fixed vertex-colour batch.
+	if parent==self and color==paint:
+		if not paint_trim:
+			paint_trim = Node3D.new()
+			add_child(paint_trim)
+		paint_trim.add_child(visual)
+	else:
+		parent.add_child(visual)
 	visual.position = at
 	return visual
 
@@ -210,24 +220,94 @@ func condition(damage: int, striped: bool) -> void:
 	beams[1].light_energy = 3 if damage>=80 else 6
 
 
-func make_wheel(ray: RayCast3D, radius: float) -> void:
-	var hub := Node3D.new()
-	hub.name = "Hub"
-	ray.add_child(hub)
+func _aero(at: Vector3, size: Vector3, tint: Color) -> MeshInstance3D:
+	return part(kit,Coachwork.rounded(size,0.025),at,tint)
+
+func style(build: Array, model: int) -> void:
+	var shade := paint if build[0]==0 else Color(Workshop.COLORS[build[0]])
+	for finish in [enamel,glass]:
+		finish.set_shader_parameter("paint",shade)
+	if materials.has(paint):
+		materials[paint].albedo_color = shade
+	if kit:
+		kit.free()
+	kit = Node3D.new()
+	add_child(kit)
+	var end := 1.95 if model==1 else 2.12
+	var wide: bool = build[2]==2
+	if build[2]:
+		var lip := 1.99 if wide else 1.83
+		_aero(Vector3(0,-0.333,-end),Vector3(lip,0.075,0.39),DARK)
+		_aero(Vector3(0,-0.315,end),Vector3(lip,0.105,0.27),DARK)
+		for i in range(-3,4):
+			_aero(Vector3(i*0.2,-0.34,end+0.06),Vector3(0.032,0.15,0.32),DARK).rotation.x = -0.17
+		for s in [-1,1]:
+			_aero(Vector3(s*0.91,-0.283,0),Vector3(0.155,0.15,1.83),paint)
+			_aero(Vector3(s*0.935,-0.36,0),Vector3(0.19,0.045,1.95),DARK)
+			if wide:
+				for z in [-1.25,1.25]:
+					for j in 24:
+						var a := (j+0.5)*PI/24
+						var arch := BoxMesh.new()
+						arch.size = Vector3(0.16,0.091,0.061)
+						part(kit,arch,Vector3(s*0.916,-0.302+0.411*sin(a),z+0.411*cos(a)),paint).rotation.x = -a-PI/2
+				_aero(Vector3(s*0.88,-0.168,-end),Vector3(0.22,0.052,0.47),DARK).rotation.x = 0.28
+		Visual.combine(kit)
+	if build[4]:
+		var color := Color(Workshop.LIGHTS[build[4]])
+		var pool := MeshInstance3D.new()
+		var patch := PlaneMesh.new()
+		patch.size = Vector2(3.6,5.8)
+		var spill := ShaderMaterial.new()
+		spill.shader = preload("res://vehicles/Glow.gdshader")
+		spill.set_shader_parameter("tint",color)
+		spill.render_priority = 2
+		patch.material = spill
+		pool.mesh = patch
+		pool.position.y = -0.54
+		pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		kit.add_child(pool)
+		for s in [-1,1]:
+			var tube := _aero(Vector3(s*0.912,-0.386,0),Vector3(0.055,0.035,1.72),color)
+			var mat := StandardMaterial3D.new()
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.albedo_color = color
+			tube.material_override = mat
+			var glow := OmniLight3D.new()
+			glow.position = Vector3(s*0.81,-0.46,0)
+			glow.light_color = color
+			glow.omni_range = 1.6
+			glow.light_energy = 1.8
+			kit.add_child(glow)
+
+func make_wheel(ray: RayCast3D, radius: float, rim := 0) -> void:
+	var hub := ray.get_node_or_null("Hub")
+	if not hub:
+		hub = Node3D.new()
+		hub.name = "Hub"
+		ray.add_child(hub)
+	elif hub.get_meta("rim",0)==rim:
+		return
+	else:
+		hub.get_node("Wheel").free()
+	hub.set_meta("rim",rim)
 	var wheel := Node3D.new()
 	wheel.name = "Wheel"
 	hub.add_child(wheel)
-	for data in [[radius,0.26,DARK],[radius*0.67,0.27,ALLOY],[radius*0.596,0.28,DARK],[radius*0.21,0.305,ALLOY]]:
+	var metal: Color = [ALLOY,Color("d29649"),Color("384052"),Color("fff5d8")][rim]
+	var ring := 0.67 if rim==0 else 0.79
+	for data in [[radius,0.26,DARK],[radius*ring,0.27,metal],[radius*(ring-0.074),0.28,DARK],[radius*0.21,0.305,metal]]:
 		var disc := CylinderMesh.new()
 		disc.top_radius = data[0]
 		disc.bottom_radius = data[0]
 		disc.height = data[1]
 		disc.radial_segments = 32
 		part(wheel, disc, Vector3.ZERO, data[2]).rotation.z = PI/2
-	for i in 5:
+	var pairs: int = [5,3,10,4][rim]
+	for i in pairs:
 		var spoke := BoxMesh.new()
-		spoke.size = Vector3(0.294,0.022,0.368)
-		part(wheel, spoke, Vector3.ZERO, ALLOY).rotation.x = i * PI/5
+		spoke.size = Vector3(0.294,[0.022,0.052,0.015,0.073][rim],radius*2*(ring-0.045))
+		part(wheel, spoke, Vector3.ZERO, metal).rotation.x = i * PI/pairs
 	for i in 5:
 		var nut := CylinderMesh.new()
 		nut.top_radius = 0.011

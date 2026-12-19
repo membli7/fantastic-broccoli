@@ -46,6 +46,47 @@ var _refill_delay := 0.0
 var nitro_depleted := false
 var drifting := false
 var _slide := 0.0
+const MODELS := ["Supra","Jua RS","Kifaru ST","Violet GT"]
+const LIMITS := [SupraDrive.GOVERNOR,59.0,54.0,78.0]
+var model := 0
+var shells := {}
+const Workshop = preload("res://vehicles/Workshop.gd")
+var workshop := Workshop.new()
+
+func apply_build() -> void:
+	var build: Array = workshop.builds[model]
+	$Bodywork.style(build,model)
+	for ray in rays:
+		$Bodywork.make_wheel(ray,spec.wheel_radius,build[1])
+	configure(damage,upgrades)
+
+func auction_body(id: int):
+	if id==0:
+		return preload("res://vehicles/Supra.gd").new()
+	if id==1:
+		var hatch = preload("res://vehicles/Bodywork.gd").new()
+		hatch.paint = Color("ffd43a")
+		return hatch
+	var club = preload("res://vehicles/ClubCar.gd").new()
+	club.pickup = id==2
+	return club
+
+func select_model(id: int) -> void:
+	if model==id:
+		return
+	shells[model] = $Bodywork
+	$Bodywork.hide()
+	$Bodywork.name = "Stored"+str(model)
+	model = id
+	if not shells.has(id):
+		var shell = auction_body(id)
+		shell.name = "Bodywork"
+		add_child(shell)
+		shells[id] = shell
+	else:
+		shells[id].name = "Bodywork"
+		shells[id].show()
+	apply_build()
 
 
 func _ready() -> void:
@@ -87,9 +128,12 @@ func configure(wear: int, parts: int) -> void:
 	spec.grip = (1.12 if parts & 4 else 1.00) if wet else 1.15
 	spec.speed_limit = top-damage*0.035
 	if supra:
-		spec.speed_limit = (SupraDrive.GOVERNOR+(4.0 if parts & 1 else 0.0))*(1.0-damage*0.002)
-		spec.braking = 10.8 if parts & 2 else 9.95
+		var stage: int = workshop.builds[model][3]
+		spec.speed_limit = (LIMITS[model]+Workshop.EXTRA_SPEED[stage]+(4.0 if parts & 1 else 0.0))*(1.0-damage*0.002)
+		spec.acceleration *= [1.0,1.09,0.91,1.24][model]*Workshop.POWER[stage]
+		spec.braking = (10.8 if parts & 2 else 9.95)*[1.0,1.08,0.94,1.06][model]
 		spec.grip = (1.12 if parts & 4 else 1.025) if wet else 1.15
+		spec.grip *= [1.0,1.06,1.12,1.02][model]
 	$Bodywork.condition(damage,(parts & 8)!=0)
 
 func drive(turn: float, pedal: float, handbrake: bool, boost := false) -> void:

@@ -38,6 +38,12 @@ func _draw() -> void:
 	north = -driver.position.z
 	if north>=320:
 		_highway(job.district.highway,driver)
+		var race = job.jobs.race
+		for racer in [race.rival,race.league.wing,race.league.mate]:
+			if racer:
+				var dot := map(racer.body.position)
+				dot.y = clampf(dot.y,40,178)
+				draw_circle(dot,4,ICE if racer==race.league.mate else PINK)
 	else:
 		_city(job)
 	if story.target.is_finite() and north<320:
@@ -99,9 +105,12 @@ func _city(job) -> void:
 	draw_polyline(points,Color("93a9ce"),1,true)
 	draw_rect(Rect2(107,96,36,27),Color("21504f"))
 	draw_line(Vector2(145,101),Vector2(164,91),Color("54668a"),3)
-	caption(Vector2(73,54),"BRIDGE",PAPER,10)
-	caption(Vector2(111,90),"SOKO",PAPER,10)
-	caption(Vector2(57,175),"GARAGE",PAPER,10)
+	var league = job.jobs.race.league
+	for i in 3:
+		var point: Vector2 = [Vector2(73,54),Vector2(111,90),Vector2(57,175)][i]
+		var tint := ICE if league.owns(i) else Color(league.Driver.COLORS[i])
+		draw_circle(point+Vector2(-6,-4),3,tint)
+		caption(point,league.ZONES[i].to_upper(),tint,10)
 	for x in [42,163]:
 		draw_line(Vector2(x,67),Vector2(x,40),ICE,4)
 		caption(Vector2(x-7,36),"A1" if x==42 else "A2",ICE,11)

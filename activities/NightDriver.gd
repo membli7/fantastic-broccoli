@@ -30,6 +30,7 @@ var sight_velocity := Vector3.ZERO
 var tactic := ""
 var target_x := 0.0
 var target_speed := 0.0
+var pursuit_target: RigidBody3D
 
 func highway_mode(active: bool) -> void:
 	if active==motorway:
@@ -51,11 +52,11 @@ func highway_mode(active: bool) -> void:
 		body.spec.braking = city_braking
 		body.spec.grip = city_grip
 
-func _init(district: Node, route: Curve2D, id: int, lane: float, patrol := false) -> void:
+func _init(district: Node, route: Curve2D, id: int, lane: float, patrol := false, coupe := false) -> void:
 	path = route
 	crew = id
 	side = lane
-	body = MODEL.instantiate()
+	body = preload("res://vehicles/Supra.tscn").instantiate() if coupe else MODEL.instantiate()
 	if patrol:
 		traffic = district.get_node("StreetLife").motorway
 	body.race_rival = not patrol
@@ -157,7 +158,7 @@ func tick(dt: float, chase: bool, visible: bool, elapsed: float) -> void:
 			var gap := p.distance_to(last)
 			limit = minf(limit,maxf(0,gap-5.8)*1.15)
 			if motorway:
-				var lead := body.get_node("../../Hatchback") as RigidBody3D
+				var lead := pursuit_target if pursuit_target else body.get_node("../../Hatchback") as RigidBody3D
 				var pace := maxf(0,lead.linear_velocity.dot(-body.basis.z))
 				var clearance := gap-7-0.32*pace
 				limit = minf(body.spec.speed_limit,sqrt(maxf(0,pace*pace+15*clearance)))

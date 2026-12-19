@@ -63,7 +63,7 @@ func update(dt: float, speed: float, throttle: float, boost: bool, sliding: bool
 	if sliding:
 		target = maxf(target,5150+load*1200)
 	rpm = lerpf(rpm,minf(7350,target),1-exp(-dt*13))
-	motor.pitch_scale = rpm/2400.0
+	motor.pitch_scale = rpm/2400.0*[1.0,1.18,0.73,0.91][get_parent().model]
 	motor.volume_db = lerpf(motor.volume_db,-20+8*load+3*rpm/7350,1-exp(-dt*15))
 	if loaded and load<0.1 and pressure>0.42:
 		valve.volume_db = -13+pressure*4

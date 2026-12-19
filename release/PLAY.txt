@@ -5,6 +5,106 @@ Keep NairobiUnderground.pck next to it with the same name. If you want a
 desktop shortcut, create one to the EXE instead of moving the EXE alone.
 No installation, account or internet connection is needed.
 
+DISTRICT INCOME AND RIVAL CHALLENGES
+Earn money automatically for every 60 seconds of play per district.
+Bridge pays KSh 40, Soko pays KSh 60 and Junction pays KSh 80.
+Check ownership and the next payment on the U then 4 roster screen.
+No offline income. Pausing stops the timers.
+
+Rivals call at random every 100 to 190 seconds while you hold land.
+Answer within 90 seconds of free roam or the rival takes the district.
+The response clock waits during other missions, pursuits and menus.
+
+Y   Park and race for the district from anywhere in free roam. Use
+    your current car, solo or with your active teammate. Entry is free.
+    Lose, withdraw or reload during the race and the district is lost.
+    Press Q after the race to return to your starting point.
+X   Cycle available recruits. Check their chance to win each gate.
+N   Dispatch the selected recruit, even during a mission or chase.
+    The simulated defence lasts 24 seconds of play. Two of three gates
+    hold the district. The assigned driver is busy until they finish.
+    You can keep playing. Reloading resumes the same defence.
+
+CREW AND TERRITORY
+Press U at Junction Garage and then 4 for your roster. Choose a driver
+with 1–3 and press Enter to hire and select them. Hiring is a one-time
+cost. Select 4 and Enter inside the roster to return to solo racing.
+Zuri joins for free and boosts early. Kamau costs KSh 450 and pushes
+for the second gate. Amani costs KSh 900 and saves nitro for the finish.
+Each teammate brings their own car. Only your chosen race car is at risk.
+
+With a teammate, Night Stakes is 2v2. Press 5 on the race board to
+choose who starts in the front row. The first car through each gate
+scores a point for its team. Take two of three points and drive through
+every gate yourself to win. Press F once within 65 m of your partner to
+refill both tanks and signal a boost. Use Shift + W to burn your nitro.
+
+Team wins take districts from rival crews. Mint marks your districts on
+the city map. The rival colour returns if you lose the defence, withdraw,
+get caught or reload mid-defence. Solo races leave control unchanged.
+Bridge    Redline    KSh 100 extra on race wins except pink slips
+Soko      Phantom    KSh 100 extra for each completed City Job
+Junction  Kingsway   Half-price garage and mobile repairs
+
+NIGHT STAKES
+Press U at Junction Garage in free roam. Choose your rival with 1, your
+owned car with 2 and the wager with 3. Enter confirms and takes the stake.
+Your custom build travels with the car. In solo races pass both mint
+gates and finish first at the gold arch. Police join at 42% distance.
+Q twice forfeits. From the result, B reopens the race board and Q leaves.
+
+Redline    A1 Bridge Sprint    1,350 m   KSh 150   Jua RS
+Phantom    A2 Tunnel Run       2,140 m   KSh 250   Kifaru ST
+Kingsway   A1 Southbound       2,830 m   KSh 400   Violet GT
+
+Free entry risks no stake. Wager KSh 100, 300 or 750 to earn that much
+extra on top of the crew purse. Win and your stake is also returned.
+Pink slips risk the car you race. Win to keep it and claim the crew car
+instead of cash. Duplicate prizes pay the opening auction value.
+Lose, get caught, quit or reload after confirming and the stake is gone.
+You cannot stake your last car. Lost models can be bought at auction.
+All wins earn 10 REP. Damage and normal police fines still apply.
+
+JUNCTION CUSTOMS
+Press V at Junction Garage to preview changes to your current vehicle.
+You can also press V from the garage menu or any idle board page.
+1 changes paint, 2 rims, 3 body kit, 4 engine stage and 5 underglow.
+Press Enter to fit the preview. Q goes back and B closes without fitting.
+Cosmetics are free. Engine stages cost KSh 350, 850 and 1,600 per car
+for 8%, 17% and 28% more power. Pay only the difference to upgrade.
+You can refit an unlocked stage for free. The limiter shown assumes
+no damage and no nitro. Garage performance parts still apply fleet-wide.
+
+CREW HEISTS
+Stop at Junction Garage in free roam. Press B, then D twice from Radio.
+Press 4 to cycle owned getaway cars. Your choice is saved independently
+of your free-roam vehicle. Press 3 to choose the plan.
+Kito can delay backup for KSh 200 from your
+cut. Rush keeps the full cut. An alarm brings backup sooner either way.
+
+1  Soko Switch   /   Up to KSh 1,250
+Press E to exit the parked car. Run past the bollards and turn left.
+Press E by the manifest, follow Nia and press E by the matching case.
+The wrong case trips the alarm. Let Nia load the bag.
+
+2  Lost Masters   /   Up to KSh 1,750
+Press E to exit. Meet Nia and press E on green at SYNC. Follow her to
+the tapes and stay nearby for four seconds while she packs them.
+
+Return through the market and press E beside a door after Nia loads up.
+Police move in as you board. Drive east and turn left onto A2. Stay on
+the northbound side and cross the gold arch to collect your cut.
+T retries. Q returns to the garage. B opens the board after a run.
+Both pay on replays and give 15 REP for the first clear. Reloading
+during a heist returns you to the garage without a payout.
+
+CAR AUCTIONS
+From Radio, press A for Auctions. Choose 1–4 to drive an owned vehicle or
+open a timed sale. Space bids in KSh 50 steps. Watch for rival bids.
+Q withdraws. Only the winning bid costs cash. The winner drives the car
+immediately. Vehicles share wear. Each keeps its own custom build.
+After a heist, the garage restores your free-roam car.
+
 CITY JOBS
 At Junction Garage, press B and switch pages with A or D.
 Pick 1 to 4. Press T to retry, Q to leave or B after a run to pick again.
@@ -13,7 +113,8 @@ Keep a clean record on legal jobs. A chase cancels the booking.
 
 1  Last Fare   /   Legal   /   KSh 300
 Stop within 6 m of the pickup for two seconds. Turn right onto the
-bridge and stop at the Soko arch for two seconds. Keep below 50 km/h.
+bridge and stop at the Soko arch for two seconds. Keep below 50 km/h
+and wait for pedestrians to clear the crossing before the turn.
 2  Road Survey   /   Legal   /   KSh 350
 Drive north on A2. Scan for six seconds at 55–75 km/h and then six
 at 85–105 km/h. The current scan fades slowly outside its speed range.
@@ -24,6 +125,16 @@ Spend five seconds at 150+ km/h and cross the gold tunnel exit gate.
 Keep below 110 until the split. Take the left lane and stop for two
 seconds at the clinic, or take the right lane to sell to the broker.
 Police chase the broker run. Cross the gold gate at 170+ km/h.
+
+GHOST CONVOY
+Last Fare and Road Survey each earn one point of crew trust. A clinic
+delivery fills both points. Selling to the broker costs one point.
+At full trust, press H in the car during a Heat 2 or 3 pursuit to spend
+both points. The crew takes over the radio, refills nitro and diverts
+air support for 12 seconds. No new reinforcements or coordinated attacks
+arrive during that time. Ground patrols and existing hazards stay live.
+Chain three clean passes during the diversion to add five seconds once.
+The crew stays off the air during Dead Air, which needs the helicopter.
 
 NIGHT WIRE
 Press B at Junction Garage in free roam, on foot or stopped in your
@@ -145,7 +256,7 @@ using the garage. Active pursuits reset on reload.
 
 LAST LIGHT
 Stop at Junction Garage with your car nearby. Press G to open the garage.
-Press 2 to cycle rival pairs, then 1 to start. Enter your Supra with E.
+Press 2 to cycle rival pairs, then 1 to start. Enter your car with E.
 Drive north and stop between the mint posts. After the countdown, take the
 five gates in order. Turn right onto the bridge. The power fails at the line.
 
@@ -164,7 +275,7 @@ The map shows north up, your heading in mint and the destination in gold.
 
 OPTIONAL DELIVERY    /    BEFORE KICKOFF
 Walk to DISPATCH at the garage and press E. Pick up the ball by the shutter.
-Return to the Supra and press E beside a clear side door. Follow the left
+Return to your car and press E beside a clear side door. Follow the left
 lane north to the matatu stage, turn right toward the blue railway bridge,
 then follow the road south to Soko. Stop in the marked market lot. Press E,
 walk between the bollards and take the stairs or ramp to the pitch.

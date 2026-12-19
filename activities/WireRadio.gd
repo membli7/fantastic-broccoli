@@ -68,8 +68,10 @@ func compose() -> Array[AudioStreamWAV]:
 	return streams
 
 func mix_tracks(jobs, dt: float) -> void:
+	var convoy: bool = jobs.job.police.convoy>0
 	for i in players.size():
-		var audible: bool = jobs.best[i]>0 or jobs.index==i or (i==0 and jobs.busy())
+		# The crew briefly takes over the station, even with tracks still locked.
+		var audible: bool = convoy or jobs.best[i]>0 or jobs.index==i or (i==0 and jobs.busy())
 		var quiet: bool = jobs.index==3 and jobs.phase==2
 		var live: bool = jobs.busy() or (jobs.job.transfer.seated and jobs.job.story.stage==0 and jobs.job.events.active=="")
 		var level := -16.0 if i<2 else -19.0

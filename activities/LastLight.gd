@@ -118,6 +118,12 @@ func _input(event: InputEvent) -> void:
 		return
 	if not available():
 		return
+	if menu and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_V and job.police.patrols.is_empty():
+		menu = false
+		garage.hide()
+		job.jobs.open_workshop()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("event_retry") and stage>0:
 		pending = "retry"
 	elif event.is_action_pressed("event_leave") and (stage>0 or menu):
@@ -137,6 +143,9 @@ func notify_player(text: String, seconds := 3.0) -> void:
 	message = text
 	duration = seconds
 
+func repair_cost() -> int:
+	return job.car.damage*(1 if job.jobs.race.league.owns(2) else 2)
+
 func shop(choice: int) -> void:
 	if not job.initialized or job.store.locked or job.transfer.ticket:
 		return
@@ -155,7 +164,7 @@ func shop(choice: int) -> void:
 	var parts: int = job.car.upgrades
 	var wear: int = job.car.damage
 	var bit := 0
-	var cost := wear*2
+	var cost := repair_cost()
 	if choice!=3:
 		bit = 1<<(choice-4)
 		cost = PRICES[choice-4]
@@ -179,10 +188,11 @@ func shop(choice: int) -> void:
 func _menu_text() -> String:
 	var text := "MIDNIGHT   /   JUNCTION GARAGE                    G   Close\n\n1    Last Light     /     "+("Replay" if paid else "Story race")
 	text += "\n2    Select rivals     /     "+Driver.CREWS[crew]+" + "+Driver.CREWS[(crew+1)%3]
-	text += "\n3    Repair damage     /     KSh %d" % (job.car.damage*2)
+	text += "\n3    Repair damage     /     KSh %d" % repair_cost()
 	for i in 4:
 		var price := "Fitted" if job.car.upgrades & (1<<i) else "KSh %d" % PRICES[i]
 		text += "\n%d    %s     /     %s" % [i+4,["Engine","Brakes","Wet tires","Mint roof stripes"][i],price]
+	text += "\nV    Workshop     /     Customise "+job.car.MODELS[job.car.model]
 	text += "\n\nBest race     "+("%.2f s" % (best/1000.0) if best else "No time yet")
 	return text+"\n"+(message if duration>0 else "Press a number to choose or buy.")
 
@@ -335,7 +345,7 @@ func tick(dt: float) -> void:
 		mobile = false
 		garage.hide()
 	if mobile:
-		garage.text = "JUNCTION GARAGE   /   Mobile repairs      G   Close\n3   Repair %d%% damage   /   KSh %d\nBalance   KSh %d" % [job.car.damage,job.car.damage*2,job.ksh]
+		garage.text = "JUNCTION GARAGE   /   Mobile repairs      G   Close\n3   Repair %d%% damage   /   KSh %d\nBalance   KSh %d" % [job.car.damage,repair_cost(),job.ksh]
 		garage.reset_size()
 		garage.show()
 	if not available():
@@ -384,7 +394,7 @@ func status() -> String:
 				text = "FREE ROAM   /   G at garage    •    Passing at pitch    •    Relay at Soko" if job.step==5 else "FREE ROAM   /   G at garage    •    Meet Dispatch for Before Kickoff"
 		1:
 			target = MEET if job.transfer.seated else job.car.position
-			text = "Stop at the start lights north of the garage" if job.transfer.seated else "Enter your Supra"
+			text = "Stop at the start lights north of the garage" if job.transfer.seated else "Enter your car"
 		2:
 			target = GATES[split]
 			text = "P%d / 3     •     Gate %d / 5     •     %.2f s" % [rank,split+1,elapsed]
@@ -401,7 +411,7 @@ func status() -> String:
 			text = pursuit+"   /   "+("Park at Soko" if not market else ("Exit and slip through the bollards" if job.transfer.seated else "Hide behind the market stalls"))
 		4:
 			target = GARAGE if job.transfer.seated else job.car.position
-			text = "Stop at the garage" if job.transfer.seated else "Return to your Supra"
+			text = "Stop at the garage" if job.transfer.seated else "Return to your car"
 	if target.is_finite():
 		gate.position = target
 		gate.rotation.y = PI/2 if stage==2 and split>=2 else 0.0
