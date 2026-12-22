@@ -1,0 +1,79 @@
+extends CanvasLayer
+
+const PATH := "user://drive.cfg"
+const NAMES := ["Field of view", "Look speed", "Vertical look", "Boost zoom", "Frame limit", "Master audio", "Anti-aliasing"]
+const OPTIONS := [[55,60,65,70,75,80,85], [50,75,100,125,150,200], ["Normal","Inverted"], ["Off","On"], [30,45,60,90,120,144], [0,20,40,60,80,100], ["Off","2x","4x"]]
+var choices := [2,2,0,1,2,5,0]
+var mobile := OS.has_feature("android") or "--touch" in OS.get_cmdline_user_args()
+var buttons: Array[Button] = []
+@onready var rig = $"../CameraRig"
+@onready var controls = $"../Session/GameInput"
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	layer = 24
+	visible = false
+	if mobile:
+		choices[4] = 0
+	var config := ConfigFile.new()
+	if config.load(PATH)==OK:
+		for i in choices.size():
+			var value = config.get_value("drive",NAMES[i],choices[i])
+			if value is int and value>=0 and value<OPTIONS[i].size():
+				choices[i] = value
+	controls.pause_changed.connect(set_visible)
+	if not mobile:
+		var shade := ColorRect.new()
+		shade.color = Color("06141ee0")
+		add_child(shade)
+		shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var stack := VBoxContainer.new()
+		add_child(stack)
+		stack.set_anchors_preset(Control.PRESET_CENTER)
+		stack.offset_left = -222
+		stack.offset_top = -284
+		stack.offset_right = 222
+		stack.offset_bottom = 284
+		var title := Label.new()
+		title.text = "NAIROBI   /   DRIVER SETTINGS"
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.modulate = Color("5ce6cd")
+		title.add_theme_font_size_override("font_size",24)
+		stack.add_child(title)
+		for i in choices.size()+1:
+			var button := Button.new()
+			button.custom_minimum_size = Vector2(444,58)
+			button.add_theme_font_size_override("font_size",20)
+			stack.add_child(button)
+			if i==choices.size():
+				button.text = "Resume    /    Esc"
+				button.pressed.connect(controls._pause.bind(false))
+			else:
+				button.pressed.connect(cycle.bind(i))
+				buttons.append(button)
+		visibility_changed.connect(func():
+			if visible: buttons[0].grab_focus())
+	apply.call_deferred()
+
+func caption(i: int) -> String:
+	var suffix := ["°","%","",""," FPS","%",""][i] as String
+	return "%s    /    %s%s" % [NAMES[i],OPTIONS[i][choices[i]],suffix]
+
+func cycle(i: int) -> void:
+	choices[i] = (choices[i]+1)%OPTIONS[i].size()
+	apply()
+	var config := ConfigFile.new()
+	for k in choices.size():
+		config.set_value("drive",NAMES[k],choices[k])
+	if config.save(PATH)!=OK:
+		push_warning("Could not save driving preferences")
+
+func apply() -> void:
+	rig.base_fov = float(OPTIONS[0][choices[0]])
+	rig.look_scale = Vector2(1,1 if choices[2]==0 else -1)*float(OPTIONS[1][choices[1]])/100.0
+	rig.boost_zoom = choices[3]==1
+	Engine.max_fps = OPTIONS[4][choices[4]]
+	AudioServer.set_bus_volume_linear(0,float(OPTIONS[5][choices[5]])/100.0)
+	get_viewport().msaa_3d = choices[6]
+	for i in buttons.size():
+		buttons[i].text = caption(i)

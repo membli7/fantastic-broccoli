@@ -1,0 +1,252 @@
+extends Control
+
+const PAD := Vector2(153,474)
+const MINT := Color("58f6cf")
+const INK := Color("071b29df")
+const ANALOG := ["move_left","move_right","move_forward","move_back"]
+const HELD := {KEY_W:"move_forward",KEY_S:"move_back",KEY_SHIFT:"sprint",KEY_SPACE:"jump"}
+var job
+var buttons := {}
+var fingers := {}
+var stick := Vector2.ZERO
+var layout := []
+var driving := false
+var extra := false
+var panel := StyleBoxFlat.new()
+const QUALITY := ["BATTERY", "BALANCED", "DETAIL"]
+const SCALES := [0.55,0.68,0.82]
+const RAIN := [0,120,250]
+const SETTINGS := "user://display.cfg"
+var quality := 1
+var highway_groups: Array[MultiMeshInstance3D] = []
+
+func _set_quality(level: int, save: bool) -> void:
+	quality = clampi(level,0,2)
+	get_viewport().scaling_3d_scale = SCALES[quality]
+	var district = job.district
+	var sun: DirectionalLight3D = district.get_node("Sun")
+	sun.shadow_enabled = quality==2
+	sun.directional_shadow_max_distance = 24
+	district.pavement.set_shader_parameter("lightweight",quality<2)
+	var night = district.get_node("Midnight")
+	if night.rain:
+		night.rain.emitting = quality!=0
+		night.rain.amount = maxi(1,RAIN[quality])
+	for group in highway_groups:
+		group.visibility_range_end = [275.0,365.0,460.0][quality]
+	if save:
+		var prefs := ConfigFile.new()
+		prefs.set_value("video","quality",quality)
+		prefs.save(SETTINGS)
+		layout.clear()
+		_refresh()
+
+
+func _ready() -> void:
+	if OS.has_feature("android") or "--touch" in OS.get_cmdline_user_args():
+		get_tree().quit_on_go_back = false
+		for child in job.district.get_children():
+			if child is MultiMeshInstance3D and child.visibility_range_end==540:
+				highway_groups.append(child)
+		var prefs := ConfigFile.new()
+		if prefs.load(SETTINGS)==OK:
+			var saved = prefs.get_value("video","quality",1)
+			if saved is int:
+				quality = saved
+		_set_quality(quality,false)
+		Engine.max_fps = 30
+		Input.emulate_mouse_from_touch = false
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	mouse_filter = MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	panel.set_corner_radius_all(18)
+	panel.set_border_width_all(2)
+	job.transfer.controls.pause_changed.connect(_pause)
+	job.transfer.controls.router.mode_changed.connect(_mode)
+	_refresh()
+
+func _mode(_old: int,_new: int) -> void:
+	_release_all()
+
+func _pause(_paused: bool) -> void:
+	_release_all()
+	layout.clear()
+	_refresh()
+
+func _notification(what: int) -> void:
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST and is_node_ready():
+		job.transfer.controls._pause(not get_tree().paused)
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT or what==NOTIFICATION_APPLICATION_PAUSED:
+		_release_all()
+
+func _exit_tree() -> void:
+	_release_all()
+
+func _process(_dt: float) -> void:
+	_refresh()
+
+func _button(key: int,label: String,x: int,y: int,w:=108,h:=72) -> void:
+	buttons[key] = [Rect2(x,y,w,h),label]
+
+func _refresh() -> void:
+	var w = job.jobs
+	var board: bool = w.menu or w.result!="" or job.story.menu or job.story.mobile
+	var state := [board,job.transfer.seated,get_tree().paused,extra,w.result!="",w.index,job.story.stage>0,job.events.active,w.page,w.menu,job.story.menu,job.story.mobile]
+	if layout==state:
+		return
+	layout = state
+	_release_all()
+	driving = job.transfer.seated
+	buttons.clear()
+	queue_redraw()
+	if get_tree().paused:
+		var prefs = job.get_parent().get_node_or_null("DriveSettings")
+		if prefs:
+			for i in prefs.choices.size():
+				_button(-10-i,prefs.caption(i),140+510*(i%2),110+110*(i/2),490,90)
+		_button(KEY_ESCAPE,"RESUME",405,560,470,90)
+		_button(-3,"GRAPHICS    /    "+QUALITY[quality],650,440,490,90)
+		return
+	_button(KEY_ESCAPE,"II",925,20,90,64)
+	if board:
+		if w.result!="":
+			_button(KEY_T,"RETRY",395,510,150)
+			_button(KEY_B,"BOARD",566,510,150)
+			_button(KEY_Q,"LEAVE",737,510,150)
+			return
+		for i in 7:
+			_button(KEY_1+i,str(i+1),26+(i%2)*108,188+(i/2)*90,96,80)
+		_button(KEY_Q,"BACK",26,552,198)
+		_button(KEY_B,"JOBS",1050,290,100)
+		_button(KEY_G,"GARAGE",1158,290,110)
+		_button(KEY_ENTER,"CONFIRM",1050,380,218)
+		_button(KEY_SPACE,"BID",1050,470,100)
+		_button(KEY_V,"TUNE",1158,470,110)
+		_button(KEY_A,"<",1050,560,100)
+		_button(KEY_D,">",1158,560,110)
+		return
+	_button(KEY_E,"USE / E",1010,300,126)
+	_button(KEY_SPACE,"DRIFT" if driving else "JUMP",1146,300,116)
+	_button(KEY_SHIFT,"NITRO" if driving else "RUN",864,398,124,102)
+	if driving:
+		_button(KEY_S,"BRAKE",999,398,120,102)
+		_button(KEY_W,"GAS",1130,398,132,102)
+	_button(0,"LESS" if extra else "MORE",28,288)
+	_button(KEY_G,"GARAGE",146,288,116)
+	if w.index>=0 or job.story.stage or job.events.active!="":
+		_button(KEY_T,"RETRY",278,288)
+		_button(KEY_Q,"LEAVE",396,288)
+		if w.index==10:
+			_button(KEY_F,"CREW",514,288)
+	else:
+		_button(KEY_B,"JOBS",278,288)
+		_button(KEY_U,"RACES",396,288)
+	if extra:
+		var keys := [KEY_V,KEY_P,KEY_H,KEY_R,KEY_C,KEY_M,KEY_J,KEY_X,KEY_N,KEY_Y]
+		var names := ["TUNE","CHASE","CONVOY","RESET","VIEW","MIRROR","RADIO","SWITCH","SEND","DEFEND"]
+		for i in keys.size():
+			_button(keys[i],names[i],274+(i%5)*114,382+(i/5)*84,106,74)
+
+func _draw() -> void:
+	var font := ThemeDB.fallback_font
+	if buttons.has(0):
+		draw_circle(PAD,103,Color("081827bb"))
+		draw_arc(PAD,103,0,TAU,64,MINT,2,true)
+		draw_circle(PAD+stick*76,34,MINT)
+		draw_string(font,PAD+Vector2(-100,133),"STEER" if driving else "MOVE",HORIZONTAL_ALIGNMENT_CENTER,200,17,Color.WHITE)
+	for key in buttons:
+		var rect: Rect2 = buttons[key][0]
+		var active := fingers.values().has(key)
+		panel.bg_color = MINT if active else INK
+		panel.border_color = MINT if key in [KEY_W,KEY_E,KEY_ENTER,KEY_SHIFT] else Color("729ca8")
+		draw_style_box(panel,rect)
+		draw_string(font,rect.position+Vector2(0,rect.size.y/2+7),buttons[key][1],HORIZONTAL_ALIGNMENT_CENTER,rect.size.x,20,INK if active else Color.WHITE)
+
+func _axis(pos: Vector2) -> void:
+	stick = ((pos-PAD)/76).limit_length()
+	var value := stick*maxf(0,(stick.length()-0.13)/0.87)/maxf(0.01,stick.length())
+	var powers := [-value.x,value.x,-value.y,value.y]
+	for i in (2 if driving else 4):
+		if powers[i]>0:
+			Input.action_press(ANALOG[i],powers[i])
+		else:
+			Input.action_release(ANALOG[i])
+	queue_redraw()
+
+func _key(code: int,down: bool) -> void:
+	# A single thumb can accelerate and boost. Releasing one never cancels the other.
+	if driving and code in [KEY_W,KEY_SHIFT]:
+		if fingers.values().has(KEY_SHIFT) or fingers.values().has(KEY_W):
+			Input.action_press("move_forward")
+		else:
+			Input.action_release("move_forward")
+	if HELD.has(code) and code!=KEY_W:
+		var action: String = HELD[code]
+		if down:
+			Input.action_press(action)
+		else:
+			Input.action_release(action)
+		if code==KEY_SPACE:
+			if down:
+				Input.action_press("handbrake")
+			else:
+				Input.action_release("handbrake")
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.pressed = down
+	get_viewport().push_input(event,true)
+
+func _release(id: int) -> void:
+	var code: int = fingers.get(id,-2)
+	fingers.erase(id)
+	if code==-1:
+		_axis(PAD)
+	elif code>0 and not fingers.values().has(code):
+		_key(code,false)
+	queue_redraw()
+
+func _release_all() -> void:
+	for id in fingers.keys():
+		_release(id)
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		get_viewport().set_input_as_handled()
+		if not event.pressed or event.canceled:
+			_release(event.index)
+			return
+		for key in buttons:
+			if buttons[key][0].has_point(event.position):
+				if key<=-10:
+					job.get_parent().get_node("DriveSettings").cycle(-10-key)
+					layout.clear()
+					_refresh()
+				elif key==-3:
+					_set_quality((quality+1)%3,true)
+				elif key==0:
+					extra = not extra
+					_refresh()
+				elif not fingers.values().has(key):
+					fingers[event.index] = key
+					queue_redraw()
+					_key(key,true)
+				return
+		if buttons.has(0):
+			if event.position.distance_to(PAD)<126 and not fingers.values().has(-1):
+				fingers[event.index] = -1
+				_axis(event.position)
+			else:
+				fingers[event.index] = -2
+	elif event is InputEventScreenDrag and fingers.has(event.index):
+		get_viewport().set_input_as_handled()
+		var current: int = fingers[event.index]
+		if driving and current in [KEY_W,KEY_S,KEY_SHIFT]:
+			for pedal in [KEY_W,KEY_S,KEY_SHIFT]:
+				if buttons.has(pedal) and buttons[pedal][0].has_point(event.position) and not fingers.values().has(pedal):
+					_release(event.index)
+					fingers[event.index] = pedal
+					_key(pedal,true)
+					return
+		match current:
+			-1: _axis(event.position)
+			-2: job.transfer.controls.look.emit(event.relative*1.5)

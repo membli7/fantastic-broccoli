@@ -10,6 +10,8 @@ var mirror
 
 
 func _ready() -> void:
+	if (OS.has_feature("android") or "--touch" in OS.get_cmdline_user_args()) and has_node("../BeforeKickoff"):
+		_mount_touch.call_deferred()
 	_badge(prompt, Control.PRESET_CENTER_BOTTOM, Vector2(0, -36), 19)
 	_badge(speed, Control.PRESET_BOTTOM_RIGHT, Vector2(-36, -36), 27)
 	_badge(boost, Control.PRESET_BOTTOM_LEFT, Vector2(36,-36), 16)
@@ -71,3 +73,14 @@ func _physics_process(delta: float) -> void:
 	prompt.visible = not prompt.text.is_empty()
 	prompt.reset_size()
 	speed.reset_size()
+
+func _mount_touch() -> void:
+	var overlay := CanvasLayer.new()
+	overlay.layer = 20
+	add_child(overlay)
+	var touch := preload("res://ui/TouchDrive.gd").new()
+	touch.name = "TouchDrive"
+	touch.job = $"../BeforeKickoff"
+	overlay.add_child(touch)
+	if mirror:
+		mirror.enabled = false

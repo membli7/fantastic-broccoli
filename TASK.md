@@ -265,3 +265,7 @@ Based on def67d3 on fix/phase2-pursuit-and-crew. Controls and reward details are
 - [x] Added three workshop kits with per-car ownership, crew loan support and purchase rollback. F now has distinct crew effects for Zuri, Kamau and Amani.
 - [x] Godot 4.8 headless source checks on Linux. The previous 18 checks and eight FrontierRun cases passed. Run tests/FrontierRun.gd with -- followed by 0, 1, 2, 3, "3 surge" (two arguments), --systems, --tactics or --crown. Use the same fixed 60 FPS and build directory as above. Both Last Voltage routes passed with distinct payouts. Crown Circuit finished in 218.15 seconds with a saved Bronze time. The heist driver now takes the open lane at a roadblock. Two consecutive crew runs passed after the change.
 - [ ] Test the rendered territory board, air search ring and kit text at 720p, check traffic and pursuit difficulty by hand, then rebuild the Windows package in place. The cloud run did not modify the existing executable or PCK.
+
+## January 3 cloud release candidate • December 22
+- [x] Restored cloud touch controls and added persistent driver settings under Esc or II. Godot 4.8 headless TouchRun passed and Windows PCK booted. No hardware benchmarks yet.
+- [ ] Owner expanded scope to scalable PC and mobile, original combat, racing, crew territories and multiplayer. Start with host/join and two-client synchronization tests. Preserve offline play. Verify rendered UI, frame pacing and device builds before release.
