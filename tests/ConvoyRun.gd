@@ -63,6 +63,50 @@ func _press(button: Button) -> void:
 			root.push_input(click,true)
 	await process_frame
 
+func _looks_match() -> bool:
+	var expected := [1,2,3]
+	expected.erase(player.runner.code)
+	for rider in net.riders.values():
+		expected.erase(rider.runner.code)
+	return expected.is_empty() and net.riders.size()==2
+
+func _outfit(index: int) -> bool:
+	stage = "change style while connected"
+	transfer.controls._pause(true)
+	var prefs = main.get_node("DriveSettings")
+	var editor = prefs.wardrobe
+	editor.path = slot+".look"
+	await process_frame
+	if role=="b":
+		var pad = main.find_child("TouchDrive",true,false)
+		for down in [true,false]:
+			var touch := InputEventScreenTouch.new()
+			touch.position = pad.buttons[-5][0].get_center()
+			touch.pressed = down
+			root.push_input(touch,true)
+	else:
+		await _press(prefs.wardrobe_button)
+	await process_frame
+	if not editor.is_visible_in_tree():
+		return false
+	await _press(editor.reset_button)
+	for step in index+1:
+		await _press(editor.next[0])
+	await _press(editor.save_button)
+	if editor.visible or player.runner.code!=index+1:
+		return false
+	DirAccess.remove_absolute(editor.path)
+	transfer.controls._pause(false)
+	if not await _wait(_looks_match,"two distinct remote outfits"):
+		return false
+	# An out-of-range update or a forged identity cannot replace the model.
+	var id: int = net.riders.keys()[0]
+	var original: int = net.riders[id].runner.code
+	var now := Time.get_ticks_msec()+1000
+	net._accept_style(id if net.hosting else 1,id,999999,now)
+	net._accept_style(0,id,0,now)
+	return net.riders[id].runner.code==original
+
 func _sprint(index: int) -> bool:
 	var job = main.get_node("BeforeKickoff")
 	# Exercise real car physics with distinct entry speeds on an empty test road.
@@ -144,6 +188,9 @@ func _exercise() -> bool:
 			return false
 	await create_timer(0.4).timeout
 	var index := ["host","a","b"].find(role)
+	if not await _outfit(index):
+		return false
+	await create_timer(0.5).timeout
 	car.workshop.builds[0][0] = index+1
 	car.workshop.builds[0][1] = index
 	car.apply_build()

@@ -6,6 +6,7 @@ const PORT := 27103
 const MAGIC := 0x4e550001
 const Sprint = preload("res://activities/RidgeSprint.gd")
 const SCORE := 0x4e554001
+const STYLE := 0x4e554002
 const SIZE := 44
 const INTERVAL := 0.05
 const TIMEOUT := 5000
@@ -104,7 +105,7 @@ func _local_sample() -> PackedByteArray:
 		data.encode_float(12+i*4,actor.global_position[i])
 	for i in 4:
 		data.encode_float(24+i*4,[rotation.x,rotation.y,rotation.z,rotation.w][i])
-	data.encode_float(40,transfer.player.legs[0].rotation.x)
+	data.encode_float(40,transfer.player.runner.swing)
 	return data
 
 func _receive(data: PackedByteArray, sender: int, now: int) -> void:
@@ -147,8 +148,12 @@ func _process(delta: float) -> void:
 	for i in mini(peer.get_available_packet_count(),64):
 		var sender := peer.get_packet_peer()
 		var packet := peer.get_packet()
-		if packet.size()==12 and packet.decode_u32(0)==SCORE:
-			_accept_score(sender,packet.decode_u32(4),packet.decode_u32(8))
+		if packet.size()==12:
+			var id := packet.decode_u32(4)
+			var value := packet.decode_u32(8)
+			match packet.decode_u32(0):
+				SCORE: _accept_score(sender,id,value)
+				STYLE: _accept_style(sender,id,value,now)
 			continue
 		if hosting:
 			_receive(packet,sender,now)
@@ -179,7 +184,7 @@ func _process(delta: float) -> void:
 	score_timer -= INTERVAL
 	if score_timer<=0:
 		score_timer = 0.5
-		_send_scores()
+		_send_updates()
 	var local := _local_sample()
 	if not hosting:
 		peer.set_target_peer(1)
@@ -195,10 +200,15 @@ func _process(delta: float) -> void:
 
 # Session-only, self-timed competition among trusted players. Separate messages
 # leave the 44-byte pose format intact. No score grants money or unlocks.
+func _from_rider(sender: int,id: int) -> bool:
+	return riders.has(id) and sender==(id if hosting else 1)
+
+func _accept_style(sender: int,id: int,value: int,now: int) -> void:
+	if _from_rider(sender,id):
+		riders[id].apply_style(value,now)
+
 func _accept_score(sender: int,id: int,ms: int) -> void:
-	if (hosting and sender!=id) or (not hosting and sender!=1):
-		return
-	if riders.has(id):
+	if _from_rider(sender,id):
 		_score(id,ms)
 
 func _score(id: int,ms: int) -> void:
@@ -211,19 +221,27 @@ func submit(ms: int,started_in: int) -> void:
 		_score(peer.get_unique_id(),ms)
 		score_timer = 0.0
 
-func _send_scores() -> void:
+func _send_updates() -> void:
 	if hosting and clients.is_empty():
 		return
+	var local := peer.get_unique_id()
+	_send_value(STYLE,local,transfer.player.runner.code)
+	if hosting:
+		for id in riders:
+			_send_value(STYLE,id,riders[id].runner.code)
 	for id in scores:
 		if not hosting and id!=peer.get_unique_id():
 			continue
-		var data := PackedByteArray()
-		data.resize(12)
-		data.encode_u32(0,SCORE)
-		data.encode_u32(4,id)
-		data.encode_u32(8,scores[id])
-		peer.set_target_peer(0 if hosting else 1)
-		peer.put_packet(data)
+		_send_value(SCORE,id,scores[id])
+
+func _send_value(kind: int,id: int,value: int) -> void:
+	var data := PackedByteArray()
+	data.resize(12)
+	data.encode_u32(0,kind)
+	data.encode_u32(4,id)
+	data.encode_u32(8,value)
+	peer.set_target_peer(0 if hosting else 1)
+	peer.put_packet(data)
 
 func standings() -> String:
 	return board

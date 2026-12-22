@@ -5,6 +5,17 @@ Keep NairobiUnderground.pck next to it with the same name. If you want a
 desktop shortcut, create one to the EXE instead of moving the EXE alone.
 No installation, account or internet connection is needed.
 
+DRIVER STYLE
+Pause with Esc or II and open Driver style. Use the arrows to change
+your outfit, headwear, colours, trainers and skin tone. Turn left or
+right to inspect the preview. Reset previews the original outfit.
+Choose Save outfit to wear it, or Cancel to keep your current look.
+Resuming without saving discards the preview.
+
+Your choice stays on this device in user://driver-look.cfg, separate
+from campaign progress. Step out of your car to see it. Other drivers
+in Night Convoy see your saved look on foot. All options are free.
+
 NIGHT CONVOY   /   OPTIONAL LAN FREE ROAM
 Start offline as usual. With the same game version on a trusted network,
 pause with Esc or II and choose LAN / Night Convoy. One player selects

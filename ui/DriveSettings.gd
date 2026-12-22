@@ -7,6 +7,8 @@ var choices := [2,2,0,1,2,5,0]
 var mobile := OS.has_feature("android") or "--touch" in OS.get_cmdline_user_args()
 var convoy := preload("res://ui/ConvoyPanel.gd").new()
 var convoy_button: Button
+var wardrobe := preload("res://ui/Wardrobe.gd").new()
+var wardrobe_button: Button
 var buttons: Array[Button] = []
 @onready var rig = $"../CameraRig"
 @onready var controls = $"../Session/GameInput"
@@ -42,9 +44,9 @@ func _ready() -> void:
 		title.modulate = Color("5ce6cd")
 		title.add_theme_font_size_override("font_size",24)
 		stack.add_child(title)
-		for i in choices.size()+2:
+		for i in choices.size()+3:
 			var button := Button.new()
-			button.custom_minimum_size = Vector2(444,58)
+			button.custom_minimum_size = Vector2(444,54)
 			button.add_theme_font_size_override("font_size",20)
 			stack.add_child(button)
 			if i==choices.size():
@@ -52,17 +54,26 @@ func _ready() -> void:
 				button.text = "LAN    /    Night Convoy"
 				button.pressed.connect(convoy.show)
 			elif i==choices.size()+1:
+				wardrobe_button = button
+				button.text = "Driver style"
+				button.pressed.connect(wardrobe.show)
+			elif i==choices.size()+2:
 				button.text = "Resume    /    Esc"
 				button.pressed.connect(controls._pause.bind(false))
 			else:
 				button.pressed.connect(cycle.bind(i))
 				buttons.append(button)
 		convoy.visibility_changed.connect(func(): stack.visible = not convoy.visible)
+		wardrobe.visibility_changed.connect(func(): stack.visible = not wardrobe.visible)
 		visibility_changed.connect(func():
 			if visible: buttons[0].grab_focus())
 	convoy.net = $"../Convoy"
 	add_child(convoy)
-	controls.pause_changed.connect(func(_paused): convoy.hide())
+	wardrobe.player = $"../World/Player/Runner"
+	add_child(wardrobe)
+	controls.pause_changed.connect(func(_paused):
+		convoy.hide()
+		wardrobe.hide())
 	apply.call_deferred()
 
 func caption(i: int) -> String:

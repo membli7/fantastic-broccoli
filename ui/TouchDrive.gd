@@ -104,8 +104,9 @@ func _refresh() -> void:
 		if prefs:
 			for i in prefs.choices.size():
 				_button(-10-i,prefs.caption(i),140+510*(i%2),110+110*(i/2),490,90)
-		_button(-4,"LAN   /   NIGHT CONVOY",140,560,490,90)
-		_button(KEY_ESCAPE,"RESUME",650,560,490,90)
+		_button(-4,"LAN   /   NIGHT CONVOY",140,560,320,90)
+		_button(-5,"DRIVER STYLE",480,560,320,90)
+		_button(KEY_ESCAPE,"RESUME",820,560,320,90)
 		_button(-3,"GRAPHICS    /    "+QUALITY[quality],650,440,490,90)
 		return
 	_button(KEY_ESCAPE,"II",925,20,90,64)
@@ -211,8 +212,10 @@ func _release_all() -> void:
 		_release(id)
 
 func _input(event: InputEvent) -> void:
-	if get_tree().paused and job.get_parent().get_node("DriveSettings").convoy.visible:
-		return
+	if get_tree().paused:
+		var settings = job.get_parent().get_node("DriveSettings")
+		if settings.convoy.visible or settings.wardrobe.visible:
+			return
 	if event is InputEventScreenTouch:
 		get_viewport().set_input_as_handled()
 		if not event.pressed or event.canceled:
@@ -224,6 +227,8 @@ func _input(event: InputEvent) -> void:
 					job.get_parent().get_node("DriveSettings").cycle(-10-key)
 					layout.clear()
 					_refresh()
+				elif key==-5:
+					job.get_parent().get_node("DriveSettings").wardrobe.show()
 				elif key==-4:
 					job.get_parent().get_node("DriveSettings").convoy.show()
 				elif key==-3:

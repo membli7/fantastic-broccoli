@@ -1,7 +1,9 @@
 extends Node3D
 
 # Visuals only. Local traffic, physics and progress never depend on a peer.
-var runner: Node3D
+const Look = preload("res://actors/DriverLook.gd")
+var runner: Look
+var last_style := -1000
 var shell
 var tag := Label3D.new()
 var car
@@ -12,16 +14,14 @@ var appearance := -1
 var callsign := ""
 var away := false
 var first := true
-var limbs: Array[Node3D] = []
+
 
 func setup(id: int,transfer: Node) -> void:
 	car = transfer.car
 	callsign = "HOST" if id==1 else "LAN %04d" % (id%10000)
-	runner = transfer.player.runner.duplicate()
+	runner = Look.new()
 	add_child(runner)
-	runner.transform = Transform3D.IDENTITY
-	for joint in [transfer.player.legs[0],transfer.player.legs[1],transfer.player.arms[0],transfer.player.arms[1]]:
-		limbs.append(runner.get_child(joint.get_index()))
+	runner.dress(0)
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tag.modulate = Color("5ce6cd")
 	tag.font_size = 30
@@ -64,9 +64,13 @@ func update_pose(pose: Transform3D,data: PackedByteArray,swing: float) -> void:
 	if shell:
 		shell.visible = driving
 		shell.brake_lights.visible = bool(data[8]&4)
-	for i in 2:
-		limbs[i].rotation.x = swing if i==0 else -swing
-		limbs[i+2].rotation.x = -limbs[i].rotation.x*0.85
+	runner.pose(swing)
+
+func apply_style(value: int,now: int) -> void:
+	# Bound the cost of rebuilding even when a peer sends repeated edits.
+	if value>=0 and value<Look.COUNT and value!=runner.code and now-last_style>=400:
+		last_style = now
+		runner.dress(value)
 
 func advance(delta: float,local: Node3D) -> void:
 	var last := position

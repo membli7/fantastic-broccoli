@@ -23,3 +23,10 @@ All Phase 5 assets are original procedural work created for Nairobi Underground 
 | ui/NightMap.gd and activities/LastLight.gd | District map, race gates and garage interface |
 
 These assets are part of the project source. No separate third-party asset license or attribution is required for these procedural additions. Godot and its built-in resources retain their own licenses.
+
+## Driver style • 23 December 2026
+
+The animated driver, headwear, clothing, trainers and wardrobe preview in
+`actors/DriverLook.gd` and `ui/Wardrobe.gd` are original procedural work for
+Nairobi Underground. They reuse the project's rounded geometry and mesh
+batching. No external character models, textures or logos were added.
