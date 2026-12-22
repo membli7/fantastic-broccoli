@@ -5,6 +5,18 @@ Keep NairobiUnderground.pck next to it with the same name. If you want a
 desktop shortcut, create one to the EXE instead of moving the EXE alone.
 No installation, account or internet connection is needed.
 
+NIGHT CONVOY   /   OPTIONAL LAN FREE ROAM
+Start offline as usual. With the same game version on a trusted network,
+pause with Esc or II and choose LAN / Night Convoy. One player selects
+Host and shares the local IPv4 address shown under This device. Up to two
+others enter that address using the keypad and select Join. Check the
+player count, select Back and resume. Meet at Junction Garage, then pull
+apart to see each other. Purple rings mark drivers on the map. II means
+a driver has paused. Pausing affects your own game only.
+To disconnect, open Night Convoy and select Leave. If the host leaves,
+everyone continues offline. The host needs incoming UDP 27103 on the
+private network. This mode has no authentication. Do not forward the port.
+
 OPEN ROAD   /   HIGHWAY TERRITORIES
 At Junction Garage, press B and use A or D to select City jobs.
 Press 5 to switch between the city and the four highway territories.

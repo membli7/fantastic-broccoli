@@ -269,3 +269,13 @@ Based on def67d3 on fix/phase2-pursuit-and-crew. Controls and reward details are
 ## January 3 cloud release candidate • December 22
 - [x] Restored cloud touch controls and added persistent driver settings under Esc or II. Godot 4.8 headless TouchRun passed and Windows PCK booted. No hardware benchmarks yet.
 - [ ] Owner expanded scope to scalable PC and mobile, original combat, racing, crew territories and multiplayer. Start with host/join and two-client synchronization tests. Preserve offline play. Verify rendered UI, frame pacing and device builds before release.
+
+## December 22, 2026 • Night Convoy on upgrade/jan03
+
+Based on 82cfd84. The cloud checkout matched Git tree 89501b9 before edits. No new assets or services. Existing runner and vehicle visuals are reused.
+
+- [x] Optional LAN free roam. Open Esc or II → LAN / Night Convoy. Host plus two clients on trusted IPv4 LAN, UDP 27103. Offline by default. ENet sends 44-byte poses at up to 20 Hz and host rosters of up to 88 bytes per recipient. Remote drivers have no collision or gameplay authority. Android preset requests network permission. See release/PLAY.txt.
+- [x] Godot 4.8 stable 6b1d9928d, Linux headless. After import, run `bash tests/convoy.sh` in real time. Two consecutive final runs each reported CONVOY_OK host, a and b. Three separate processes used loopback, isolated user data, mouse host/join and simulated touch join. Verified invalid address rejection, on-foot peers, vehicle entry, distinct paint/rim IDs, movement over 2 m, distinct highway positions 30 m apart, visibility flags, pause, client departure, host departure and an accelerated timeout. An earlier test missed client departure before host shutdown. Sending the full roster each update fixed stale markers.
+- [x] Offline source checks at fixed 60 FPS with NAIROBI_PREVIEW pointing to build passed without script errors. TouchRun --touch, Framework (including 20 transfer cycles), HandlingRun, DistrictRun --playtest and --night, WireRun --races and FrontierRun --systems. Both Windows Desktop and Android preset PCKs exported and booted for 90 frames each with Linux headless Godot, using --touch for Android.
+- [ ] Native exports attempted. Godot 4.8 Windows x64 and Android APK templates absent. Android also reports invalid Java SDK setup, missing platform-tools and no debug keystore configured. No EXE or APK produced. Windows standalone untouched.
+- [ ] Check rendered labels, map and touch layout, physical LAN and reconnects, packet loss and 4 GB Android frame pacing. Traffic, progression and race results remain local. Shared competitive races still pending.

@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://core/Convoy.gd" id="11_convoy"]
 [ext_resource type="Script" path="res://ui/DriveSettings.gd" id="10_settings"]
 [ext_resource type="Script" path="res://core/ControlRouter.gd" id="1_router"]
 
@@ -64,6 +65,9 @@ script = ExtResource("8_hud")
 
 [node name="BeforeKickoff" type="Node" parent="."]
 script = ExtResource("9_job")
+
+[node name="Convoy" type="Node" parent="."]
+script = ExtResource("11_convoy")
 
 [node name="DriveSettings" type="CanvasLayer" parent="."]
 script = ExtResource("10_settings")

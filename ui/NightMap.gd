@@ -85,6 +85,17 @@ func _draw() -> void:
 		draw_circle(patrol,4,Color("287bff") if job.police.blue else Color("ed2546"))
 	if not job.transfer.seated and absf(job.car.position.z+north)<390:
 		draw_rect(Rect2(map(job.car.position)-Vector2(3,3),Vector2(6,6)),PAPER)
+	var convoy = job.get_node_or_null("../Convoy")
+	if convoy and convoy.peer:
+		caption(Vector2(139,21),"L%d" % (1+convoy.riders.size()),Color("d4adff"))
+		for rider in convoy.riders.values():
+			var point := map(rider.global_position).clamp(Vector2(10,34),Vector2(200,188))
+			var tint := Color("d4adff")
+			draw_arc(point,8,0,TAU,16,tint,2,true)
+			if rider.away:
+				caption(point+Vector2(-3,4),"II",tint)
+			else:
+				draw_circle(point,3,tint)
 	var actor: Node3D = job.car if job.transfer.seated else job.player
 	var yaw: float = actor.rotation.y if job.transfer.seated else job.player.get_node("Runner").rotation.y
 	var center := map(actor.position)

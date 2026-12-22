@@ -5,6 +5,8 @@ const NAMES := ["Field of view", "Look speed", "Vertical look", "Boost zoom", "F
 const OPTIONS := [[55,60,65,70,75,80,85], [50,75,100,125,150,200], ["Normal","Inverted"], ["Off","On"], [30,45,60,90,120,144], [0,20,40,60,80,100], ["Off","2x","4x"]]
 var choices := [2,2,0,1,2,5,0]
 var mobile := OS.has_feature("android") or "--touch" in OS.get_cmdline_user_args()
+var convoy := preload("res://ui/ConvoyPanel.gd").new()
+var convoy_button: Button
 var buttons: Array[Button] = []
 @onready var rig = $"../CameraRig"
 @onready var controls = $"../Session/GameInput"
@@ -31,7 +33,7 @@ func _ready() -> void:
 		add_child(stack)
 		stack.set_anchors_preset(Control.PRESET_CENTER)
 		stack.offset_left = -222
-		stack.offset_top = -284
+		stack.offset_top = -302
 		stack.offset_right = 222
 		stack.offset_bottom = 284
 		var title := Label.new()
@@ -40,19 +42,27 @@ func _ready() -> void:
 		title.modulate = Color("5ce6cd")
 		title.add_theme_font_size_override("font_size",24)
 		stack.add_child(title)
-		for i in choices.size()+1:
+		for i in choices.size()+2:
 			var button := Button.new()
 			button.custom_minimum_size = Vector2(444,58)
 			button.add_theme_font_size_override("font_size",20)
 			stack.add_child(button)
 			if i==choices.size():
+				convoy_button = button
+				button.text = "LAN    /    Night Convoy"
+				button.pressed.connect(convoy.show)
+			elif i==choices.size()+1:
 				button.text = "Resume    /    Esc"
 				button.pressed.connect(controls._pause.bind(false))
 			else:
 				button.pressed.connect(cycle.bind(i))
 				buttons.append(button)
+		convoy.visibility_changed.connect(func(): stack.visible = not convoy.visible)
 		visibility_changed.connect(func():
 			if visible: buttons[0].grab_focus())
+	convoy.net = $"../Convoy"
+	add_child(convoy)
+	controls.pause_changed.connect(func(_paused): convoy.hide())
 	apply.call_deferred()
 
 func caption(i: int) -> String:
