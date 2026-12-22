@@ -6,7 +6,9 @@ NAIROBI UNDERGROUND    /    Playtest notes
   NairobiUnderground files are together in the game folder.
 - Resume with Esc or the touch pause menu after losing focus.
 - Night Convoy shares non-colliding drivers on a trusted LAN. Traffic,
-  police, missions, race results, weather and saves are local. Distant
+  police, missions, weather and saves are local. Ridge 400 shares each
+  player's self-timed session best. Traffic can differ between players.
+  There is no synchronized starting grid or official ranking. Distant
   drivers appear as map markers. Overlapping spawns hide the other model
   until you move apart. Parked cars do not follow a driver on foot.
   There is no matchmaking, authentication or host migration.

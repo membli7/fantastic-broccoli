@@ -4,6 +4,7 @@ var net
 var address := ""
 var address_label := Label.new()
 var state := Label.new()
+var standings := Label.new()
 var addresses := Label.new()
 var host_button: Button
 var join_button: Button
@@ -26,6 +27,8 @@ func _ready() -> void:
 	state.modulate = Color("ffca63")
 	_label(addresses,193,20)
 	_label(address_label,259,26)
+	_label(standings,652,20)
+	standings.modulate = Color("5ce6cd")
 	for i in 12:
 		var digit: String = ["1","2","3","4","5","6","7","8","9",".","0","DEL"][i]
 		keypad.append(_button(digit,Vector2(359+(i%3)*122,320+(i/3)*80),112,_edit.bind(digit)))
@@ -78,6 +81,9 @@ func _refresh() -> void:
 func _process(_dt: float) -> void:
 	if not is_visible_in_tree():
 		return
+	standings.text = "RIDGE 400   /   A1 before the first bridge   •   Cross either end at speed"
+	if not net.scores.is_empty():
+		standings.text = "RIDGE 400   /   "+net.standings()
 	state.text = net.status
 	if net.peer:
 		state.text += "    /    %d of 3 visible in session" % (1+net.riders.size())

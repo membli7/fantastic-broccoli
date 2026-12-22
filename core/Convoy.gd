@@ -4,11 +4,17 @@ extends Node
 const Rider = preload("res://vehicles/ConvoyRider.gd")
 const PORT := 27103
 const MAGIC := 0x4e550001
+const Sprint = preload("res://activities/RidgeSprint.gd")
+const SCORE := 0x4e554001
 const SIZE := 44
 const INTERVAL := 0.05
 const TIMEOUT := 5000
 
 @onready var transfer = $"../Transfer"
+var scores := {}
+var session := 0
+var score_timer := 0.0
+var board := ""
 var peer: ENetMultiplayerPeer
 var hosting := false
 var status := "Offline"
@@ -29,6 +35,7 @@ func host() -> void:
 	if peer.create_server(PORT,2)!=OK:
 		leave("Cannot host  /  UDP %d unavailable" % PORT)
 		return
+	session += 1
 	hosting = true
 	peer.peer_connected.connect(func(id): clients.append(id))
 	peer.peer_disconnected.connect(_disconnected)
@@ -44,6 +51,7 @@ func join(address: String) -> void:
 	if peer.create_client(address,PORT)!=OK:
 		leave("Cannot connect  /  Check address")
 		return
+	session += 1
 	started = Time.get_ticks_msec()
 	status = "Connecting to "+address
 	set_process(true)
@@ -56,6 +64,8 @@ func _remove(id: int) -> void:
 	if riders.has(id):
 		riders[id].queue_free()
 		riders.erase(id)
+	if scores.erase(id):
+		_update_board()
 	samples.erase(id)
 	last_seen.erase(id)
 
@@ -66,6 +76,9 @@ func leave(message := "Offline") -> void:
 		peer = null
 	for id in riders.keys():
 		_remove(id)
+	scores.clear()
+	board = ""
+	score_timer = 0.0
 	clients.clear()
 	hosting = false
 	status = message
@@ -134,6 +147,9 @@ func _process(delta: float) -> void:
 	for i in mini(peer.get_available_packet_count(),64):
 		var sender := peer.get_packet_peer()
 		var packet := peer.get_packet()
+		if packet.size()==12 and packet.decode_u32(0)==SCORE:
+			_accept_score(sender,packet.decode_u32(4),packet.decode_u32(8))
+			continue
 		if hosting:
 			_receive(packet,sender,now)
 		elif sender==1 and packet.size() in [SIZE,2*SIZE] and packet.decode_u32(4)==1 and packet.decode_u32(0)==MAGIC:
@@ -160,6 +176,10 @@ func _process(delta: float) -> void:
 		return
 	elapsed = fmod(elapsed,INTERVAL)
 	peer.transfer_mode = MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED
+	score_timer -= INTERVAL
+	if score_timer<=0:
+		score_timer = 0.5
+		_send_scores()
 	var local := _local_sample()
 	if not hosting:
 		peer.set_target_peer(1)
@@ -172,3 +192,50 @@ func _process(delta: float) -> void:
 				roster.append_array(samples[id])
 		peer.set_target_peer(recipient)
 		peer.put_packet(roster)
+
+# Session-only, self-timed competition among trusted players. Separate messages
+# leave the 44-byte pose format intact. No score grants money or unlocks.
+func _accept_score(sender: int,id: int,ms: int) -> void:
+	if (hosting and sender!=id) or (not hosting and sender!=1):
+		return
+	if riders.has(id):
+		_score(id,ms)
+
+func _score(id: int,ms: int) -> void:
+	if ms>=Sprint.MIN_MS and ms<=Sprint.MAX_MS and ms<scores.get(id,Sprint.MAX_MS+1):
+		scores[id] = ms
+		_update_board()
+
+func submit(ms: int,started_in: int) -> void:
+	if peer and started_in==session and peer.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED:
+		_score(peer.get_unique_id(),ms)
+		score_timer = 0.0
+
+func _send_scores() -> void:
+	if hosting and clients.is_empty():
+		return
+	for id in scores:
+		if not hosting and id!=peer.get_unique_id():
+			continue
+		var data := PackedByteArray()
+		data.resize(12)
+		data.encode_u32(0,SCORE)
+		data.encode_u32(4,id)
+		data.encode_u32(8,scores[id])
+		peer.set_target_peer(0 if hosting else 1)
+		peer.put_packet(data)
+
+func standings() -> String:
+	return board
+
+func _update_board() -> void:
+	if scores.is_empty():
+		board = ""
+		return
+	var order := scores.keys()
+	order.sort_custom(func(a,b): return scores[a]<scores[b] or (scores[a]==scores[b] and a<b))
+	var entries := PackedStringArray()
+	for id in order:
+		var nameplate: String = riders[id].callsign if riders.has(id) else "YOU"
+		entries.append("%s %.3f" % [nameplate,scores[id]/1000.0])
+	board = "LAN   /   "+"    •    ".join(entries)

@@ -23,4 +23,9 @@ for role in host a b; do
     grep -q "^CONVOY_OK $role$" "$log" || result=1
     if grep -q 'ERROR:' "$log"; then result=1; fi
 done
+# Each process must agree on the exact millisecond times, regardless of local names.
+if [[ $(sed -n 's/.*classification \(\[[^]]*\]\).*/\1/p' "$out"/*.log | sort -u | wc -l) -ne 1 ]]; then
+    echo "Ridge 400 classification mismatch" >&2
+    result=1
+fi
 exit "$result"

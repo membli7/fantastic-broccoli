@@ -63,6 +63,39 @@ func _press(button: Button) -> void:
 			root.push_input(click,true)
 	await process_frame
 
+func _sprint(index: int) -> bool:
+	var job = main.get_node("BeforeKickoff")
+	# Exercise real car physics with distinct entry speeds on an empty test road.
+	job.police.life.set_physics_process(false)
+	await create_timer(0.4).timeout
+	stage = "A1 flying start"
+	job.events._place_car(Vector3(55,0.64,-630),0,false)
+	car.linear_velocity = Vector3.FORWARD*[64,42,54][index]
+	car.drive(0,1,false)
+	for tick in 700:
+		await physics_frame
+		if job.sprint.last_ms:
+			break
+	if job.sprint.last_ms==0 or net.scores.get(net.peer.get_unique_id())!=job.sprint.last_ms:
+		return false
+	car.park()
+	if not await _wait(func(): return net.scores.size()==3,"three Ridge finishes"):
+		return false
+	stage = "LAN standings"
+	var times := []
+	for id in net.scores:
+		var driver: int = index if id==net.peer.get_unique_id() else [10,21,32].find(net.riders[id].appearance)
+		times.append(Vector2i(driver,net.scores[id]))
+	times.sort()
+	print(role," classification ",times," ",net.standings())
+	if not (times[0].y<times[2].y and times[2].y<times[1].y):
+		return false
+	if not "YOU" in net.standings() or job.objective.size.x>580:
+		return false
+	# A stranger cannot submit a better score in the name of the host.
+	net._accept_score(999,1,3500)
+	return net.scores[1]==times[0].y
+
 func _exercise() -> bool:
 	stage = "offline"
 	if net.peer or not net.riders.is_empty():
@@ -140,16 +173,20 @@ func _exercise() -> bool:
 	main.get_node("BeforeKickoff").events._place_car(_spot(index),0,true)
 	if not await _wait(_at_meet,"distinct highway positions and visibility"):
 		return false
+	if not await _sprint(index):
+		return false
 	if role=="b":
-		await create_timer(0.25).timeout
+		await create_timer(1.2).timeout
 		paused = true
 		await create_timer(0.6,true).timeout
 		paused = false
 		net.leave()
-		return not net.peer and net.riders.is_empty()
+		return not net.peer and net.riders.is_empty() and net.scores.is_empty()
 	if not await _wait(func(): return net.riders.values().any(func(r): return r.away),"peer pause"):
 		return false
 	if not await _wait(func(): return net.riders.size()==1,"client departure"):
+		return false
+	if net.scores.size()!=2:
 		return false
 	if role=="host":
 		await create_timer(0.5).timeout
@@ -165,4 +202,4 @@ func _exercise() -> bool:
 		await process_frame
 		if not net.status.contains("timed out") or net.peer:
 			return false
-	return net.riders.is_empty() and transfer.seated and not paused
+	return net.riders.is_empty() and net.scores.is_empty() and transfer.seated and not paused

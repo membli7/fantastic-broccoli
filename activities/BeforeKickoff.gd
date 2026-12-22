@@ -3,6 +3,9 @@ extends Node
 const Store = preload("res://core/SaveStore.gd")
 const Events = preload("res://activities/Challenges.gd")
 var events: Events
+var sprint := preload("res://activities/RidgeSprint.gd").new()
+@onready var gates := preload("res://world/RidgeGates.gd").new()
+@onready var convoy = $"../Convoy"
 const DESK := Vector3(42,0,-80)
 const BALL := Vector3(43,0,-75)
 const ORGANIZER := Vector3(269,1.2,-210)
@@ -41,6 +44,7 @@ func _ready() -> void:
 	transfer.activity = interact
 	transfer.activity_hint = hint
 	_build()
+	district.add_child(gates)
 	events = Events.new()
 	events.name = "Challenges"
 	add_child(events)
@@ -222,6 +226,8 @@ func _physics_process(delta: float) -> void:
 		_display()
 		return
 	if transfer.ticket:
+		sprint.reset()
+		gates.hide()
 		return
 	if step in [1,2,3,4]:
 		elapsed += delta
@@ -231,6 +237,7 @@ func _physics_process(delta: float) -> void:
 	events.tick(delta)
 	story.tick(delta)
 	jobs.tick(delta)
+	_sprint(delta)
 	if step == 2 and transfer.seated and Rect2(300,239,38,22).has_point(Vector2(car.position.x,-car.position.z)):
 		_advance(3)
 	elif step == 3 and not transfer.seated and _in_lot() and player.is_on_floor() and player.position.y > 1.1 and Rect2(205,175,80,60).has_point(Vector2(player.position.x,-player.position.z)):
@@ -243,6 +250,22 @@ func _physics_process(delta: float) -> void:
 		checkpoint()
 	_display()
 
+
+func _sprint(delta: float) -> void:
+	var point := car.position
+	if not transfer.seated or car.freeze or not story.available() or story.stage or story.menu or story.mobile \
+			or not police.patrols.is_empty() or absf(point.x-sprint.A1)>20 or -point.z<320 or -point.z>1900:
+		sprint.reset()
+		gates.hide()
+		return
+	var heading := car.global_basis.z.z
+	gates.visible = -point.z<1320
+	if gates.visible:
+		gates.orient(heading>0)
+	if sprint.sample(point,heading,delta,convoy.session if convoy.peer else 0):
+		convoy.submit(sprint.last_ms,sprint.session)
+		if sprint.last_ms==sprint.best_ms and not checkpoint():
+			sprint.result += "   /   Unsaved"
 
 func _display() -> void:
 	ball.visible = step < 2
@@ -288,6 +311,13 @@ func _display() -> void:
 		caption += "\n[B] Jobs • Heists • Auctions    [V] Workshop    [U] Street races"
 	if fines_due>0 and not jobs.busy() and events.active=="" and story.stage==0:
 		caption += "\nFines due   KSh %d   /   Up to 50%% of payouts" % fines_due
+	var ridge := sprint.caption(car.global_basis.z.z)
+	if ridge!="" and not store.locked and _message_time<=0:
+		caption = ridge
+		marker.hide()
+		var board: String = convoy.standings()
+		if board!="":
+			caption += "\n"+board
 	if objective.text != caption:
 		objective.text = caption
 		objective.reset_size()
@@ -318,6 +348,7 @@ func _pose(body: Node3D, yaw: float) -> Array:
 
 func _snapshot() -> Dictionary:
 	var data := {
+		"ridge_ms":sprint.best_ms, "ridge_split":sprint.best_split,
 		"passing_best":events.passing_best, "relay_ms":events.relay_ms, "event":events.active,
 		"return_car":events.return_car, "return_player":events.return_player,
 		"schema":Store.VERSION, "slot":"slot1", "timestamp":int(Time.get_unix_time_from_system()),
@@ -387,6 +418,7 @@ func _restore() -> void:
 	story.load_record(record)
 	jobs.load_record(record)
 	events.load_scores(record)
+	sprint.load_record(record)
 	if store.recovered:
 		_warn("Recovered the last valid backup")
 	var pose = record.get("car")

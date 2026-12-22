@@ -1,5 +1,6 @@
 extends Control
 
+const Sprint = preload("res://activities/RidgeSprint.gd")
 const ICE := Color("62f5dd")
 const PINK := Color("ff5d88")
 const PAPER := Color("f2f4ff")
@@ -126,6 +127,8 @@ func _city(job) -> void:
 		var tint := ICE if league.owns(i) else Color(league.Driver.COLORS[i])
 		draw_circle(point+Vector2(-6,-4),3,tint)
 		caption(point,league.ZONES[i].to_upper(),tint,10)
+	if job.transfer.seated and job.story.available() and not job.story.stage:
+		caption(Vector2(53,37),"RIDGE 400",ICE,10)
 	for x in [42,163]:
 		draw_line(Vector2(x,67),Vector2(x,40),ICE,4)
 		caption(Vector2(x-7,36),"A1" if x==42 else "A2",ICE,11)
@@ -168,4 +171,10 @@ func _highway(road,driver: Node3D) -> void:
 				draw_rect(Rect2(52+x*0.23,top,16,bottom-top),Color("46e5d677"))
 			if bottom-top>6:
 				caption(Vector2(10,(top+bottom)*0.5+4),"TUN" if span[1]-span[0]>100 else "BRG",ICE,10)
+	if story.job.gates.visible:
+		for i in 3:
+			var point := map(Vector3(Sprint.A1,0,-Sprint.SOUTH-200*i))
+			if point.y>=35 and point.y<=178:
+				draw_line(point-Vector2(8,0),point+Vector2(8,0),Color("ffbd52") if i==1 else ICE,3)
+				caption(point+Vector2(12,4),"200" if i==1 else "400",PAPER,10)
 	caption(Vector2(12,195),info,PINK if warning else PAPER,11)

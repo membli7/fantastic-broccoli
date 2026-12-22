@@ -17,6 +17,20 @@ To disconnect, open Night Convoy and select Leave. If the host leaves,
 everyone continues offline. The host needs incoming UDP 27103 on the
 private network. This mode has no authentication. Do not forward the port.
 
+RIDGE 400   /   FLYING SPRINT
+Take A1 north from Junction in free roam. Build speed before the mint
+gate, keep left through the gold 200 m split and cross the second mint
+gate before the first bridge. Cross from either end to start a new run.
+The timer needs forward travel along the road. Turning back, leaving
+the road or taking over 60 seconds voids the run. Missions and police
+pursuits take priority. Your best time and its split stay in your save.
+Gold 6.500 s    /    Silver 8.000 s    /    Bronze 10.000 s
+
+For friendly competition, join Night Convoy before starting. Race at your
+own pace. Check session times during a pass or open the LAN menu. Each
+driver keeps their fastest run until they disconnect. There is no fee,
+cash prize or reputation change.
+
 OPEN ROAD   /   HIGHWAY TERRITORIES
 At Junction Garage, press B and use A or D to select City jobs.
 Press 5 to switch between the city and the four highway territories.
