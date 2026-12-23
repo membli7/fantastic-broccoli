@@ -21,6 +21,9 @@ func _ready() -> void:
 	controls.pause_changed.connect(func(_paused): reset_inputs())
 	controls.interact_pressed.connect(request)
 	controls.vehicle_input.connect(_drive)
+	controls.shift_requested.connect(func(direction):
+		if seated and not ticket and not car.freeze and car.gearbox:
+			car.gearbox.shift(direction,car.forward_speed()))
 	controls.recovery_requested.connect(_recover)
 	controls.speed_provider = func(): return car.linear_velocity.length()
 

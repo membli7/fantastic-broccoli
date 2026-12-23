@@ -107,6 +107,13 @@ func _outfit(index: int) -> bool:
 	net._accept_style(0,id,0,now)
 	return net.riders[id].runner.code==original
 
+func _pedal_touch(pad,key: int,down: bool) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = 1 if key==KEY_W else 2
+	event.position = pad.buttons[key][0].get_center()
+	event.pressed = down
+	root.push_input(event,true)
+
 func _sprint(index: int) -> bool:
 	var job = main.get_node("BeforeKickoff")
 	# Exercise real car physics with distinct entry speeds on an empty test road.
@@ -116,10 +123,32 @@ func _sprint(index: int) -> bool:
 	job.events._place_car(Vector3(55,0.64,-630),0,false)
 	car.linear_velocity = Vector3.FORWARD*[64,42,54][index]
 	car.drive(0,1,false)
+	var manual := role=="b" and OS.get_environment("CONVOY_MANUAL")=="1"
+	if manual:
+		car.gearbox.change_mode(true,car.forward_speed())
+		if car.gearbox.gear!=4:
+			return false
+		var pad = main.find_child("TouchDrive",true,false)
+		pad.layout.clear()
+		pad._refresh()
+		transfer.controls.process_mode = Node.PROCESS_MODE_ALWAYS
+		_pedal_touch(pad,KEY_W,true)
 	for tick in 700:
 		await physics_frame
+		if manual and tick==180:
+			var pad = main.find_child("TouchDrive",true,false)
+			_pedal_touch(pad,KEY_L,true)
+			_pedal_touch(pad,KEY_L,false)
+			if car.gearbox.gear!=5 or not Input.is_action_pressed("move_forward"):
+				return false
+			print("b shifted M5 to M6 during the timed run")
 		if job.sprint.last_ms:
 			break
+	if manual:
+		_pedal_touch(main.find_child("TouchDrive",true,false),KEY_W,false)
+		transfer.controls.process_mode = Node.PROCESS_MODE_DISABLED
+		if car.gearbox.gear!=5:
+			return false
 	if job.sprint.last_ms==0 or net.scores.get(net.peer.get_unique_id())!=job.sprint.last_ms:
 		return false
 	car.park()

@@ -149,6 +149,8 @@ func configure(wear: int, parts: int) -> void:
 	if supra:
 		var stage: int = workshop.builds[model][3]
 		spec.speed_limit = tuned_limit(stage)
+		if gearbox:
+			gearbox.top_gear_speed = maxf(82,spec.speed_limit+5)
 		spec.acceleration *= [1.0,1.09,0.91,1.24][model]*Workshop.POWER[stage]
 		spec.braking = (10.8 if parts & 2 else 9.95)*[1.0,1.08,0.94,1.06][model]
 		spec.grip = (1.12 if parts & 4 else 1.025) if wet else 1.15
@@ -276,7 +278,7 @@ func _wheel(ray: RayCast3D, angle: float, stopping: bool, delta: float, index: i
 		var speed := velocity.dot(forward)
 		var accel := -speed * 0.35
 		if gearbox:
-			accel = -clampf(speed*0.35,-0.92,0.92)
+			accel = -clampf(speed*0.35,-0.92,0.92)-gearbox.engine_braking(speed)
 		if drifting:
 			accel = _pedal*2.0-0.6
 		elif stopping:

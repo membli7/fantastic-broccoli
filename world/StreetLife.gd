@@ -351,7 +351,8 @@ func _physics_process(dt: float) -> void:
 	if engine:
 		var speed := car.linear_velocity.length()
 		engine.gearbox = car.gearbox
-		engine.update(dt,speed,car._pedal,car.boosting,car.drifting)
+		var motor_speed := absf(car.forward_speed()) if engine.gearbox.manual else speed
+		engine.update(dt,motor_speed,car._pedal,car.boosting,car.drifting)
 		squeal.volume_db = clampf(-38+absf(car.linear_velocity.dot(car.global_basis.x))*10,-60,-10) if speed>3 else -70
 		var change := (car.linear_velocity-previous_velocity).length()
 		if change>1.4 and car.get_contact_count()>0 and not impact.playing:

@@ -59,10 +59,8 @@ func _voice(kind: int) -> AudioStreamPlayer3D:
 
 func update(dt: float, speed: float, throttle: float, boost: bool, sliding: bool) -> void:
 	var load := maxf(0,throttle) if gearbox.shift_time<=0 else 0.0
-	var target: float = maxf(900+1100*load,6800*speed/gearbox.REDLINE_SPEED[gearbox.gear])
-	if sliding:
-		target = maxf(target,5150+load*1200)
-	rpm = lerpf(rpm,minf(7350,target),1-exp(-dt*13))
+	var target := gearbox.revs(speed,load,sliding)
+	rpm = lerpf(rpm,target,1-exp(-dt*13))
 	motor.pitch_scale = rpm/2400.0*[1.0,1.18,0.73,0.91][get_parent().model]
 	motor.volume_db = lerpf(motor.volume_db,-20+8*load+3*rpm/7350,1-exp(-dt*15))
 	if loaded and load<0.1 and pressure>0.42:

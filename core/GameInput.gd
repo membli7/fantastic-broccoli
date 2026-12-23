@@ -9,6 +9,7 @@ signal distance_pressed
 signal pause_changed(paused: bool)
 signal foot_input(movement: Vector2, sprint: bool, jump: bool)
 signal vehicle_input(steering: float, throttle_brake: float, handbrake: bool)
+signal shift_requested(direction: int)
 signal interact_pressed
 signal recovery_requested
 
@@ -70,6 +71,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		look.emit(event.screen_relative)
+	if actor==Router.Actor.VEHICLE and challenge!="countdown":
+		if event.is_action_pressed("gear_up"):
+			shift_requested.emit(1)
+		elif event.is_action_pressed("gear_down"):
+			shift_requested.emit(-1)
 	if event.is_action_pressed("camera_distance"):
 		distance_pressed.emit()
 	if event.is_action_pressed("interact"):

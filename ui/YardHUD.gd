@@ -7,6 +7,8 @@ var boost := Label.new()
 var tank := ColorRect.new()
 var remaining := 0.0
 var mirror
+var manual_display := false
+var touch_active := false
 
 
 func _ready() -> void:
@@ -58,16 +60,32 @@ func _physics_process(delta: float) -> void:
 	boost.visible = transfer.seated
 	if speed.visible:
 		var car = transfer.car
+		if manual_display!=car.gearbox.manual:
+			manual_display = car.gearbox.manual
+			speed.add_theme_font_size_override("font_size",20 if manual_display else 27)
 		var mode := "BOOST" if car.boosting else ("REFILL" if car.nitro_depleted else "SHIFT")
 		var corner := "DRIFTING" if car.drifting else "Space + A/D   Drift"
 		if car.puncture>0:
 			corner = car.tyre_warning()
 		var gear := "R" if car.forward_speed() < -0.15 else str(car.gearbox.gear+1)
-		boost.text = "GEAR %s   /   %s   /   NITRO %d%%\n%s     G   Repairs" % [gear,mode,roundi(car.nitro*100),corner]
+		var indicator := "GEAR "+gear
+		if manual_display:
+			indicator = "M"+gear if gear!="R" else gear
+			if not car.boosting and not car.nitro_depleted:
+				mode = "DOWN / UP" if touch_active else "K-   L+"
+		boost.text = "%s   /   %s   /   NITRO %d%%\n%s     G   Repairs" % [indicator,mode,roundi(car.nitro*100),corner]
 		tank.position.y = boost.size.y-10
 		tank.size.x = (boost.size.x-24)*car.nitro
 		tank.color = Color("ffb54d") if car.nitro_depleted else Color("52eaff")
 		speed.text = "%d km/h" % roundi(transfer.car.linear_velocity.length() * 3.6)
+		if manual_display:
+			var velocity: float = car.forward_speed()
+			var cue: String = car.gearbox.cue(velocity)
+			var load := 0.0 if car.gearbox.shift_time>0 else maxf(0,car._pedal)
+			var rpm: float = car.gearbox.revs(absf(velocity),load,car.drifting)
+			speed.text += "\n%d RPM" % (roundi(rpm/50)*50)
+			if not cue.is_empty():
+				speed.text += "   "+cue
 	if remaining <= 0:
 		prompt.text = transfer.hint()
 	prompt.visible = not prompt.text.is_empty()
@@ -75,6 +93,7 @@ func _physics_process(delta: float) -> void:
 	speed.reset_size()
 
 func _mount_touch() -> void:
+	touch_active = true
 	var overlay := CanvasLayer.new()
 	overlay.layer = 20
 	add_child(overlay)

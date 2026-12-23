@@ -1,9 +1,9 @@
 extends CanvasLayer
 
-const PATH := "user://drive.cfg"
-const NAMES := ["Field of view", "Look speed", "Vertical look", "Boost zoom", "Frame limit", "Master audio", "Anti-aliasing"]
-const OPTIONS := [[55,60,65,70,75,80,85], [50,75,100,125,150,200], ["Normal","Inverted"], ["Off","On"], [30,45,60,90,120,144], [0,20,40,60,80,100], ["Off","2x","4x"]]
-var choices := [2,2,0,1,2,5,0]
+var path := "user://drive.cfg"
+const NAMES := ["Field of view", "Look speed", "Vertical look", "Boost zoom", "Frame limit", "Master audio", "Anti-aliasing", "Transmission"]
+const OPTIONS := [[55,60,65,70,75,80,85], [50,75,100,125,150,200], ["Normal","Inverted"], ["Off","On"], [30,45,60,90,120,144], [0,20,40,60,80,100], ["Off","2x","4x"], ["Automatic","Manual"]]
+var choices := [2,2,0,1,2,5,0,0]
 var mobile := OS.has_feature("android") or "--touch" in OS.get_cmdline_user_args()
 var convoy := preload("res://ui/ConvoyPanel.gd").new()
 var convoy_button: Button
@@ -20,7 +20,7 @@ func _ready() -> void:
 	if mobile:
 		choices[4] = 0
 	var config := ConfigFile.new()
-	if config.load(PATH)==OK:
+	if config.load(path)==OK:
 		for i in choices.size():
 			var value = config.get_value("drive",NAMES[i],choices[i])
 			if value is int and value>=0 and value<OPTIONS[i].size():
@@ -46,7 +46,7 @@ func _ready() -> void:
 		stack.add_child(title)
 		for i in choices.size()+3:
 			var button := Button.new()
-			button.custom_minimum_size = Vector2(444,54)
+			button.custom_minimum_size = Vector2(444,48)
 			button.add_theme_font_size_override("font_size",20)
 			stack.add_child(button)
 			if i==choices.size():
@@ -77,7 +77,7 @@ func _ready() -> void:
 	apply.call_deferred()
 
 func caption(i: int) -> String:
-	var suffix := ["°","%","",""," FPS","%",""][i] as String
+	var suffix := ["°","%","",""," FPS","%","",""][i] as String
 	return "%s    /    %s%s" % [NAMES[i],OPTIONS[i][choices[i]],suffix]
 
 func cycle(i: int) -> void:
@@ -86,7 +86,7 @@ func cycle(i: int) -> void:
 	var config := ConfigFile.new()
 	for k in choices.size():
 		config.set_value("drive",NAMES[k],choices[k])
-	if config.save(PATH)!=OK:
+	if config.save(path)!=OK:
 		push_warning("Could not save driving preferences")
 
 func apply() -> void:
@@ -96,5 +96,7 @@ func apply() -> void:
 	Engine.max_fps = OPTIONS[4][choices[4]]
 	AudioServer.set_bus_volume_linear(0,float(OPTIONS[5][choices[5]])/100.0)
 	get_viewport().msaa_3d = choices[6]
+	var car = $"../World/Hatchback"
+	car.gearbox.change_mode(choices[7]==1,car.forward_speed())
 	for i in buttons.size():
 		buttons[i].text = caption(i)

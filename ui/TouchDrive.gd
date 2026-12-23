@@ -8,6 +8,7 @@ const HELD := {KEY_W:"move_forward",KEY_S:"move_back",KEY_SHIFT:"sprint",KEY_SPA
 var job
 var buttons := {}
 var fingers := {}
+var shifted := {}
 var stick := Vector2.ZERO
 var layout := []
 var driving := false
@@ -105,10 +106,10 @@ func _refresh() -> void:
 		if prefs:
 			for i in prefs.choices.size():
 				_button(-10-i,prefs.caption(i),140+510*(i%2),110+110*(i/2),490,90)
-		_button(-4,"LAN   /   NIGHT CONVOY",140,560,320,90)
-		_button(-5,"DRIVER STYLE",480,560,320,90)
-		_button(KEY_ESCAPE,"RESUME",820,560,320,90)
-		_button(-3,"GRAPHICS    /    "+QUALITY[quality],650,440,490,90)
+		_button(-3,"GRAPHICS    /    "+QUALITY[quality],70,560,320,90)
+		_button(-4,"LAN   /   NIGHT CONVOY",405,560,310,90)
+		_button(-5,"DRIVER STYLE",730,560,250,90)
+		_button(KEY_ESCAPE,"RESUME",995,560,215,90)
 		return
 	_button(KEY_ESCAPE,"II",925,20,90,64)
 	if board:
@@ -137,6 +138,9 @@ func _refresh() -> void:
 	if driving:
 		_button(KEY_S,"BRAKE",999,398,120,102)
 		_button(KEY_W,"GAS",1130,398,132,102)
+		if job.car.gearbox.manual:
+			_button(KEY_K,"DOWN",999,512,120,78)
+			_button(KEY_L,"UP",1130,512,132,78)
 	_button(0,"LESS" if extra else "MORE",28,288)
 	_button(KEY_G,"GARAGE",146,288,116)
 	if w.index>=0 or job.story.stage or job.events.active!="":
@@ -208,6 +212,7 @@ func _key(code: int,down: bool) -> void:
 func _release(id: int) -> void:
 	var code: int = fingers.get(id,-2)
 	fingers.erase(id)
+	shifted.erase(id)
 	if code==-1:
 		_axis(PAD)
 	elif code>0 and not fingers.values().has(code):
@@ -258,6 +263,16 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		var current: int = fingers[event.index]
 		if driving and current in [KEY_W,KEY_S,KEY_SHIFT]:
+			# Swipe to the paddle and back without lifting off the pedal.
+			var paddle := KEY_K if current==KEY_S else KEY_L
+			if buttons.has(paddle) and buttons[paddle][0].has_point(event.position):
+				if not shifted.has(event.index):
+					shifted[event.index] = true
+					_key(paddle,true)
+					_key(paddle,false)
+				return
+			if buttons[current][0].has_point(event.position):
+				shifted.erase(event.index)
 			for pedal in [KEY_W,KEY_S,KEY_SHIFT]:
 				if buttons.has(pedal) and buttons[pedal][0].has_point(event.position) and not fingers.values().has(pedal):
 					_release(event.index)

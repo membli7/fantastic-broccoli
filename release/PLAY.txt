@@ -253,9 +253,25 @@ Kingsway switches lanes after two hits. Keep moving to follow it.
 Earn 100 per hit, 25 per dodge, 100 per shield left and 10 per second
 remaining. Replays improve your record without paying out again.
 
+SIX-SPEED TRANSMISSION
+Automatic is the default. Pause with Esc or II and choose Transmission
+to switch to Manual. The choice stays on this device between sessions.
+
+In Manual, hold W and press L to shift up or K to shift down.
+On touch, tap UP or DOWN. You can also slide from GAS to UP and back
+without lifting off the throttle. Slide from BRAKE to DOWN and back to
+downshift while braking. Return to the pedal before each new shift.
+
+Watch M1 to M6 beside the nitro gauge and RPM below your speed.
+Shift up when UP appears, just before the 6,800 RPM limit. Holding
+first gear limits you to about 58 km/h. TOO EARLY means you need
+more speed for the next gear. If you see BRAKE FIRST, slow down
+before downshifting. Lift off in a lower gear for more engine braking.
+The clutch works automatically. Stopping selects first gear again.
+Hold S or BRAKE after stopping to reverse.
+
 SUPRA TURBO
-The six-speed gearbox shifts automatically. Watch the gear beside the
-nitro gauge. Lift off W to coast and use S to brake before corners.
+Lift off W to coast and use S to brake before corners.
 Allow about 50 metres to stop from 112 km/h on a level road.
 The stock limiter is 257 km/h. Engine upgrades and nitro raise it.
 In free roam, speed alone never triggers a chase.
