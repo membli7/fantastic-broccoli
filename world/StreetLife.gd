@@ -415,15 +415,18 @@ func _loop(kind: int) -> AudioStreamWAV:
 func _soundscape() -> void:
 	car.max_contacts_reported = 8
 	impact = AudioStreamPlayer3D.new()
+	impact.bus = &"Vehicle"
 	impact.stream = _loop(3)
 	impact.unit_size = 7
 	car.add_child(impact)
 	squeal = AudioStreamPlayer3D.new()
+	squeal.bus = &"Vehicle"
 	squeal.stream = _loop(5)
 	squeal.volume_db = -70
 	car.add_child(squeal)
 	squeal.play()
 	var bed := AudioStreamPlayer.new()
+	bed.bus = &"Traffic"
 	bed.stream = _loop(0)
 	bed.volume_db = -21
 	add_child(bed)
@@ -433,6 +436,7 @@ func _soundscape() -> void:
 	for body in [self]+buses.map(func(b): return b.body):
 		var sound := AudioStreamPlayer3D.new()
 		var crowd: bool = body == self
+		sound.bus = &"Traffic"
 		sound.stream = _loop(1 if crowd else 2)
 		sound.max_distance = 105 if crowd else 48
 		sound.unit_size = 27 if crowd else 6

@@ -254,6 +254,7 @@ func equip_unit(unit: Driver, lights: Array[OmniLight3D]) -> void:
 		lights.append(light)
 	if DisplayServer.get_name()!="headless":
 		var siren := AudioStreamPlayer3D.new()
+		siren.bus = &"Action"
 		siren.stream = life._loop(6)
 		siren.unit_size = 15
 		siren.volume_db = -9 if patrols.size()==1 else -15

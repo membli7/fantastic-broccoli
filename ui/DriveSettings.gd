@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const AUDIO := 5
+var mixer := preload("res://ui/SoundMix.gd").new()
 var path := "user://drive.cfg"
 const NAMES := ["Field of view", "Look speed", "Vertical look", "Boost zoom", "Frame limit", "Master audio", "Anti-aliasing", "Transmission"]
 const OPTIONS := [[55,60,65,70,75,80,85], [50,75,100,125,150,200], ["Normal","Inverted"], ["Off","On"], [30,45,60,90,120,144], [0,20,40,60,80,100], ["Off","2x","4x"], ["Automatic","Manual"]]
@@ -25,6 +27,7 @@ func _ready() -> void:
 			var value = config.get_value("drive",NAMES[i],choices[i])
 			if value is int and value>=0 and value<OPTIONS[i].size():
 				choices[i] = value
+	mixer.restore(config,choices[AUDIO])
 	controls.pause_changed.connect(set_visible)
 	if not mobile:
 		var shade := ColorRect.new()
@@ -63,6 +66,10 @@ func _ready() -> void:
 			else:
 				button.pressed.connect(cycle.bind(i))
 				buttons.append(button)
+		mixer.visibility_changed.connect(func():
+			stack.visible = not mixer.visible
+			if visible and not mixer.visible:
+				buttons[AUDIO].grab_focus())
 		convoy.visibility_changed.connect(func(): stack.visible = not convoy.visible)
 		wardrobe.visibility_changed.connect(func(): stack.visible = not wardrobe.visible)
 		visibility_changed.connect(func():
@@ -71,32 +78,46 @@ func _ready() -> void:
 	add_child(convoy)
 	wardrobe.player = $"../World/Player/Runner"
 	add_child(wardrobe)
+	add_child(mixer)
 	controls.pause_changed.connect(func(_paused):
 		convoy.hide()
-		wardrobe.hide())
+		wardrobe.hide()
+		mixer.hide())
 	apply.call_deferred()
 
 func caption(i: int) -> String:
+	if i==AUDIO:
+		return "Sound mix    /    %d%%" % OPTIONS[AUDIO][choices[AUDIO]]
 	var suffix := ["°","%","",""," FPS","%","",""][i] as String
 	return "%s    /    %s%s" % [NAMES[i],OPTIONS[i][choices[i]],suffix]
 
 func cycle(i: int) -> void:
+	if i==AUDIO:
+		mixer.show()
+		return
 	choices[i] = (choices[i]+1)%OPTIONS[i].size()
 	apply()
+	if not save_preferences():
+		push_warning("Could not save driving preferences")
+
+func save_preferences() -> bool:
 	var config := ConfigFile.new()
 	for k in choices.size():
 		config.set_value("drive",NAMES[k],choices[k])
-	if config.save(path)!=OK:
-		push_warning("Could not save driving preferences")
+	mixer.write(config)
+	return config.save(path)==OK
 
 func apply() -> void:
 	rig.base_fov = float(OPTIONS[0][choices[0]])
 	rig.look_scale = Vector2(1,1 if choices[2]==0 else -1)*float(OPTIONS[1][choices[1]])/100.0
 	rig.boost_zoom = choices[3]==1
 	Engine.max_fps = OPTIONS[4][choices[4]]
-	AudioServer.set_bus_volume_linear(0,float(OPTIONS[5][choices[5]])/100.0)
+	mixer.apply()
 	get_viewport().msaa_3d = choices[6]
 	var car = $"../World/Hatchback"
 	car.gearbox.change_mode(choices[7]==1,car.forward_speed())
+	refresh_captions()
+
+func refresh_captions() -> void:
 	for i in buttons.size():
 		buttons[i].text = caption(i)

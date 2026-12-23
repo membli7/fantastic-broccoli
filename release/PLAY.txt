@@ -5,6 +5,22 @@ Keep NairobiUnderground.pck next to it with the same name. If you want a
 desktop shortcut, create one to the EXE instead of moving the EXE alone.
 No installation, account or internet connection is needed.
 
+SOUND MIX
+Pause with Esc or II and choose Sound mix. Use minus and plus to set
+each level in 20% steps. Test plays the same short tone on each channel
+so you can compare levels. Master at Off silences everything, including
+the tests. Changes save on this device in user://drive.cfg.
+
+Race focus keeps Vehicle and Race cues at 100%, sets Traffic to 60%,
+Weather and Radio to 20% and Action to 80%. Full mix restores all six
+channels to 100%. Both presets keep your Master level. J still toggles
+the Night Wire radio independently.
+
+Listen for three beats and a higher start tone on A2 Launch. In Manual,
+a rising chirp matches the UP prompt under throttle. Turn Race cues off
+to use the visual prompts alone. The wind rises as you gain speed.
+Inside tunnels, rain softens and the engine echoes.
+
 DRIVER STYLE
 Pause with Esc or II and open Driver style. Use the arrows to change
 your outfit, headwear, colours, trainers and skin tone. Turn left or

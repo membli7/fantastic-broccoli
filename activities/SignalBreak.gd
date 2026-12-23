@@ -71,6 +71,7 @@ func setup(w) -> void:
 	zone.hide()
 	for kind in 3:
 		var voice := AudioStreamPlayer.new()
+		voice.bus = &"Action"
 		voice.stream = tone(kind)
 		voice.volume_db = -13
 		root.add_child(voice)

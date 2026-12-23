@@ -6,6 +6,7 @@ var lamps: Array[Vector3] = []
 var pool: Array[OmniLight3D] = []
 var pitch: Array[OmniLight3D] = []
 var rain: CPUParticles3D
+var hiss: AudioStreamPlayer
 var thunder: AudioStreamPlayer
 var timer := 0.0
 var storm := 32.0
@@ -105,11 +106,13 @@ func _weather() -> void:
 	rain.mesh = streak
 	rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(rain)
-	var hiss := AudioStreamPlayer.new()
+	hiss = AudioStreamPlayer.new()
+	hiss.bus = &"Weather"
 	hiss.stream = $"../StreetLife"._loop(4)
 	hiss.volume_db = -25
 	add_child(hiss)
 	hiss.play()
+	thunder.bus = &"Weather"
 	thunder.stream = $"../StreetLife"._loop(3)
 	thunder.pitch_scale = 0.18
 	thunder.volume_db = -8

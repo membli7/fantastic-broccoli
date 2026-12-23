@@ -50,6 +50,7 @@ func _voice(kind: int) -> AudioStreamPlayer3D:
 	if kind!=2:
 		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		stream.loop_end = frames
+	voice.bus = &"Vehicle"
 	voice.stream = stream
 	voice.unit_size = 7
 	voice.max_distance = 55

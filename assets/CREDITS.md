@@ -43,3 +43,10 @@ waveforms. No external sound samples, textures or models were added.
 The standing start reuses the project's original Ridge gate geometry.
 The mint lane markings in `activities/Launch400.gd` and countdown lights
 in `ui/WireBoard.gd` are generated in Godot. No imported assets were added.
+
+## Driving audio • 23 December 2026
+
+`core/DriveAudio.gd` synthesizes the original countdown, start and upshift
+tones and a loop of filtered wind noise. The mixer preview reuses the
+upshift tone. Tunnel reflections use Godot's built-in stereo delay.
+No external recordings or samples were used for these sounds.

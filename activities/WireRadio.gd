@@ -15,6 +15,7 @@ func _ready() -> void:
 	var stems := compose()
 	for stream in stems:
 		var track := AudioStreamPlayer.new()
+		track.bus = &"Radio"
 		track.stream = stream
 		track.volume_db = -80
 		add_child(track)

@@ -173,6 +173,7 @@ func _build(police) -> void:
 	police.job.hud.move_child(mist,0)
 	mist.draw.connect(_draw_beam)
 	sound = AudioStreamPlayer3D.new()
+	sound.bus = &"Action"
 	sound.stream = police.life._loop(8)
 	sound.unit_size = 48
 	add_child(sound)

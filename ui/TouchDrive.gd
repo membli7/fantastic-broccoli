@@ -63,12 +63,17 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	panel.set_corner_radius_all(18)
 	panel.set_border_width_all(2)
+	job.get_parent().get_node("DriveSettings").mixer.visibility_changed.connect(_mix_changed)
 	job.transfer.controls.pause_changed.connect(_pause)
 	job.transfer.controls.router.mode_changed.connect(_mode)
 	_refresh()
 
 func _mode(_old: int,_new: int) -> void:
 	_release_all()
+
+func _mix_changed() -> void:
+	layout.clear()
+	_refresh()
 
 func _pause(_paused: bool) -> void:
 	_release_all()
@@ -226,7 +231,7 @@ func _release_all() -> void:
 func _input(event: InputEvent) -> void:
 	if get_tree().paused:
 		var settings = job.get_parent().get_node("DriveSettings")
-		if settings.convoy.visible or settings.wardrobe.visible:
+		if settings.convoy.visible or settings.wardrobe.visible or settings.mixer.visible:
 			return
 	if event is InputEventScreenTouch:
 		get_viewport().set_input_as_handled()

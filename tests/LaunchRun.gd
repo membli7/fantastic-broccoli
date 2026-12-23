@@ -1,6 +1,7 @@
 extends "res://tests/ConvoyRun.gd"
 
 var job
+var tones := []
 var w
 var pad
 var touch := "--touch" in OS.get_cmdline_user_args()
@@ -46,6 +47,8 @@ func _gas(down: bool) -> void:
 		Input.action_release("move_forward")
 
 func _drive_heat() -> bool:
+	job.drive_audio.setup()
+	job.drive_audio.sounded.connect(func(kind): tones.append(kind))
 	var online := role!="solo"
 	var peers := 1 if OS.get_environment("CONVOY_LAUNCH")=="duo" else 2
 	if online and not await _connect_lan(peers):
@@ -92,6 +95,10 @@ func _drive_heat() -> bool:
 		if not car.freeze or car.position.z!= -500:
 			return false
 	if not w.running() or car.freeze:
+		return false
+	stage = "audible countdown"
+	print(role," start tones ",tones)
+	if tones!=[0,0,0,1]:
 		return false
 	stage = "standing start"
 	for i in 1800:

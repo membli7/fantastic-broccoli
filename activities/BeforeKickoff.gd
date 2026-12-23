@@ -13,6 +13,7 @@ const PARK := Vector3(305,0,-250)
 const GATE := Vector3(284,1.2,-224)
 const TITLES := ["Meet the dispatcher at the garage", "Collect the match ball", "Drive to the market approach", "Park at Soko and walk onto the pitch", "Give the ball to the organizer", "Free roam"]
 var slot := "user://midnight-slot1.json"
+@onready var drive_audio := preload("res://core/DriveAudio.gd").new()
 @onready var story := preload("res://activities/LastLight.gd").new()
 @onready var police := preload("res://activities/Police.gd").new()
 @onready var jobs := preload("res://activities/NightJobs.gd").new()
@@ -55,6 +56,7 @@ func _ready() -> void:
 	police.setup(self)
 	add_child(jobs)
 	jobs.setup(self)
+	add_child(drive_audio)
 	$"../Session/GameInput".pause_changed.connect(_pause)
 
 

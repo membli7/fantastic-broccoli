@@ -138,6 +138,7 @@ func _make(style: int) -> Dictionary:
 		audio.unit_size = 6
 		audio.max_distance = 42
 		audio.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_PHYSICS_STEP
+	audio.bus = &"Traffic"
 	body.add_child(audio)
 	return {"body":body,"brake":brake,"style":style,"lights":lights,"audio":audio,"indicators":indicators}
 
