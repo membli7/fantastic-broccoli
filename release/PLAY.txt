@@ -62,6 +62,17 @@ T or RETRY queues another start. Q or LEAVE withdraws to the garage.
 If the host disconnects, retry offline or return to the garage.
 Pause stops a solo run. The LAN clock keeps running while paused.
 
+A2 SOLO   /   BEAT YOUR GHOST
+Finish once offline, then retry or return later. The blue coupe on your
+right replays your fastest recorded solo run. Stay in your own lane.
+The ghost cannot collide with you. The thin ice-blue mark on the progress
+bar tracks it even when it leaves your view. The gap says whether you are
+ahead or behind. At 200 m a negative split means you gained time.
+
+Only a faster solo finish replaces the ghost. Best still counts both LAN
+and solo times. Older saves keep their times and add a ghost on the next
+completed solo run. Your ghost stays on this device.
+
 RIDGE 400   /   FLYING SPRINT
 Take A1 north from Junction in free roam. Build speed before the mint
 gate, keep left through the gold 200 m split and cross the second mint

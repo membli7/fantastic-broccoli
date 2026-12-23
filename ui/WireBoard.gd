@@ -178,7 +178,7 @@ func _draw() -> void:
 		else:
 			var reward := "Best %d" % jobs.pulse_best if jobs.pulse_best else "KSh %d" % jobs.PAY[jobs.PULSE]
 			_text(32,473,"5  SIGNAL BREAK   "+reward,15,GOLD)
-			var mode := "LAN" if jobs.job.convoy.peer else "Solo"
+			var mode := "LAN" if jobs.job.convoy.peer else ("Ghost" if jobs.solo_ghost else "Solo")
 			_text(286,473,"6  A2 LAUNCH   "+mode,16,TEAL)
 		_text(493,473,"KSh %d     /     %d REP" % [jobs.job.ksh,jobs.job.reputation],16,TEAL)
 	else:
@@ -213,6 +213,8 @@ func _launch_lights() -> void:
 		draw_circle(Vector2(x+34+i*37,151),13,TEAL if go else (GOLD if lit else Color("344b63")))
 	_text(x+150,159,"GO" if go else jobs.launch.line,20,TEAL if go else PAPER)
 	var tip := "Hold W or GAS   /   Stay between the mint stripes"
+	if jobs.launch.ghost and jobs.launch.ghost.body:
+		tip = "Beat the blue ghost   /   Stay inside the mint stripes"
 	if waiting:
 		tip = "Junction Garage   /   Jobs → Radio → 6   /   Q Leave"
 	_text(x+24,202,tip,18,MUTED)
@@ -504,3 +506,6 @@ func _meter() -> void:
 		var filled := i<roundi(32*clampf(fraction,0,1))
 		var height := 6+absf(sin(i*1.65+jobs.time*5))*12 if filled else 5.0
 		draw_rect(Rect2(23+i*8,44-height/2,5,height),tint if filled else Color("486173"))
+	if jobs.launch and jobs.launch.ghost and jobs.launch.ghost.body:
+		var x: float = 23+253*jobs.launch.ghost.distance/400.0
+		draw_rect(Rect2(x-2,32,4,24),Color("a8faff"))

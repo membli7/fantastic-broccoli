@@ -5,6 +5,7 @@ const PULSE := 16
 const LAUNCH := 17
 var launch
 var launch_best := 0
+var solo_ghost := {}
 var duel
 var pulse_best := 0
 const TITLES := ["Pirate Radio","Route 33","Soko Slide","Dead Air","Last Fare","Road Survey","Side Channel","Double Booking","Soko Switch","Lost Masters","Night Stakes","Glass Run","Pulse Check","Lane Shift","Last Voltage","Crown Circuit","Signal Break","A2 Launch"]
@@ -99,6 +100,8 @@ func can_open() -> bool:
 
 func write(data: Dictionary) -> void:
 	data.launch_best = launch_best
+	if not solo_ghost.is_empty():
+		data.solo_ghost = solo_ghost.duplicate(true)
 	data.pulse_best = pulse_best
 	data.frontier = frontier.record()
 	data.wire_scores = best.duplicate()
@@ -123,6 +126,7 @@ func write(data: Dictionary) -> void:
 			data.player = on_foot.duplicate()
 
 func load_record(data: Dictionary) -> void:
+	solo_ghost = preload("res://activities/LaunchGhost.gd").restore(data.get("solo_ghost"))
 	var ms = data.get("launch_best",0)
 	if (ms is int or ms is float) and ms>=4000 and ms<=30000 and ms==floor(ms):
 		launch_best = int(ms)

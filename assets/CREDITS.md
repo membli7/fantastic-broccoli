@@ -50,3 +50,9 @@ in `ui/WireBoard.gd` are generated in Godot. No imported assets were added.
 tones and a loop of filtered wind noise. The mixer preview reuses the
 upshift tone. Tunnel reflections use Godot's built-in stereo delay.
 No external recordings or samples were used for these sounds.
+
+## A2 solo ghost • 24 December 2026
+
+The blue pace coupe in `vehicles/PaceCar.gd` is original geometry built
+with Godot's SurfaceTool. It uses vertex colours and no external model,
+texture or recording. Playback comes from the driver's own solo run.

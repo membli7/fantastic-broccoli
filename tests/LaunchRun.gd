@@ -1,5 +1,6 @@
 extends "res://tests/ConvoyRun.gd"
 
+const Ghost = preload("res://activities/LaunchGhost.gd")
 var job
 var tones := []
 var w
@@ -53,6 +54,14 @@ func _drive_heat() -> bool:
 	var peers := 1 if OS.get_environment("CONVOY_LAUNCH")=="duo" else 2
 	if online and not await _connect_lan(peers):
 		return false
+	# Ensure even drivers who already have a solo record see only LAN rivals.
+	var seed := {}
+	if online:
+		var cm := []
+		for i in 101:
+			cm.append(i*400)
+		seed = Ghost.restore({"ms":10000,"split":5000,"cm":cm})
+		w.solo_ghost = seed.duplicate(true)
 	stage = "launch board"
 	if role=="b":
 		await create_timer(0.8).timeout
@@ -61,6 +70,9 @@ func _drive_heat() -> bool:
 		return false
 	await _tap(KEY_6)
 	if not w.launch or not car.freeze or not transfer.seated or not w.traffic.course_closed:
+		return false
+	stage = "ghost isolation"
+	if online and w.launch.ghost or not online and (not w.launch.ghost or w.launch.ghost.body):
 		return false
 	stage = "locked grid"
 	if online:
@@ -123,6 +135,12 @@ func _drive_heat() -> bool:
 	print(role," ",w.summary)
 	if job.ksh or job.reputation or job.sprint.best_ms:
 		return false
+	var original: Dictionary = w.solo_ghost.duplicate(true)
+	if online:
+		if seed.is_empty() or original!=seed:
+			return false
+	elif original.get("ms")!=best or original.split!=w.launch.split:
+		return false
 	stage = "rematch"
 	await _tap(KEY_T)
 	if w.result or not w.launch or not car.freeze:
@@ -145,20 +163,44 @@ func _drive_heat() -> bool:
 				return false
 			await _tap(KEY_Q)
 	else:
+		stage = "pace car shape and timing"
+		var ghost = w.launch.ghost
+		if not ghost.body or ghost.body.get_child_count()!=0 or ghost.body.mesh.get_surface_count()!=1:
+			return false
+		if ghost.body.position.x-car.position.x<5 or absf(ghost.at(original.split)-200)>0.05 or ghost.at(best)!=400:
+			return false
+		print("Ghost ",original.cm.size()," samples, ",JSON.stringify(original).length()," bytes, 200 m playback ",ghost.at(original.split))
 		for i in 200:
 			await physics_frame
 			if w.running():
 				break
+		for i in 120:
+			await physics_frame
+		if not "behind" in w.goal or ghost.body.position.z>= -501:
+			return false
+		stage = "pause ghost"
+		var before: Vector3 = ghost.body.position
+		transfer.controls._pause(true)
+		for i in 5:
+			await process_frame
+		if before!=ghost.body.position:
+			return false
+		transfer.controls._pause(false)
 		car.position.x += 3.1
 		for i in 4:
 			await physics_frame
-		if w.result!="DID NOT FINISH" or w.launch_best!=best:
+		if w.result!="DID NOT FINISH" or w.launch_best!=best or w.solo_ghost!=original:
 			return false
 		stage = "faster nitro replay"
 		await _tap(KEY_T)
+		if is_instance_valid(ghost.body):
+			return false
 		_gas(true)
+		var ahead := false
 		for i in 1400:
 			await physics_frame
+			if "ahead" in w.goal and "Split -" in w.goal:
+				ahead = true
 			if i==420:
 				if touch:
 					_pedal_touch(pad,KEY_SHIFT,true)
@@ -172,11 +214,70 @@ func _drive_heat() -> bool:
 		print("Nitro ",w.summary)
 		if w.result!="FINISH" or w.launch_best>=best or w.launch_best!=w.launch.finish:
 			return false
+		if not ahead or not "faster" in w.summary or w.solo_ghost.ms!=w.launch_best:
+			return false
 		best = w.launch_best
 		await _tap(KEY_Q)
 	stage = "garage return"
 	if transfer.seated or w.traffic.course_closed or not w.can_open() or w.gates.get_child_count()!=0:
 		return false
+	var saved: Dictionary = w.solo_ghost.duplicate(true)
 	await _reload()
 	_bind()
-	return w.launch_best==best and w.can_open() and not net.peer and not job.ksh and not job.reputation
+	if w.launch_best!=best or not w.can_open() or net.peer or job.ksh or job.reputation or w.solo_ghost!=saved:
+		return false
+	if online:
+		return true
+	return await _replay(saved)
+
+func _replay(saved: Dictionary) -> bool:
+	stage = "slower replay after reload"
+	await _tap(KEY_B)
+	await _tap(KEY_6)
+	if not w.launch.ghost.body or w.launch.ghost.target!=saved:
+		return false
+	_gas(true)
+	for i in 1400:
+		await physics_frame
+		if w.result:
+			break
+	if not touch:
+		_gas(false)
+	print("Reloaded ",w.summary)
+	if not "slower" in w.summary or w.solo_ghost!=saved:
+		return false
+	await _tap(KEY_Q)
+	stage = "optional replay validation"
+	for bad in [null,{},{"ms":saved.ms,"split":saved.split,"cm":[]},42]:
+		if not Ghost.restore(bad).is_empty():
+			return false
+	for bad in ["invalid",0.5,-105,40001,30000]:
+		var corrupt := saved.duplicate(true)
+		corrupt.cm[1] = bad
+		if not Ghost.restore(corrupt).is_empty():
+			return false
+	# Simulate a legacy slot with an overall record but no solo samples.
+	var legacy: Dictionary = job._snapshot()
+	legacy.erase("solo_ghost")
+	if not job.store.save(legacy):
+		return false
+	await _reload()
+	_bind()
+	if not w.solo_ghost.is_empty() or w.launch_best!=saved.ms:
+		return false
+	stage = "failed write rollback"
+	await _tap(KEY_B)
+	await _tap(KEY_6)
+	if not w.launch or w.launch.ghost.body:
+		return false
+	job.store.path = slot+"/missing"
+	_gas(true)
+	for i in 1400:
+		await physics_frame
+		if w.result:
+			break
+	if not touch:
+		_gas(false)
+	print("Failed write ",w.summary)
+	job.store.path = slot
+	return "Unsaved" in w.summary and w.solo_ghost.is_empty() and w.launch_best==saved.ms

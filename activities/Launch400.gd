@@ -1,6 +1,7 @@
 extends RefCounted
 
 # Standing start on closed A2. A driver enters only from their own garage.
+const Ghost = preload("res://activities/LaunchGhost.gd")
 const Grid = preload("res://core/LaunchGrid.gd")
 const Gates = preload("res://world/RidgeGates.gd")
 const Road = preload("res://world/Highway.gd")
@@ -9,6 +10,7 @@ const HALF_WIDTH := 2.9
 var center := Road.EAST
 var strips: MultiMeshInstance3D
 var grid: Grid
+var ghost: Ghost
 var heat := 0
 var lane := 0
 var previous := 0.0
@@ -34,6 +36,9 @@ func setup(w) -> void:
 		grid = net.grid
 		heat = grid.heat
 		grid.request(Grid.READY)
+	else:
+		ghost = Ghost.new()
+		ghost.setup(w,w.car.position)
 
 # Two dashed edges mark the actual lane test. One batch, no colliders or lights.
 func _lane_markings() -> MultiMeshInstance3D:
@@ -77,7 +82,8 @@ func _stage(w,dt: float) -> void:
 		line = "Lane %d   /   Start in %d" % [lane,ceili(w.countdown)]
 	else:
 		w.countdown = maxf(0,w.countdown-dt)
-		line = "Solo   /   Start in %d" % ceili(w.countdown)
+		var opponent := "Solo" if not ghost.body else "Ghost %.3f s" % (ghost.target.ms*0.001)
+		line = "%s   /   Start in %d" % [opponent,ceili(w.countdown)]
 	if w.countdown==0:
 		w.car.freeze = false
 		w.job.transfer.controls.challenge = "night_wire"
@@ -91,14 +97,26 @@ func _stop(w,reason: String) -> void:
 	message = reason
 	if grid and grid==w.job.convoy.grid and lane:
 		grid.request(Grid.FINISH,finish if finish else Grid.DNF)
-	if finish and (w.launch_best==0 or finish<w.launch_best):
-		var old: int = w.launch_best
+	if not finish:
+		return
+	var old: int = w.launch_best
+	var prior: Dictionary = w.solo_ghost
+	var replay := ghost.record(finish,split) if ghost else {}
+	var best := old==0 or finish<old
+	if not best and replay.is_empty():
+		return
+	if best:
 		w.launch_best = finish
-		if not w.job.checkpoint():
-			w.launch_best = old
-			message += "   /   Unsaved"
-		else:
-			message += "   /   New best"
+	if not replay.is_empty():
+		w.solo_ghost = replay
+	if not w.job.checkpoint():
+		w.launch_best = old
+		w.solo_ghost = prior
+		message += "   /   Unsaved"
+	elif best:
+		message += "   /   New best"
+	else:
+		message += "   /   Ghost saved"
 
 func _results(w) -> void:
 	w.summary = message+"\n"
@@ -108,6 +126,8 @@ func _results(w) -> void:
 		w.summary += ("Live   " if grid.live() else "Final   ")+grid.standings()
 	else:
 		w.summary += "Best   %.3f s" % (w.launch_best/1000.0) if w.launch_best else "Keep inside the marked lane."
+		if ghost and finish:
+			w.summary += ghost.comparison
 
 func tick(w,dt: float) -> void:
 	if grid and grid!=w.job.convoy.grid and not w.result:
@@ -132,6 +152,9 @@ func tick(w,dt: float) -> void:
 			split = roundi(1000*lerpf(prior,w.time,inverse_lerp(previous,metres,200)))
 		if previous<400 and metres>=400:
 			finish = roundi(1000*lerpf(prior,w.time,inverse_lerp(previous,metres,400)))
+		if ghost:
+			ghost.advance(prior,w.time,previous,metres,finish)
+		if finish:
 			_stop(w,"%.3f s   /   200 m %.3f s   /   %d km/h" % [finish/1000.0,split/1000.0,roundi(w.car.forward_speed()*3.6)])
 		previous = metres
 	if w.result:
@@ -141,6 +164,10 @@ func tick(w,dt: float) -> void:
 	w.fraction = metres/400.0
 	var pace := "GO   /   Keep straight" if not split else "200 m   %.3f s" % (split/1000.0)
 	w.goal = "%.2f s   /   %s" % [w.time,pace]
+	if ghost and ghost.body:
+		w.goal += "\nYou vs ghost   /   "+ghost.gap
+		if split:
+			w.goal += "   /   Split %+.3f s" % ((split-ghost.target.split)*0.001)
 	if grid:
 		var place := 1
 		for i in grid.lanes.size():
