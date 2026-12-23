@@ -1,6 +1,8 @@
 extends Node
 
 # Private ENet transport. Never attach to SceneMultiplayer or accept RPCs.
+const Grid = preload("res://core/LaunchGrid.gd")
+var grid := Grid.new(self)
 const Rider = preload("res://vehicles/ConvoyRider.gd")
 const PORT := 27103
 const MAGIC := 0x4e550001
@@ -58,6 +60,7 @@ func join(address: String) -> void:
 	set_process(true)
 
 func _disconnected(id: int) -> void:
+	grid.departed(id)
 	clients.erase(id)
 	_remove(id)
 
@@ -81,6 +84,7 @@ func leave(message := "Offline") -> void:
 	board = ""
 	score_timer = 0.0
 	clients.clear()
+	grid = Grid.new(self)
 	hosting = false
 	status = message
 	elapsed = 0.0
@@ -148,6 +152,9 @@ func _process(delta: float) -> void:
 	for i in mini(peer.get_available_packet_count(),64):
 		var sender := peer.get_packet_peer()
 		var packet := peer.get_packet()
+		if packet.size()==Grid.SIZE and packet.decode_u32(0)==Grid.MAGIC:
+			grid.receive(sender,packet)
+			continue
 		if packet.size()==12:
 			var id := packet.decode_u32(4)
 			var value := packet.decode_u32(8)
@@ -176,6 +183,7 @@ func _process(delta: float) -> void:
 			riders[id].advance(delta,transfer.car if transfer.seated else transfer.player)
 	if peer.get_connection_status()!=MultiplayerPeer.CONNECTION_CONNECTED:
 		return
+	grid.poll(now)
 	elapsed += delta
 	if elapsed<INTERVAL:
 		return

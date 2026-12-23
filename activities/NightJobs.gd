@@ -2,11 +2,14 @@ extends Node
 
 const Board = preload("res://ui/WireBoard.gd")
 const PULSE := 16
+const LAUNCH := 17
+var launch
+var launch_best := 0
 var duel
 var pulse_best := 0
-const TITLES := ["Pirate Radio","Route 33","Soko Slide","Dead Air","Last Fare","Road Survey","Side Channel","Double Booking","Soko Switch","Lost Masters","Night Stakes","Glass Run","Pulse Check","Lane Shift","Last Voltage","Crown Circuit","Signal Break"]
-const PAY := [450,600,550,900,300,350,750,400,1250,1750,0,550,700,950,1200,1500,800]
-const LIMITS := [52,55,45,60,95,65,68,75,125,145,105,85,60,52,55,255,42]
+const TITLES := ["Pirate Radio","Route 33","Soko Slide","Dead Air","Last Fare","Road Survey","Side Channel","Double Booking","Soko Switch","Lost Masters","Night Stakes","Glass Run","Pulse Check","Lane Shift","Last Voltage","Crown Circuit","Signal Break","A2 Launch"]
+const PAY := [450,600,550,900,300,350,750,400,1250,1750,0,550,700,950,1200,1500,800,0]
+const LIMITS := [52,55,45,60,95,65,68,75,125,145,105,85,60,52,55,255,42,30]
 var race := preload("res://activities/StreetRace.gd").new()
 var calls := preload("res://activities/TurfCalls.gd").new()
 var ops := preload("res://activities/CrewOps.gd").new()
@@ -89,12 +92,13 @@ func heist_live() -> bool:
 	return index in [8,9] and running() and raid.stage<4
 
 func suppress_patrols() -> bool:
-	return busy() and (index==PULSE or index<3 or not running() or heist_live() or (index==10 and not race.police_live))
+	return busy() and (index in [PULSE,LAUNCH] or index<3 or not running() or heist_live() or (index==10 and not race.police_live))
 
 func can_open() -> bool:
 	return not busy() and job.story.available() and job.story.stage==0 and not job.story.menu and not job.story.mobile and job.story.at_garage() and job.police.patrols.is_empty()
 
 func write(data: Dictionary) -> void:
+	data.launch_best = launch_best
 	data.pulse_best = pulse_best
 	data.frontier = frontier.record()
 	data.wire_scores = best.duplicate()
@@ -119,6 +123,9 @@ func write(data: Dictionary) -> void:
 			data.player = on_foot.duplicate()
 
 func load_record(data: Dictionary) -> void:
+	var ms = data.get("launch_best",0)
+	if (ms is int or ms is float) and ms>=4000 and ms<=30000 and ms==floor(ms):
+		launch_best = int(ms)
 	var prior = data.get("pulse_best",0)
 	if (prior is int or prior is float) and prior>=0 and prior<=10000 and prior==floor(prior):
 		pulse_best = int(prior)
@@ -264,6 +271,10 @@ func _input(event: InputEvent) -> void:
 	elif index>=0 and index!=10 and event.is_action_pressed("event_retry"):
 		command = str(index)
 	elif menu:
+		if page==0 and event.is_action_pressed("shop_6"):
+			command = str(LAUNCH)
+			get_viewport().set_input_as_handled()
+			return
 		if page==0 and event.is_action_pressed("shop_5"):
 			command = str(PULSE)
 			get_viewport().set_input_as_handled()
@@ -304,6 +315,9 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _cleanup() -> void:
+	if launch:
+		launch.leave(self)
+		launch = null
 	duel = null
 	traffic.course_closed = false
 	race.clear()
@@ -347,6 +361,10 @@ func _start(choice: int) -> void:
 	points = 0
 	if index==10:
 		race.setup(self)
+	elif index==LAUNCH:
+		car.select_model(auction.selected)
+		launch = preload("res://activities/Launch400.gd").new()
+		launch.setup(self)
 	elif index==PULSE:
 		car.select_model(auction.selected)
 		duel = preload("res://activities/SignalBreak.gd").new()
@@ -547,7 +565,9 @@ func tick(dt: float) -> void:
 	job.transfer.controls.challenge = "night_wire" if running() else "countdown"
 	if heist_live():
 		job.transfer.controls.challenge = "heist"
-	if menu or not running():
+	if launch:
+		launch.tick(self,dt)
+	elif menu or not running():
 		car.park()
 		if index>=0 and countdown>0:
 			countdown = maxf(0,countdown-dt)
@@ -579,6 +599,8 @@ func tick(dt: float) -> void:
 func status() -> String:
 	if menu:
 		return "NIGHT WIRE    /    JUNCTION GARAGE\nKSh %d     •     REP %d" % [job.ksh,job.reputation]
+	if launch:
+		return "A2 LAUNCH   /   400 m   /   Q Leave\n"+(launch.line if countdown>0 else goal)
 	var header := "%s    /    %.1f s    /    " % [TITLES[index].to_upper(),LIMITS[index]-time]
 	header += "Q Forfeit" if index==10 else "T Retry   Q Leave"
 	return header+"\n"+goal+("\n"+ticker if ttl>0 else "")

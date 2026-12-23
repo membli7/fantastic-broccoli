@@ -1,0 +1,152 @@
+extends RefCounted
+
+# Standing start on closed A2. A driver enters only from their own garage.
+const Grid = preload("res://core/LaunchGrid.gd")
+const Gates = preload("res://world/RidgeGates.gd")
+const Road = preload("res://world/Highway.gd")
+const START := 500.0
+const HALF_WIDTH := 2.9
+var center := Road.EAST
+var strips: MultiMeshInstance3D
+var grid: Grid
+var heat := 0
+var lane := 0
+var previous := 0.0
+var split := 0
+var finish := 0
+var line := ""
+var message := ""
+
+func setup(w) -> void:
+	w.traffic.course_closed = true
+	var arches := Gates.new()
+	w.gates.add_child(arches)
+	arches.position = Vector3(Road.EAST-Road.WEST,0,Gates.Sprint.SOUTH-START)
+	arches.orient(true)
+	arches.labels[0].text = "A2   /   LAUNCH"
+	arches.show()
+	strips = _lane_markings()
+	w.gates.add_child(strips)
+	strips.position = Vector3(center,0.07,-START)
+	w.job.story._seat(Vector3(Road.EAST,0.64,-START),0)
+	var net = w.job.convoy
+	if net.peer and net.peer.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED:
+		grid = net.grid
+		heat = grid.heat
+		grid.request(Grid.READY)
+
+# Two dashed edges mark the actual lane test. One batch, no colliders or lights.
+func _lane_markings() -> MultiMeshInstance3D:
+	var batch := MultiMeshInstance3D.new()
+	var line_mesh := BoxMesh.new()
+	line_mesh.size = Vector3(0.18,0.016,4)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Gates.MINT
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	line_mesh.material = mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = line_mesh
+	mm.instance_count = 100
+	for i in 50:
+		for side in 2:
+			var at := Vector3((side*2-1)*HALF_WIDTH,0,-4-8*i)
+			mm.set_instance_transform(i*2+side,Transform3D(Basis.IDENTITY,at))
+	batch.multimesh = mm
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return batch
+
+func leave(w) -> void:
+	if grid and grid==w.job.convoy.grid:
+		grid.request(Grid.WITHDRAW)
+
+func _stage(w,dt: float) -> void:
+	if grid:
+		if lane==0:
+			var slot := grid.lanes.find(grid.net.peer.get_unique_id())
+			if grid.heat==heat or slot<0:
+				var count: int = grid.net.clients.size()+1 if grid.net.hosting else grid.net.riders.size()+1
+				line = "Ready %d/%d   /   All drivers choose 6" % [grid.ready_count,maxi(2,count)]
+				return
+			heat = grid.heat
+			lane = slot+1
+			center = Road.EAST+6*(slot-(grid.lanes.size()-1)*0.5)
+			w.car.position.x = center
+			strips.position.x = center
+		w.countdown = maxf(0,(grid.go-Time.get_ticks_msec())/1000.0)
+		line = "Lane %d   /   Start in %d" % [lane,ceili(w.countdown)]
+	else:
+		w.countdown = maxf(0,w.countdown-dt)
+		line = "Solo   /   Start in %d" % ceili(w.countdown)
+	if w.countdown==0:
+		w.car.freeze = false
+		w.job.transfer.controls.challenge = "night_wire"
+
+func _stop(w,reason: String) -> void:
+	w.car.park()
+	w.car.freeze = true
+	w.countdown = 0
+	w.job.transfer.controls.challenge = "countdown"
+	w.result = "FINISH" if finish else "DID NOT FINISH"
+	message = reason
+	if grid and grid==w.job.convoy.grid and lane:
+		grid.request(Grid.FINISH,finish if finish else Grid.DNF)
+	if finish and (w.launch_best==0 or finish<w.launch_best):
+		var old: int = w.launch_best
+		w.launch_best = finish
+		if not w.job.checkpoint():
+			w.launch_best = old
+			message += "   /   Unsaved"
+		else:
+			message += "   /   New best"
+
+func _results(w) -> void:
+	w.summary = message+"\n"
+	if grid and grid!=w.job.convoy.grid:
+		w.summary += "LAN ended   /   Retry offline or return to the garage."
+	elif grid and lane and grid.heat==heat:
+		w.summary += ("Live   " if grid.live() else "Final   ")+grid.standings()
+	else:
+		w.summary += "Best   %.3f s" % (w.launch_best/1000.0) if w.launch_best else "Keep inside the marked lane."
+
+func tick(w,dt: float) -> void:
+	if grid and grid!=w.job.convoy.grid and not w.result:
+		_stop(w,"Session ended")
+	if w.result:
+		_results(w)
+		return
+	if w.countdown>0:
+		_stage(w,dt)
+		return
+	var prior: float = w.time
+	# Pausing solo suspends the clock. LAN timing includes time spent paused.
+	w.time = maxf(prior,(Time.get_ticks_msec()-grid.go)/1000.0) if grid else prior+dt
+	var position: Vector3 = w.car.position
+	var metres := -position.z-START
+	if w.time*1000>=Grid.LIMIT:
+		_stop(w,"Time expired")
+	elif absf(position.x-center)>HALF_WIDTH or metres< -1 or w.car.global_basis.y.y<0.3:
+		_stop(w,"Outside your lane")
+	else:
+		if previous<200 and metres>=200 and split==0:
+			split = roundi(1000*lerpf(prior,w.time,inverse_lerp(previous,metres,200)))
+		if previous<400 and metres>=400:
+			finish = roundi(1000*lerpf(prior,w.time,inverse_lerp(previous,metres,400)))
+			_stop(w,"%.3f s   /   200 m %.3f s   /   %d km/h" % [finish/1000.0,split/1000.0,roundi(w.car.forward_speed()*3.6)])
+		previous = metres
+	if w.result:
+		_results(w)
+		return
+	w.meter = "A2    /    %d m left" % ceili(400-metres)
+	w.fraction = metres/400.0
+	var pace := "GO   /   Keep straight" if not split else "200 m   %.3f s" % (split/1000.0)
+	w.goal = "%.2f s   /   %s" % [w.time,pace]
+	if grid:
+		var place := 1
+		for i in grid.lanes.size():
+			if i==lane-1 or grid.times[i]==Grid.DNF:
+				continue
+			var rider = grid.net.riders.get(grid.lanes[i])
+			if grid.times[i] or (rider and rider.target.origin.z<position.z):
+				place += 1
+		w.goal += "\nLane %d   /   P%d of %d" % [lane,place,grid.lanes.size()]

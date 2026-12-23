@@ -27,8 +27,8 @@ func _wait(check: Callable,description: String) -> bool:
 	print(role," verified ",stage)
 	return true
 
-func _both_driving() -> bool:
-	if net.riders.size()!=2:
+func _both_driving(expected := 2) -> bool:
+	if net.riders.size()!=expected:
 		return false
 	for rider in net.riders.values():
 		if not rider.driving or not rider.shell or rider.wheels.size()!=4:
@@ -169,7 +169,7 @@ func _sprint(index: int) -> bool:
 	net._accept_score(999,1,3500)
 	return net.scores[1]==times[0].y
 
-func _exercise() -> bool:
+func _connect_lan(expected := 2) -> bool:
 	stage = "offline"
 	if net.peer or not net.riders.is_empty():
 		return false
@@ -210,7 +210,10 @@ func _exercise() -> bool:
 	if panel.visible or not paused:
 		return false
 	transfer.controls._pause(false)
-	if not await _wait(func(): return net.riders.size()==2,"two remote players"):
+	return await _wait(func(): return net.riders.size()==expected,"remote player count "+str(expected))
+
+func _exercise() -> bool:
+	if not await _connect_lan():
 		return false
 	for rider in net.riders.values():
 		if rider.driving or rider.runner==null:

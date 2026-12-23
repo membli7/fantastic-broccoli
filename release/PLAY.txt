@@ -16,7 +16,7 @@ Your choice stays on this device in user://driver-look.cfg, separate
 from campaign progress. Step out of your car to see it. Other drivers
 in Night Convoy see your saved look on foot. All options are free.
 
-NIGHT CONVOY   /   OPTIONAL LAN FREE ROAM
+NIGHT CONVOY   /   OPTIONAL LAN FREE ROAM AND RACING
 Start offline as usual. With the same game version on a trusted network,
 pause with Esc or II and choose LAN / Night Convoy. One player selects
 Host and shares the local IPv4 address shown under This device. Up to two
@@ -27,6 +27,24 @@ a driver has paused. Pausing affects your own game only.
 To disconnect, open Night Convoy and select Leave. If the host leaves,
 everyone continues offline. The host needs incoming UDP 27103 on the
 private network. This mode has no authentication. Do not forward the port.
+
+A2 LAUNCH   /   STANDING 400
+At Junction Garage choose B or Jobs, Radio, then 6. You can enter
+on foot or in your parked car. Drive solo offline to set a best time.
+For a LAN race, connect first. Check that everyone is in Night Convoy.
+All connected drivers must choose 6. The host assigns a lane to each
+car and starts a three-second countdown. Cars cannot hit each other.
+
+Hold W or GAS. Stay between the mint stripes and cross the finish
+within 30 seconds. Check the 200 m split, try nitro and compare
+finish speeds. Your lane and estimated place appear during LAN races.
+The results show lanes in finishing order. DNF means did not finish.
+Wait for Final to see everyone's time. Each driver times their own run.
+There is no entry fee or payout.
+
+T or RETRY queues another start. Q or LEAVE withdraws to the garage.
+If the host disconnects, retry offline or return to the garage.
+Pause stops a solo run. The LAN clock keeps running while paused.
 
 RIDGE 400   /   FLYING SPRINT
 Take A1 north from Junction in free roam. Build speed before the mint
@@ -221,9 +239,9 @@ The crew stays off the air during Dead Air, which needs the helicopter.
 
 NIGHT WIRE
 Press B at Junction Garage in free roam, on foot or stopped in your
-car, with no active chase. Pick 1 to 5 on Radio. T retries. Q returns to
+car, with no active chase. Pick 1 to 6 on Radio. T retries. Q returns to
 the garage. From the results screen, B goes back to the mission board.
-Each first clear earns 10 REP and cash. Jobs 1 to 4 also unlock tracks.
+Jobs 1–5 pay cash and 10 REP on first clear. Jobs 1–4 unlock tracks.
 Replays keep your best score. Press J to mute or unmute the radio.
 The clock rewards quick finishes. Damage and repair bills carry over.
 Reloading mid-run returns you to the garage with your records intact.
@@ -252,6 +270,9 @@ Three hits drain your shields. Wall crashes still damage the car.
 Kingsway switches lanes after two hits. Keep moving to follow it.
 Earn 100 per hit, 25 per dodge, 100 per shield left and 10 per second
 remaining. Replays improve your record without paying out again.
+
+6  A2 Launch   /   Solo or Night Convoy
+See A2 Launch above for the standing 400 m race and LAN controls.
 
 SIX-SPEED TRANSMISSION
 Automatic is the default. Pause with Esc or II and choose Transmission

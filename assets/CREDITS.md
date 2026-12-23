@@ -37,3 +37,9 @@ The crew drone, twin roof emitters, beam and striped lane in
 `activities/SignalBreak.gd` are original procedural geometry for Nairobi
 Underground. The firing, warning and impact cues use original synthesized
 waveforms. No external sound samples, textures or models were added.
+
+## A2 Launch • 23 December 2026
+
+The standing start reuses the project's original Ridge gate geometry.
+The mint lane markings in `activities/Launch400.gd` and countdown lights
+in `ui/WireBoard.gd` are generated in Godot. No imported assets were added.

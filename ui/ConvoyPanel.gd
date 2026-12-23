@@ -22,7 +22,7 @@ func _ready() -> void:
 	title.modulate = Color("5ce6cd")
 	var hint := Label.new()
 	_label(hint,92,19)
-	hint.text = "Up to 3 on trusted Wi-Fi   •   Ghost drivers only   •   Traffic, missions and saves stay local"
+	hint.text = "Trusted Wi-Fi   •   2–3 ghost drivers   •   At Junction Garage, all choose Jobs → Radio → 6 to race"
 	_label(state,148,24)
 	state.modulate = Color("ffca63")
 	_label(addresses,193,20)

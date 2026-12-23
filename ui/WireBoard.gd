@@ -17,7 +17,8 @@ const BRIEFS := [
 	"Weave through six narrow gates on A1. Watch for patrols.",
 	"Choose a tunnel lane on A2. Charge for 2 s in the dark.",
 	"Rule the full loop. A1 north, North Turn, then A2 south.",
-	"Break three crew drones. Steer away from the striped attack lane."
+	"Break three crew drones. Steer away from the striped attack lane.",
+	"Standing 400 m. Hold W or GAS and stay in your starting lane."
 ]
 const TIPS := [
 	"Mint gives 1. Gold gives 2 above 120 km/h.",
@@ -36,7 +37,8 @@ const TIPS := [
 	"Read the next lane early. Defences reverse the pattern.",
 	"Left coast, exit 160+. Right nitro, exit 210+ for KSh 350 extra.",
 	"Gold 165 s   /   Silver 200 s   /   Bronze 255 s. Brake for the bend.",
-	"Line up at 50+ km/h. Hold F or PULSE. Three shots per charge."
+	"Line up at 50+ km/h. Hold F or PULSE. Three shots per charge.",
+	"Try nitro after launch. LAN clock keeps running while paused."
 ]
 const TYPES := ["LEGAL","LEGAL","ILLEGAL","YOUR CALL"]
 const TEAL := Color("63f4d3")
@@ -111,6 +113,10 @@ func _text(x: float,y: float,value: String,px: int,color: Color) -> void:
 	draw_string(ThemeDB.fallback_font,Vector2(x,y),value,HORIZONTAL_ALIGNMENT_LEFT,-1,px,color)
 
 func _draw() -> void:
+	if jobs.launch and not jobs.result and jobs.time<0.8:
+		_launch_lights()
+		if not jobs.running():
+			return
 	if jobs.running():
 		_meter()
 		return
@@ -148,7 +154,7 @@ func _draw() -> void:
 			_text(32,83,"Legal jobs build crew trust. Sirens cancel them." if jobs.trust<2 else "Press H at Heat 2 for air diversion and a full nitro tank.",16,MUTED)
 			_text(513,83,"GHOST CONVOY   READY" if jobs.trust==2 else "CREW TRUST     %d / 2" % jobs.trust,15,TEAL)
 		else:
-			_text(32,83,"1–4  Unlock tracks    /    5  Drone duel    /    B  Close    /    J  Radio",16,MUTED)
+			_text(32,83,"1–4  Unlock tracks    /    5  Drone duel    /    6  Drag race    /    B  Close    /    J  Radio",16,MUTED)
 		for i in 4:
 			var slot := i+4 if jobs.contracts else i
 			var accent := GOLD if jobs.contracts and i>=2 else TEAL
@@ -171,7 +177,9 @@ func _draw() -> void:
 			_text(32,473,"1–4   Start     5   Territories     B   Close",17,PAPER)
 		else:
 			var reward := "Best %d" % jobs.pulse_best if jobs.pulse_best else "KSh %d" % jobs.PAY[jobs.PULSE]
-			_text(32,473,"5   SIGNAL BREAK    /    Drone duel    /    "+reward,16,GOLD)
+			_text(32,473,"5  SIGNAL BREAK   "+reward,15,GOLD)
+			var mode := "LAN" if jobs.job.convoy.peer else "Solo"
+			_text(286,473,"6  A2 LAUNCH   "+mode,16,TEAL)
 		_text(493,473,"KSh %d     /     %d REP" % [jobs.job.ksh,jobs.job.reputation],16,TEAL)
 	else:
 		var i: int = jobs.index
@@ -185,7 +193,7 @@ func _draw() -> void:
 				_text(32,136,TIPS[i],18,MUTED)
 			_text(32,195,"Q again to forfeit" if i==10 and jobs.race.forfeit>0 else "START IN   %d" % ceili(jobs.countdown),23,TEAL)
 		else:
-			_text(32,93,jobs.result,23,TEAL if jobs.result.ends_with("COMPLETE") or jobs.result=="RACE WON" else GOLD)
+			_text(32,93,jobs.result,23,TEAL if jobs.result=="FINISH" or jobs.result.ends_with("COMPLETE") or jobs.result=="RACE WON" else GOLD)
 			var lines: PackedStringArray = jobs.summary.split("\n")
 			for j in lines.size():
 				_text(32,128+26*j,lines[j],18,PAPER)
@@ -193,6 +201,21 @@ func _draw() -> void:
 			if i==10:
 				actions = "Q   Return to your starting point" if jobs.race.personal else "B   Race board          Q   Return to garage"
 			_text(32,201,actions,17,MUTED)
+
+func _launch_lights() -> void:
+	var go: bool = jobs.running()
+	var waiting: bool = jobs.launch.grid!=null and not jobs.launch.lane
+	var count := ceili(jobs.countdown)
+	var x := (size.x-524)*0.5
+	draw_style_box(card,Rect2(x,120,524,104))
+	for i in 3:
+		var lit := not waiting and i<=3-count
+		draw_circle(Vector2(x+34+i*37,151),13,TEAL if go else (GOLD if lit else Color("344b63")))
+	_text(x+150,159,"GO" if go else jobs.launch.line,20,TEAL if go else PAPER)
+	var tip := "Hold W or GAS   /   Stay between the mint stripes"
+	if waiting:
+		tip = "Junction Garage   /   Jobs → Radio → 6   /   Q Leave"
+	_text(x+24,202,tip,18,MUTED)
 
 func _frontier() -> void:
 	var f = jobs.frontier

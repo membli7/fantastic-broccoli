@@ -8,8 +8,11 @@ NAIROBI UNDERGROUND    /    Playtest notes
 - Night Convoy shares non-colliding drivers on a trusted LAN. Traffic,
   police, missions, weather and saves are local. Ridge 400 shares each
   player's self-timed session best. Traffic can differ between players.
-  There is no synchronized starting grid or official ranking. Distant
-  drivers appear as map markers. Overlapping spawns hide the other model
+  A2 Launch uses a closed course and a host-issued starting grid.
+  Each driver starts their clock from the countdown message. Network
+  delay and frame pacing can affect close finishes. Results are for
+  friendly play. The host collects times without verifying the drive.
+  Distant drivers appear as map markers. Overlapping spawns hide the other model
   until you move apart. Parked cars do not follow a driver on foot.
   There is no matchmaking, authentication or host migration.
 - Moving matatus brake and collide with vehicles. Their suspension and
