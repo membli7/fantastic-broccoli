@@ -221,10 +221,10 @@ The crew stays off the air during Dead Air, which needs the helicopter.
 
 NIGHT WIRE
 Press B at Junction Garage in free roam, on foot or stopped in your
-Supra, with no active chase. Pick 1 to 4. T retries. Q returns you to
+car, with no active chase. Pick 1 to 5 on Radio. T retries. Q returns to
 the garage. From the results screen, B goes back to the mission board.
-Each first clear earns 10 REP, cash and one instrument in the station
-mix. Replays keep your best score. Press J to mute or unmute the radio.
+Each first clear earns 10 REP and cash. Jobs 1 to 4 also unlock tracks.
+Replays keep your best score. Press J to mute or unmute the radio.
 The clock rewards quick finishes. Damage and repair bills carry over.
 Reloading mid-run returns you to the garage with your records intact.
 
@@ -241,6 +241,17 @@ right for at least 10 metres. Straighten up and pass the gold gate.
 Build speed on A1, draw the helicopter and break sight at the bridge.
 In the dark tunnel release W, S and Shift for 2 seconds above 90 km/h.
 Keep steering to dodge the roadblock. Exit at 180 km/h or more.
+
+5  Signal Break   /   KSh 800   /   Solo drone duel
+Beat three crew drones in 42 seconds on a closed stretch of A2.
+Drive north with W and hold F. On touch, hold PULSE to accelerate
+and fire together. Steer into the drone's lane at 50 km/h or more.
+Your roof cannons fire on lock and cool down after three shots.
+Watch for the striped lane. Move clear before the countdown hits zero.
+Three hits drain your shields. Wall crashes still damage the car.
+Kingsway switches lanes after two hits. Keep moving to follow it.
+Earn 100 per hit, 25 per dodge, 100 per shield left and 10 per second
+remaining. Replays improve your record without paying out again.
 
 SUPRA TURBO
 The six-speed gearbox shifts automatically. Watch the gear beside the

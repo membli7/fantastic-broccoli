@@ -30,3 +30,10 @@ The animated driver, headwear, clothing, trainers and wardrobe preview in
 `actors/DriverLook.gd` and `ui/Wardrobe.gd` are original procedural work for
 Nairobi Underground. They reuse the project's rounded geometry and mesh
 batching. No external character models, textures or logos were added.
+
+## Signal Break • 23 December 2026
+
+The crew drone, twin roof emitters, beam and striped lane in
+`activities/SignalBreak.gd` are original procedural geometry for Nairobi
+Underground. The firing, warning and impact cues use original synthesized
+waveforms. No external sound samples, textures or models were added.

@@ -1,9 +1,12 @@
 extends Node
 
 const Board = preload("res://ui/WireBoard.gd")
-const TITLES := ["Pirate Radio","Route 33","Soko Slide","Dead Air","Last Fare","Road Survey","Side Channel","Double Booking","Soko Switch","Lost Masters","Night Stakes","Glass Run","Pulse Check","Lane Shift","Last Voltage","Crown Circuit"]
-const PAY := [450,600,550,900,300,350,750,400,1250,1750,0,550,700,950,1200,1500]
-const LIMITS := [52,55,45,60,95,65,68,75,125,145,105,85,60,52,55,255]
+const PULSE := 16
+var duel
+var pulse_best := 0
+const TITLES := ["Pirate Radio","Route 33","Soko Slide","Dead Air","Last Fare","Road Survey","Side Channel","Double Booking","Soko Switch","Lost Masters","Night Stakes","Glass Run","Pulse Check","Lane Shift","Last Voltage","Crown Circuit","Signal Break"]
+const PAY := [450,600,550,900,300,350,750,400,1250,1750,0,550,700,950,1200,1500,800]
+const LIMITS := [52,55,45,60,95,65,68,75,125,145,105,85,60,52,55,255,42]
 var race := preload("res://activities/StreetRace.gd").new()
 var calls := preload("res://activities/TurfCalls.gd").new()
 var ops := preload("res://activities/CrewOps.gd").new()
@@ -61,6 +64,9 @@ func setup(owner_job: Node) -> void:
 	traffic = job.police.life.motorway
 	job.hud.add_child(board)
 	board.setup(self)
+	job.transfer.controls.pause_changed.connect(func(_paused):
+		if duel:
+			duel.trigger = false)
 	calls.setup(job)
 	add_child(radio)
 	job.district.add_child(gates)
@@ -83,12 +89,13 @@ func heist_live() -> bool:
 	return index in [8,9] and running() and raid.stage<4
 
 func suppress_patrols() -> bool:
-	return busy() and (index<3 or not running() or heist_live() or (index==10 and not race.police_live))
+	return busy() and (index==PULSE or index<3 or not running() or heist_live() or (index==10 and not race.police_live))
 
 func can_open() -> bool:
 	return not busy() and job.story.available() and job.story.stage==0 and not job.story.menu and not job.story.mobile and job.story.at_garage() and job.police.patrols.is_empty()
 
 func write(data: Dictionary) -> void:
+	data.pulse_best = pulse_best
 	data.frontier = frontier.record()
 	data.wire_scores = best.duplicate()
 	data.contract_scores = records.duplicate()
@@ -112,6 +119,9 @@ func write(data: Dictionary) -> void:
 			data.player = on_foot.duplicate()
 
 func load_record(data: Dictionary) -> void:
+	var prior = data.get("pulse_best",0)
+	if (prior is int or prior is float) and prior>=0 and prior<=10000 and prior==floor(prior):
+		pulse_best = int(prior)
 	frontier.restore(data.get("frontier",{}))
 	race.league.restore(data)
 	calls.restore(data.get("turf",{}))
@@ -146,6 +156,10 @@ func open_workshop() -> void:
 
 func _input(event: InputEvent) -> void:
 	if get_tree().paused or job.transfer.ticket or not job.initialized or job.story.mobile:
+		return
+	if duel and event is InputEventKey and event.physical_keycode==KEY_F and not event.echo:
+		duel.trigger = event.pressed
+		get_viewport().set_input_as_handled()
 		return
 	if calls.zone>=0 and not menu and not job.story.menu and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_X,KEY_N,KEY_Y]:
 		calls.respond(self,event.physical_keycode)
@@ -250,6 +264,10 @@ func _input(event: InputEvent) -> void:
 	elif index>=0 and index!=10 and event.is_action_pressed("event_retry"):
 		command = str(index)
 	elif menu:
+		if page==0 and event.is_action_pressed("shop_5"):
+			command = str(PULSE)
+			get_viewport().set_input_as_handled()
+			return
 		if page==1 and frontier_open and frontier.unlocked() and event.is_action_pressed("shop_6"):
 			command = "15"
 			get_viewport().set_input_as_handled()
@@ -286,6 +304,8 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _cleanup() -> void:
+	duel = null
+	traffic.course_closed = false
 	race.clear()
 	job.police._reset()
 	job.police.banner.hide()
@@ -327,6 +347,10 @@ func _start(choice: int) -> void:
 	points = 0
 	if index==10:
 		race.setup(self)
+	elif index==PULSE:
+		car.select_model(auction.selected)
+		duel = preload("res://activities/SignalBreak.gd").new()
+		duel.setup(self)
 	elif index>=11:
 		car.select_model(auction.selected)
 		frontier.setup(self)
@@ -392,6 +416,8 @@ func _finish(success: bool, reason: String) -> void:
 		result = "JOB COMPLETE" if success else "JOB FAILED"
 	summary = reason
 	_cleanup()
+	# Keep passing traffic off the parked car until the driver leaves the result screen.
+	traffic.course_closed = index==PULSE
 	job.transfer.controls.challenge = "countdown"
 	if index==10:
 		result = "RACE WON" if success else "RACE LOST"
@@ -400,6 +426,16 @@ func _finish(success: bool, reason: String) -> void:
 	if not success:
 		return
 	var score := maxi(1,points+roundi((LIMITS[index]-time)*10))
+	if index==PULSE:
+		var old_best := pulse_best
+		pulse_best = maxi(score,old_best)
+		var receipt: String = job.save_reward(PAY[PULSE] if old_best==0 else 0,10 if old_best==0 else 0)
+		if receipt.is_empty():
+			pulse_best = old_best
+			summary = "Save failed. Score and payout cancelled."
+		else:
+			summary += "\n%d pts   /   Best %d   /   %s" % [score,pulse_best,receipt if old_best==0 else "Replay"]
+		return
 	if index>=11:
 		summary += "\n"+frontier.settle(self,score)
 		return
@@ -534,6 +570,7 @@ func tick(dt: float) -> void:
 				3: _blackout(dt)
 				8,9: raid.tick(self,dt)
 				10: race.tick(self,dt)
+				PULSE: duel.tick(self,dt)
 				11,12,13,14,15: frontier.tick(self,dt)
 				_: _contract(dt)
 	board.visible = not job.story.mobile

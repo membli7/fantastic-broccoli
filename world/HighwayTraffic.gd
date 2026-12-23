@@ -5,6 +5,7 @@ extends RefCounted
 const RANGE := 390.0
 const MAX_ACTIVE := 36
 const COLORS := ["c5d4dd","984032","33627e","e2b04e","e9e6dd","505a69","297769"]
+var course_closed := false
 var life
 var road
 var lanes: Array[Curve2D] = []
@@ -230,6 +231,8 @@ func _stream(focus: Vector2) -> void:
 				_spawn(index,edge,focus)
 
 func tick(dt: float) -> void:
+	if course_closed:
+		return
 	var focus: Vector2 = life._point(life.player)
 	if focus.y<road.START-35 and fleet.is_empty():
 		return

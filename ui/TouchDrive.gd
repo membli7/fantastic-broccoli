@@ -11,6 +11,7 @@ var fingers := {}
 var stick := Vector2.ZERO
 var layout := []
 var driving := false
+var pulse_held := false
 var extra := false
 var panel := StyleBoxFlat.new()
 const QUALITY := ["BATTERY", "BALANCED", "DETAIL"]
@@ -127,7 +128,10 @@ func _refresh() -> void:
 		_button(KEY_A,"<",1050,560,100)
 		_button(KEY_D,">",1158,560,110)
 		return
-	_button(KEY_E,"USE / E",1010,300,126)
+	if w.index==w.PULSE:
+		_button(KEY_F,"PULSE",995,290,140,86)
+	else:
+		_button(KEY_E,"USE / E",1010,300,126)
 	_button(KEY_SPACE,"DRIFT" if driving else "JUMP",1146,300,116)
 	_button(KEY_SHIFT,"NITRO" if driving else "RUN",864,398,124,102)
 	if driving:
@@ -177,8 +181,11 @@ func _axis(pos: Vector2) -> void:
 
 func _key(code: int,down: bool) -> void:
 	# A single thumb can accelerate and boost. Releasing one never cancels the other.
-	if driving and code in [KEY_W,KEY_SHIFT]:
-		if fingers.values().has(KEY_SHIFT) or fingers.values().has(KEY_W):
+	var pulse: bool = code==KEY_F and (pulse_held or job.jobs.index==job.jobs.PULSE)
+	if pulse:
+		pulse_held = down
+	if driving and (code in [KEY_W,KEY_SHIFT] or pulse):
+		if fingers.values().has(KEY_SHIFT) or fingers.values().has(KEY_W) or pulse_held:
 			Input.action_press("move_forward")
 		else:
 			Input.action_release("move_forward")

@@ -16,7 +16,8 @@ const BRIEFS := [
 	"Cross three A2 speed traps inside the marked speed bands.",
 	"Weave through six narrow gates on A1. Watch for patrols.",
 	"Choose a tunnel lane on A2. Charge for 2 s in the dark.",
-	"Rule the full loop. A1 north, North Turn, then A2 south."
+	"Rule the full loop. A1 north, North Turn, then A2 south.",
+	"Break three crew drones. Steer away from the striped attack lane."
 ]
 const TIPS := [
 	"Mint gives 1. Gold gives 2 above 120 km/h.",
@@ -34,7 +35,8 @@ const TIPS := [
 	"Targets in km/h   •   80–110   /   135–165   /   95–125",
 	"Read the next lane early. Defences reverse the pattern.",
 	"Left coast, exit 160+. Right nitro, exit 210+ for KSh 350 extra.",
-	"Gold 165 s   /   Silver 200 s   /   Bronze 255 s. Brake for the bend."
+	"Gold 165 s   /   Silver 200 s   /   Bronze 255 s. Brake for the bend.",
+	"Line up at 50+ km/h. Hold F or PULSE. Three shots per charge."
 ]
 const TYPES := ["LEGAL","LEGAL","ILLEGAL","YOUR CALL"]
 const TEAL := Color("63f4d3")
@@ -146,7 +148,7 @@ func _draw() -> void:
 			_text(32,83,"Legal jobs build crew trust. Sirens cancel them." if jobs.trust<2 else "Press H at Heat 2 for air diversion and a full nitro tank.",16,MUTED)
 			_text(513,83,"GHOST CONVOY   READY" if jobs.trust==2 else "CREW TRUST     %d / 2" % jobs.trust,15,TEAL)
 		else:
-			_text(32,83,"Rebuild the station mix. Each first clear unlocks a track, cash and 10 REP.",16,MUTED)
+			_text(32,83,"1–4  Unlock tracks    /    5  Drone duel    /    B  Close    /    J  Radio",16,MUTED)
 		for i in 4:
 			var slot := i+4 if jobs.contracts else i
 			var accent := GOLD if jobs.contracts and i>=2 else TEAL
@@ -165,7 +167,11 @@ func _draw() -> void:
 			var award := "Best %d" % jobs.best[i] if jobs.best[i] else "KSh %d" % jobs.PAY[i]
 			_text(615,y+30,award,16,TEAL if jobs.best[i] else GOLD)
 			_text(615,y+56,jobs.radio.PARTS[i].to_upper(),13,MUTED)
-		_text(32,473,"1–4   Start     5   Territories     B   Close" if jobs.contracts else "1–4   Start     B   Close     J   Radio",17,PAPER)
+		if jobs.contracts:
+			_text(32,473,"1–4   Start     5   Territories     B   Close",17,PAPER)
+		else:
+			var reward := "Best %d" % jobs.pulse_best if jobs.pulse_best else "KSh %d" % jobs.PAY[jobs.PULSE]
+			_text(32,473,"5   SIGNAL BREAK    /    Drone duel    /    "+reward,16,GOLD)
 		_text(493,473,"KSh %d     /     %d REP" % [jobs.job.ksh,jobs.job.reputation],16,TEAL)
 	else:
 		var i: int = jobs.index
