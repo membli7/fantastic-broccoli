@@ -1,11 +1,12 @@
 extends CanvasLayer
 
 const AUDIO := 5
+const TRAFFIC := 8
 var mixer := preload("res://ui/SoundMix.gd").new()
 var path := "user://drive.cfg"
-const NAMES := ["Field of view", "Look speed", "Vertical look", "Boost zoom", "Frame limit", "Master audio", "Anti-aliasing", "Transmission"]
-const OPTIONS := [[55,60,65,70,75,80,85], [50,75,100,125,150,200], ["Normal","Inverted"], ["Off","On"], [30,45,60,90,120,144], [0,20,40,60,80,100], ["Off","2x","4x"], ["Automatic","Manual"]]
-var choices := [2,2,0,1,2,5,0,0]
+const NAMES := ["Field of view", "Look speed", "Vertical look", "Boost zoom", "Frame limit", "Master audio", "Anti-aliasing", "Transmission", "Traffic view"]
+const OPTIONS := [[55,60,65,70,75,80,85], [50,75,100,125,150,200], ["Normal","Inverted"], ["Off","On"], [30,45,60,90,120,144], [0,20,40,60,80,100], ["Off","2x","4x"], ["Automatic","Manual"], ["Mirror","Radar","Off"]]
+var choices := [2,2,0,1,2,5,0,0,0]
 var mobile := OS.has_feature("android") or "--touch" in OS.get_cmdline_user_args()
 var convoy := preload("res://ui/ConvoyPanel.gd").new()
 var convoy_button: Button
@@ -21,6 +22,7 @@ func _ready() -> void:
 	visible = false
 	if mobile:
 		choices[4] = 0
+		choices[TRAFFIC] = 1
 	var config := ConfigFile.new()
 	if config.load(path)==OK:
 		for i in choices.size():
@@ -49,7 +51,7 @@ func _ready() -> void:
 		stack.add_child(title)
 		for i in choices.size()+3:
 			var button := Button.new()
-			button.custom_minimum_size = Vector2(444,48)
+			button.custom_minimum_size = Vector2(444,44)
 			button.add_theme_font_size_override("font_size",20)
 			stack.add_child(button)
 			if i==choices.size():
@@ -85,10 +87,19 @@ func _ready() -> void:
 		mixer.hide())
 	apply.call_deferred()
 
+func _unhandled_key_input(event: InputEvent) -> void:
+	if get_tree().paused or not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if event.physical_keycode==KEY_M or event.keycode==KEY_M:
+		var job = get_node_or_null("../BeforeKickoff")
+		if job and job.transfer.seated and not job.jobs.menu and not job.story.menu and not job.story.mobile:
+			cycle(TRAFFIC)
+			get_viewport().set_input_as_handled()
+
 func caption(i: int) -> String:
 	if i==AUDIO:
 		return "Sound mix    /    %d%%" % OPTIONS[AUDIO][choices[AUDIO]]
-	var suffix := ["°","%","",""," FPS","%","",""][i] as String
+	var suffix := ["°","%","",""," FPS","%","","",""][i] as String
 	return "%s    /    %s%s" % [NAMES[i],OPTIONS[i][choices[i]],suffix]
 
 func cycle(i: int) -> void:
@@ -116,6 +127,7 @@ func apply() -> void:
 	get_viewport().msaa_3d = choices[6]
 	var car = $"../World/Hatchback"
 	car.gearbox.change_mode(choices[7]==1,car.forward_speed())
+	$"../YardHUD".traffic_view(choices[TRAFFIC])
 	refresh_captions()
 
 func refresh_captions() -> void:

@@ -110,11 +110,11 @@ func _refresh() -> void:
 		var prefs = job.get_parent().get_node_or_null("DriveSettings")
 		if prefs:
 			for i in prefs.choices.size():
-				_button(-10-i,prefs.caption(i),140+510*(i%2),110+110*(i/2),490,90)
-		_button(-3,"GRAPHICS    /    "+QUALITY[quality],70,560,320,90)
-		_button(-4,"LAN   /   NIGHT CONVOY",405,560,310,90)
-		_button(-5,"DRIVER STYLE",730,560,250,90)
-		_button(KEY_ESCAPE,"RESUME",995,560,215,90)
+				_button(-10-i,prefs.caption(i),140+510*(i%2),86+92*(i/2),490,78)
+		_button(-3,"GRAPHICS    /    "+QUALITY[quality],650,454,490,78)
+		_button(-4,"LAN   /   NIGHT CONVOY",140,556,350,86)
+		_button(-5,"DRIVER STYLE",510,556,300,86)
+		_button(KEY_ESCAPE,"RESUME",830,556,310,86)
 		return
 	_button(KEY_ESCAPE,"II",925,20,90,64)
 	if board:
@@ -158,7 +158,7 @@ func _refresh() -> void:
 		_button(KEY_U,"RACES",396,288)
 	if extra:
 		var keys := [KEY_V,KEY_P,KEY_H,KEY_R,KEY_C,KEY_M,KEY_J,KEY_X,KEY_N,KEY_Y]
-		var names := ["TUNE","CHASE","CONVOY","RESET","VIEW","MIRROR","RADIO","SWITCH","SEND","DEFEND"]
+		var names := ["TUNE","CHASE","CONVOY","RESET","VIEW","TRAFFIC","RADIO","SWITCH","SEND","DEFEND"]
 		for i in keys.size():
 			_button(keys[i],names[i],274+(i%5)*114,382+(i/5)*84,106,74)
 

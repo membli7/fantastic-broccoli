@@ -7,6 +7,8 @@ var boost := Label.new()
 var tank := ColorRect.new()
 var remaining := 0.0
 var mirror
+var radar
+var traffic_mode := -1
 var manual_display := false
 var touch_active := false
 
@@ -24,10 +26,27 @@ func _ready() -> void:
 	tank.position.x = 12
 	tank.size.y = 4
 	transfer.notice.connect(_notify)
-	if DisplayServer.get_name()!="headless" and has_node("../BeforeKickoff"):
+
+func traffic_view(mode: int) -> void:
+	var job = get_node_or_null("../BeforeKickoff")
+	if not job or traffic_mode==mode:
+		return
+	traffic_mode = mode
+	# Release the mirror's viewport and camera when switching to radar or off.
+	for view in [mirror,radar]:
+		if view:
+			view.hide()
+			view.queue_free()
+	mirror = null
+	radar = null
+	if mode==0:
 		mirror = preload("res://ui/RearMirror.gd").new()
 		add_child(mirror)
-		mirror.setup($"../BeforeKickoff")
+		mirror.setup(job)
+	elif mode==1:
+		radar = preload("res://ui/TrafficRadar.gd").new()
+		add_child(radar)
+		radar.setup(job)
 
 
 func _badge(label: Label, anchor: int, offset: Vector2, font_size: int) -> void:
@@ -101,5 +120,3 @@ func _mount_touch() -> void:
 	touch.name = "TouchDrive"
 	touch.job = $"../BeforeKickoff"
 	overlay.add_child(touch)
-	if mirror:
-		mirror.enabled = false

@@ -342,9 +342,25 @@ for the same amount of time to straighten out.
 Look for red brake lights near queues and roadblocks. Traffic slows at
 North Turn and on the approach to the city. Collisions damage your car.
 
-REAR VIEW AND CLEAN PASSES
-Press M while driving to toggle the live mirror. Amber edges warn of
-nearby traffic or patrols alongside or just behind you on that side.
+TRAFFIC VIEW AND CLEAN PASSES
+Press M while driving or choose MORE then TRAFFIC on touch. Cycle
+through Mirror, Radar and Off. You can also change Traffic view in
+the pause menu. Your choice saves on this device. Desktop starts with
+the live mirror. Amber edges warn about cars in your blind spots.
+
+Touch starts with Radar, which runs without a second camera. The mint
+arrow is your car. Ahead is up, even on a bend. Distance is compressed.
+LEFT ! and RIGHT ! mark vehicles alongside or just behind you. A ring
+marks a projected collision. The main warning shows the most immediate
+threat and estimated seconds to contact at current speeds, up to 2.4 s.
+YIELD means you are approaching an occupied pedestrian crossing.
+
+Radar tracks local traffic, patrols and race opponents. It skips LAN
+drivers and the solo ghost because they cannot collide with your car.
+It hides during A2 Launch and Signal Break. You still control braking
+and steering. Check the road for turns, sudden lane changes and hazards
+such as parked scenery or spike strips that the radar does not track.
+
 During highway pursuits, pass three moving cars going your way within
 6 metres sideways. Stay at or above 90 km/h and leave no more than
 8 seconds between passes. Contact breaks the chain. Each triple adds

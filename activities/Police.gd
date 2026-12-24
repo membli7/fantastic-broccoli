@@ -150,9 +150,8 @@ func _violation(point: Vector2, motion: Vector2, distance: float, tangent: Vecto
 		return "Wrong way"
 	for crossing in life.CROSSINGS:
 		if absf(point.x-crossing.x)<=6.5 and absf(point.y-crossing.y)<=3 and absf(motion.y)>1:
-			for walker in life.walkers:
-				if life._point(walker.body).distance_to(crossing)<7.98:
-					return "Failed to yield"
+			if life.crossing_occupied(crossing):
+				return "Failed to yield"
 	return ""
 
 func _dispatch(offence: String, lane: Curve2D, point: Vector2) -> void:

@@ -270,6 +270,12 @@ func _update_pose(w: Dictionary) -> void:
 func _point(body: Node3D) -> Vector2:
 	return Vector2(body.position.x,-body.position.z)
 
+func crossing_occupied(crossing: Vector2) -> bool:
+	for walker in walkers:
+		if _point(walker.body).distance_to(crossing)<7.98:
+			return true
+	return false
+
 func _pose(bus: Dictionary) -> void:
 	var lane: Curve2D = bus.lane
 	var p := lane.sample_baked(bus.at)
