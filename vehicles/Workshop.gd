@@ -17,6 +17,16 @@ const BASE := [0,0,0,0,0,0]
 const KITS := ["Stock","Fast refill","Run-flat","Reinforced"]
 const DETAILS := ["No auxiliary kit","Nitro recharges in 9 s","Tyre recovery in 3 s","30% less impact wear"]
 const PRICES := [0,550,700,850]
+# Steering response multiplier, high-speed lock multiplier, pedal rise per
+# second and target slip in radians during the existing handbrake assist.
+const HANDLING := [
+	{"name":"Street","tip":"Balanced response","response":1.0,"lock":1.0,"pedal":9.0,"slip":0.38},
+	{"name":"Touring","tip":"Softer throttle and steering at speed","response":0.68,"lock":0.76,"pedal":5.0,"slip":0.26},
+	{"name":"Sport","tip":"Quick turn-in and sharper throttle","response":1.45,"lock":1.10,"pedal":15.0,"slip":0.38},
+	{"name":"Drift","tip":"Wider slides with the handbrake","response":1.15,"lock":1.0,"pedal":9.0,"slip":0.54}
+]
+var handling := [0,0,0,0]
+var preview_handling := 0
 var kits := [0,0,0,0]
 var unlocked := [0,0,0,0]
 var preview_kit := 0
@@ -46,6 +56,14 @@ static func valid(data: Variant) -> bool:
 
 func load_record(data: Dictionary) -> void:
 	getaway = int(data.get("getaway",0))
+	# Optional per-car field. Keep legacy builds and ignore invalid entries.
+	var saved = data.get("handling")
+	handling.fill(0)
+	if saved is Array and saved.size()==handling.size():
+		for i in saved.size():
+			var n = saved[i]
+			if (n is int or n is float) and n>=0 and n<HANDLING.size() and n==floor(n):
+				handling[i] = int(n)
 	for i in 4:
 		kits[i] = int(data.get("kits",[0,0,0,0])[i])
 		unlocked[i] = int(data.get("kit_rights",[0,0,0,0])[i])
@@ -56,6 +74,7 @@ func load_record(data: Dictionary) -> void:
 
 func begin(id: int) -> void:
 	preview_kit = kits[id]
+	preview_handling = handling[id]
 	draft = builds[id].duplicate()
 	message = ""
 
@@ -65,6 +84,10 @@ func cycle(i: int) -> void:
 
 func cycle_kit() -> void:
 	preview_kit = (preview_kit+1)%KITS.size()
+	message = ""
+
+func cycle_handling() -> void:
+	preview_handling = (preview_handling+1)%HANDLING.size()
 	message = ""
 
 func kit_cost(id: int) -> int:
@@ -80,6 +103,8 @@ func install(job) -> void:
 		message = "Need KSh %d more" % (due-job.ksh)
 		return
 	var old_kit: int = kits[id]
+	var old_handling: int = handling[id]
+	handling[id] = preview_handling
 	var rights: int = unlocked[id]
 	kits[id] = preview_kit
 	unlocked[id] |= 1<<preview_kit
@@ -89,6 +114,7 @@ func install(job) -> void:
 	job.ksh -= due
 	if not job.checkpoint():
 		kits[id] = old_kit
+		handling[id] = old_handling
 		unlocked[id] = rights
 		builds[id] = previous
 		job.ksh += due
@@ -96,7 +122,7 @@ func install(job) -> void:
 		return
 	job.car.apply_build()
 	begin(id)
-	message = "Build saved   /   "+job.car.MODELS[id]
+	message = "Saved   /   %s   /   %s" % [job.car.MODELS[id],HANDLING[preview_handling].name]
 
 func next_getaway(job, owned: int) -> void:
 	var old := getaway

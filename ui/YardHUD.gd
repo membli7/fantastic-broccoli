@@ -83,7 +83,10 @@ func _physics_process(delta: float) -> void:
 			manual_display = car.gearbox.manual
 			speed.add_theme_font_size_override("font_size",20 if manual_display else 27)
 		var mode := "BOOST" if car.boosting else ("REFILL" if car.nitro_depleted else "SHIFT")
-		var corner := "DRIFTING" if car.drifting else "Space + A/D   Drift"
+		var corner := "DRIFT + steer" if touch_active else "Space + A/D   Drift"
+		if car.drifting:
+			var angle := atan2(absf(car.linear_velocity.dot(car.global_basis.x)),car.forward_speed())
+			corner = "%s   /   Slip %d°" % [car.handling.name,roundi(rad_to_deg(angle))]
 		if car.puncture>0:
 			corner = car.tyre_warning()
 		var gear := "R" if car.forward_speed() < -0.15 else str(car.gearbox.gear+1)

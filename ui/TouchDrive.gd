@@ -128,7 +128,7 @@ func _refresh() -> void:
 		_button(KEY_Q,"BACK",26,552,198)
 		_button(KEY_B,"JOBS",1050,290,100)
 		_button(KEY_G,"GARAGE",1158,290,110)
-		_button(KEY_ENTER,"CONFIRM",1050,380,218)
+		_button(KEY_ENTER,"FIT BUILD" if w.menu and w.page==4 else "CONFIRM",1050,380,218)
 		_button(KEY_SPACE,"BID",1050,470,100)
 		_button(KEY_V,"TUNE",1158,470,110)
 		_button(KEY_A,"<",1050,560,100)

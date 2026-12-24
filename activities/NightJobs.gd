@@ -109,6 +109,7 @@ func write(data: Dictionary) -> void:
 	data.crew_trust = trust
 	data.fleet = auction.owned
 	data.ride = auction.selected
+	data.handling = car.workshop.handling.duplicate()
 	data.kits = car.workshop.kits.duplicate()
 	data.kit_rights = car.workshop.unlocked.duplicate()
 	data.builds = car.workshop.builds.duplicate(true)
@@ -166,6 +167,10 @@ func open_workshop() -> void:
 	car.workshop.begin(car.model)
 
 func _input(event: InputEvent) -> void:
+	# TouchDrive translates finger events into keys. Modal boards must let
+	# presses and releases reach it even when their key branch consumes input.
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		return
 	if get_tree().paused or job.transfer.ticket or not job.initialized or job.story.mobile:
 		return
 	if duel and event is InputEventKey and event.physical_keycode==KEY_F and not event.echo:
@@ -253,6 +258,8 @@ func _input(event: InputEvent) -> void:
 			car.workshop.install(job)
 		elif event.is_action_pressed("shop_6"):
 			car.workshop.cycle_kit()
+		elif event.is_action_pressed("shop_7"):
+			car.workshop.cycle_handling()
 		else:
 			for i in 5:
 				if event.is_action_pressed("shop_"+str(i+1)):

@@ -98,6 +98,9 @@ func at_garage() -> bool:
 	return job.player.position.distance_to(GARAGE)<23 and job.car.position.distance_to(GARAGE)<23 and job.car.linear_velocity.length()<0.5
 
 func _input(event: InputEvent) -> void:
+	# Leave raw finger input to TouchDrive, including while the garage is open.
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		return
 	if get_tree().paused or not job.initialized or job.store.locked or job.transfer.ticket:
 		return
 	if job.jobs.busy() and not job.jobs.running():

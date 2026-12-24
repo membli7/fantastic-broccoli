@@ -42,16 +42,20 @@ func _drive(turn: float, pedal: float, brake: bool) -> void:
 		var speed: float = car.linear_velocity.slide(Vector3.UP).length()
 		var dt := get_physics_process_delta_time()
 		# The same filter in both directions makes equal taps cancel cleanly.
-		var response := lerpf(19,13,smoothstep(8,50,speed))
+		var tune: Dictionary = car.handling
+		# Keep the full parking lock and fade in the road tune above 8 m/s.
+		var blend := smoothstep(8,30,speed)
+		var response := lerpf(19,13,smoothstep(8,50,speed))*lerpf(1,tune.response,blend)
 		if brake:
 			_steer_input = 0
 		else:
 			_steer_input = lerpf(_steer_input,turn,1-exp(-response*dt))
 			if absf(_steer_input)<0.001:
 				_steer_input = 0
-		var steering: float = turn if brake else _steer_input*car.steering_range(speed)
+		var lock := minf(1,car.steering_range(speed)*lerpf(1,tune.lock,blend))
+		var steering: float = turn if brake else _steer_input*lock
 		# Feather the initial throttle, while keeping braking and lift-off immediate.
-		_throttle = move_toward(_throttle,pedal,dt*9) if pedal>0 else 0.0
+		_throttle = move_toward(_throttle,pedal,dt*tune.pedal) if pedal>0 else 0.0
 		car.drive(steering, _throttle if pedal>0 else pedal, brake, Input.is_action_pressed("sprint"))
 
 

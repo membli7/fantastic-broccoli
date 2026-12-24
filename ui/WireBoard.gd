@@ -408,8 +408,16 @@ func _workshop() -> void:
 	var kit: int = bench.preview_kit
 	_text(28,416,"6    "+bench.KITS[kit]+"    /    "+bench.DETAILS[kit],16,TEAL)
 	_text(594,416,"KSh %d" % kit_due if kit_due else "Owned",16,GOLD)
-	_text(28,441,bench.message if bench.message!="" else "One kit per car. Refit owned parts for free.",15,MUTED)
-	_text(28,472,"1–5   Cycle      Enter   Fit%s      Q   Back      B   Close" % (" for KSh %d" % due if due else " free"),17,PAPER)
+	var tune_preview: Dictionary = bench.HANDLING[bench.preview_handling]
+	_text(28,444,"7    Handling    /    "+tune_preview.name,17,GOLD)
+	_text(271,444,tune_preview.tip,16,PAPER)
+	_text(690,444,"Free",16,TEAL)
+	var cost := "KSh %d" % due if due else "Free"
+	var action := "Enter   Fit   /   "+cost+"     Q   Back     B   Close"
+	if jobs.job.hud.touch_active:
+		action = "Fit build   /   "+cost+"     Back     Jobs to close"
+	_text(28,478,action,16,PAPER)
+	_text(426,478,bench.message,15,TEAL if bench.message.begins_with("Saved") else GOLD)
 
 func _club() -> void:
 	var sale = jobs.auction

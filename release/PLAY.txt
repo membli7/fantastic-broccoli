@@ -203,6 +203,21 @@ You can refit an unlocked stage for free. Compare the current and
 proposed limiters at your car's current damage level, without nitro.
 Garage performance parts still apply fleet-wide.
 
+HANDLING
+At Junction Garage press V, or tap Garage then Tune. Use 7 to cycle
+the current car's handling. Press Enter or tap Fit Build to save.
+Handling is free. Check the total if you also changed the engine or kit.
+Use Q or Back to discard a preview. B or Jobs closes the board.
+
+Street     Original steering, throttle and handbrake response
+Touring    Gentler throttle, smaller turns at speed and tighter slides
+Sport      Faster throttle pickup and sharper turn-in at speed
+Drift      Wider slides when you hold the handbrake and steer
+
+Try the same bend twice. Hold Space or Drift while steering and watch
+the slip angle in degrees. Release to straighten. Each car remembers
+its setup. Your gearbox setting and speed limiter stay the same.
+
 CREW HEISTS
 Stop at Junction Garage in free roam. Press B, then D twice from Radio.
 Press 4 to cycle owned getaway cars. Your choice is saved independently

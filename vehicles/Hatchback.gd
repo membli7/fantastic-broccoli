@@ -54,6 +54,9 @@ var model := 0
 var shells := {}
 const Workshop = preload("res://vehicles/Workshop.gd")
 var workshop := Workshop.new()
+var handling: Dictionary:
+	get:
+		return Workshop.HANDLING[0 if ai_controlled else workshop.handling[model]]
 
 func apply_build() -> void:
 	var build: Array = workshop.builds[model]
@@ -250,7 +253,7 @@ func _drift_assist(speed: float, delta: float) -> void:
 	var assist := minf(20,speed*0.65)
 	apply_central_force(lateral*turn*mass*_slide*assist)
 	# Follow the bend with a controlled tail slide, then straighten on release.
-	var yaw := -turn*minf(1.35,(assist+7.0)/speed) + (-turn*0.38-slip)*4.0
+	var yaw := -turn*minf(1.35,(assist+7.0)/speed) + (-turn*float(handling.slip)-slip)*4.0
 	# Keep enough countersteer as the rear tyres regain grip to catch a short slide.
 	if not drifting:
 		yaw = clampf(-slip*7.0,-1.6,1.6)
