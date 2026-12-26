@@ -9,6 +9,7 @@ script=ConvoyRun
 roles=(host a b)
 if [[ ${CONVOY_LAUNCH:-0} != 0 ]]; then script=LaunchRun; fi
 if [[ ${CONVOY_LAUNCH:-0} == duo ]]; then roles=(host b); fi
+if [[ ${CONVOY_WEAVE:-0} == 1 ]]; then script=WeaveRun; roles=(host a b); fi
 pids=()
 for role in "${roles[@]}"; do
     args=()
@@ -28,7 +29,7 @@ for role in "${roles[@]}"; do
     grep -q "^$role classification " "$log" || result=1
     if grep -q 'ERROR:' "$log"; then result=1; fi
 done
-# Each process must agree on the exact millisecond times, regardless of local names.
+# Each process must agree on the exact scores or millisecond times, regardless of local names.
 if [[ $(sed -n 's/.*classification \(\[[^]]*\]\).*/\1/p' "$out"/*.log | sort -u | wc -l) -ne 1 ]]; then
     echo "Convoy classification mismatch" >&2
     result=1

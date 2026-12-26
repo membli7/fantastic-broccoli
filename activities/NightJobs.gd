@@ -7,6 +7,7 @@ const WEAVE := 18
 const Weave = preload("res://activities/NeonWeave.gd")
 var weave
 var weave_best := 0
+var weave_session := 0
 var launch
 var launch_best := 0
 var solo_ghost := {}
@@ -388,6 +389,8 @@ func _start(choice: int) -> void:
 		race.setup(self)
 	elif index==WEAVE:
 		car.select_model(auction.selected)
+		var net = job.convoy
+		weave_session = net.session if net.peer and net.peer.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED else 0
 		weave = Weave.new()
 		weave.setup(self)
 	elif index==LAUNCH:
@@ -480,6 +483,7 @@ func _finish(success: bool, reason: String) -> void:
 			weave_best = previous
 			summary = "Save failed. Score and payout cancelled."
 		else:
+			job.convoy.submit_weave(points,weave_session)
 			summary += "\nBest %d   /   %s" % [weave_best,reward if previous==0 else "Replay"]
 		return
 	var score := maxi(1,points+roundi((LIMITS[index]-time)*10))
@@ -636,6 +640,9 @@ func tick(dt: float) -> void:
 	board.visible = not job.story.mobile
 	board.queue_redraw()
 
+func weave_online() -> bool:
+	return index==WEAVE and weave_session!=0 and job.convoy.peer!=null and weave_session==job.convoy.session
+
 func status() -> String:
 	if menu:
 		return "NIGHT WIRE    /    JUNCTION GARAGE\nKSh %d     •     REP %d" % [job.ksh,job.reputation]
@@ -643,6 +650,8 @@ func status() -> String:
 		return "A2 LAUNCH   /   400 m   /   Q Leave\n"+(launch.line if countdown>0 else goal)
 	var header := "%s    /    %.1f s    /    " % [TITLES[index].to_upper(),LIMITS[index]-time]
 	header += "Q Forfeit" if index==10 else "T Retry   Q Leave"
+	if running() and weave_online() and job.convoy.weave_target:
+		header += "   •   LAN rival %d" % job.convoy.weave_target
 	return header+"\n"+goal+("\n"+ticker if ttl>0 else "")
 
 func _flash(line: String) -> void:

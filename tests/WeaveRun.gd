@@ -1,15 +1,21 @@
 extends "res://tests/PulseRun.gd"
 
+var saw_rival := false
+
 func _initialize() -> void:
 	slot = "user://weave-%d.json" % OS.get_process_id()
 	await _scene()
 	_bind()
-	var ok := await _course()
+	var args := OS.get_cmdline_user_args()
+	var role := args[0] if args.size()>0 and args[0] in ["host","a","b"] else ""
+	var ok := await _course() if role.is_empty() else await _convoy(role)
 	if not ok:
 		push_error("Weave failure at "+stage+" "+w.summary)
 	paused = false
 	await _cleanup()
 	if ok:
+		if role!="":
+			print("CONVOY_OK ",role)
 		print("WEAVE_OK ", "touch" if touch else "desktop")
 	quit(0 if ok else 1)
 
@@ -62,6 +68,8 @@ func _drive_course(mask: int) -> bool:
 		if not w.running():
 			continue
 		var track = w.weave
+		if w.weave_online() and job.convoy.weave_target>0 and "LAN rival" in w.status():
+			saw_rival = true
 		release_seen = release_seen or w.meter.begins_with("RELEASE")
 		if (job.hud.radar and job.hud.radar.visible) or (job.hud.mirror and job.hud.mirror.visible):
 			return false
@@ -181,3 +189,90 @@ func _course() -> bool:
 	await _tap(KEY_7)
 	await _tap(KEY_Q)
 	return w.can_open() and not w.weave and not w.traffic.course_closed and not w.gates.get_child_count()
+
+func _until(condition: Callable) -> bool:
+	var end := Time.get_ticks_msec()+12000
+	while not condition.call():
+		if Time.get_ticks_msec()>end:
+			return false
+		await process_frame
+	return true
+
+func _convoy(role: String) -> bool:
+	stage = role+" join"
+	var net = job.convoy
+	if role=="host":
+		net.host()
+	else:
+		net.join("127.0.0.1")
+	if not await _until(func(): return net.riders.size()==2):
+		return false
+	stage = role+" session boundaries"
+	# A prior session, another driver's ID or an impossible score must be ignored.
+	var remote: int = net.riders.keys()[0]
+	net.submit_weave(4000,net.session-1)
+	net._accept_weave(0,remote,4000)
+	net._accept_weave(remote if net.hosting else 1,remote,4411)
+	net._accept_weave(remote if net.hosting else 1,remote,1)
+	if not net.weave_scores.is_empty():
+		return false
+	# An existing personal best must not populate the session board or pay again.
+	if role=="a":
+		w.weave_best = 3000
+	if role=="b":
+		await create_timer(4.0).timeout
+	stage = role+" drift pass"
+	await _tap(KEY_B)
+	await _tap(KEY_7)
+	var mask := 63 if role=="host" else (15 if role=="a" else 31)
+	if not w.weave_online() or not await _drive_course(mask) or w.result!="JOB COMPLETE":
+		return false
+	var own: int = net.peer.get_unique_id()
+	if net.weave_scores.get(own)!=w.points or (role=="b" and not saw_rival):
+		return false
+	if role=="a":
+		if job.ksh or job.reputation or w.weave_best!=3000:
+			return false
+	elif job.ksh!=650 or job.reputation!=10 or w.weave_best!=w.points:
+		return false
+	stage = role+" session standings"
+	if not await _until(func(): return net.weave_scores.size()==3):
+		return false
+	net.submit_weave(400,net.session)
+	var scores: Array = net.weave_scores.values()
+	scores.sort()
+	scores.reverse()
+	if net.weave_scores[own]!=w.points or not net.scores.is_empty() or not "YOU" in net.weave_board:
+		return false
+	var position := ["host","b","a"].find(role)
+	if scores[position]!=w.points or net.weave_target!=scores[1 if role=="host" else 0]:
+		return false
+	if net.weave_board.split("    •    ")[position]!="YOU  %d" % w.points:
+		return false
+	print(role," classification ",scores," ",net.weave_board)
+	transfer.controls._pause(true)
+	var panel = main.get_node("DriveSettings").convoy
+	panel.show()
+	await process_frame
+	if not net.weave_board in panel.drift.text or panel.drift.get_rect().end.y>720:
+		return false
+	panel.hide()
+	transfer.controls._pause(false)
+	stage = role+" session cleanup"
+	if role=="b":
+		await create_timer(1.8).timeout
+		net.leave()
+	else:
+		if not await _until(func(): return net.weave_scores.size()==2):
+			return false
+		if net.weave_scores.values().has(scores[1]) or net.weave_board.split("    •    ").size()!=2:
+			return false
+		if role=="host":
+			await create_timer(0.8).timeout
+			net.leave()
+		elif not await _until(func(): return not net.peer):
+			return false
+	if not net.weave_scores.is_empty() or net.weave_target or net.weave_board!="" or w.weave_online():
+		return false
+	await _tap(KEY_Q)
+	return w.can_open() and not w.traffic.course_closed and not transfer.seated

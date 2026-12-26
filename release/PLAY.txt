@@ -316,7 +316,7 @@ remaining. Replays improve your record without paying out again.
 6  A2 Launch   /   Solo or Night Convoy
 See A2 Launch above for the standing 400 m race and LAN controls.
 
-7  Neon Weave   /   KSh 650 and 10 REP   /   Solo drift challenge
+7  Neon Weave   /   KSh 650 and 10 REP   /   Solo or Night Convoy
 At Junction Garage choose Jobs (B), Radio, then 7. Drive north under
 the A2 canopy. Clear at least four of six strips and cross the gold
 arch within 35 seconds. Start with Street handling at about 120 km/h.
@@ -330,6 +330,13 @@ from the walls. Reversing more than 3 metres ends the run.
 Each sliding metre earns the slip angle in points, up to 20. Add 50
 for the first clear, 100 for the next and so on until a miss resets
 the chain. Only the first win pays. Retry to improve your saved best.
+
+For a drift contest, host or join Night Convoy before starting.
+Each driver can start at any time. LAN rival shows the highest score
+from another driver. Finish to see the standings, or pause and open
+Night Convoy. Only successful runs saved during this session count.
+Leaving removes your entry. Your personal best stays on your device.
+If the connection drops, you can still finish and save offline.
 
 SIX-SPEED TRANSMISSION
 Automatic is the default. Pause with Esc or II and choose Transmission

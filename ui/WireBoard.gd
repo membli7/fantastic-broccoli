@@ -201,6 +201,8 @@ func _draw() -> void:
 			var lines: PackedStringArray = jobs.summary.split("\n")
 			for j in lines.size():
 				_text(32,128+26*j,lines[j],18,PAPER)
+			if jobs.weave_online() and jobs.job.convoy.weave_board!="":
+				_text(32,177,"LAN BEST   /   "+jobs.job.convoy.weave_board,16,TEAL)
 			var actions := "T   Retry          B   Missions          Q   Return to garage"
 			if i==10:
 				actions = "Q   Return to your starting point" if jobs.race.personal else "B   Race board          Q   Return to garage"

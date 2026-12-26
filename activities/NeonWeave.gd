@@ -9,6 +9,8 @@ const LENGTH := 28.0
 const COUNT := 6
 const TARGET := 4
 const MIN_SLIDE := 4.0
+# Four clears with at most two misses yield at least five 50-point bonuses.
+const MIN_SCORE := 4*4*4+5*50
 const MAX_SCORE := COUNT*int(LENGTH)*20+25*COUNT*(COUNT+1)
 const FINISH := FIRST+(COUNT-1)*SPACING+LENGTH+35.0
 var zone := 0

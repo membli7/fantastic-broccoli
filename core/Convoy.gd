@@ -9,12 +9,17 @@ const MAGIC := 0x4e550001
 const Sprint = preload("res://activities/RidgeSprint.gd")
 const SCORE := 0x4e554001
 const STYLE := 0x4e554002
+const WEAVE_SCORE := 0x4e554003
+const Weave = preload("res://activities/NeonWeave.gd")
 const SIZE := 44
 const INTERVAL := 0.05
 const TIMEOUT := 5000
 
 @onready var transfer = $"../Transfer"
 var scores := {}
+var weave_scores := {}
+var weave_board := ""
+var weave_target := 0
 var session := 0
 var score_timer := 0.0
 var board := ""
@@ -70,6 +75,8 @@ func _remove(id: int) -> void:
 		riders.erase(id)
 	if scores.erase(id):
 		_update_board()
+	if weave_scores.erase(id):
+		_update_weave()
 	samples.erase(id)
 	last_seen.erase(id)
 
@@ -81,6 +88,8 @@ func leave(message := "Offline") -> void:
 	for id in riders.keys():
 		_remove(id)
 	scores.clear()
+	weave_scores.clear()
+	_update_weave()
 	board = ""
 	score_timer = 0.0
 	clients.clear()
@@ -160,6 +169,7 @@ func _process(delta: float) -> void:
 			var value := packet.decode_u32(8)
 			match packet.decode_u32(0):
 				SCORE: _accept_score(sender,id,value)
+				WEAVE_SCORE: _accept_weave(sender,id,value)
 				STYLE: _accept_style(sender,id,value,now)
 			continue
 		if hosting:
@@ -229,6 +239,34 @@ func submit(ms: int,started_in: int) -> void:
 		_score(peer.get_unique_id(),ms)
 		score_timer = 0.0
 
+# Drift scores are independent of flying sprint times and local save records.
+func _accept_weave(sender: int,id: int,points: int) -> void:
+	if _from_rider(sender,id):
+		_record_weave(id,points)
+
+func _record_weave(id: int,points: int) -> void:
+	if points>=Weave.MIN_SCORE and points<=Weave.MAX_SCORE and points>weave_scores.get(id,0):
+		weave_scores[id] = points
+		_update_weave()
+
+func submit_weave(points: int,started_in: int) -> void:
+	if peer and started_in==session and peer.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED:
+		_record_weave(peer.get_unique_id(),points)
+		score_timer = 0.0
+
+func _update_weave() -> void:
+	weave_target = 0
+	var order := weave_scores.keys()
+	order.sort_custom(func(a,b): return weave_scores[a]>weave_scores[b] or (weave_scores[a]==weave_scores[b] and a<b))
+	var entries := PackedStringArray()
+	for id in order:
+		var driver := "YOU"
+		if riders.has(id):
+			driver = riders[id].callsign
+			weave_target = maxi(weave_target,weave_scores[id])
+		entries.append("%s  %d" % [driver,weave_scores[id]])
+	weave_board = "    •    ".join(entries)
+
 func _send_updates() -> void:
 	if hosting and clients.is_empty():
 		return
@@ -241,6 +279,9 @@ func _send_updates() -> void:
 		if not hosting and id!=peer.get_unique_id():
 			continue
 		_send_value(SCORE,id,scores[id])
+	for id in weave_scores:
+		if hosting or id==local:
+			_send_value(WEAVE_SCORE,id,weave_scores[id])
 
 func _send_value(kind: int,id: int,value: int) -> void:
 	var data := PackedByteArray()

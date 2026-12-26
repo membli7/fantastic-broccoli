@@ -5,6 +5,7 @@ var address := ""
 var address_label := Label.new()
 var state := Label.new()
 var standings := Label.new()
+var drift := Label.new()
 var addresses := Label.new()
 var host_button: Button
 var join_button: Button
@@ -22,12 +23,14 @@ func _ready() -> void:
 	title.modulate = Color("5ce6cd")
 	var hint := Label.new()
 	_label(hint,92,19)
-	hint.text = "Trusted Wi-Fi   •   2–3 ghost drivers   •   At Junction Garage, all choose Jobs → Radio → 6 to race"
+	hint.text = "Trusted Wi-Fi   •   2–3 ghost drivers   •   Jobs → Radio    /    6  Race together    /    7  Drift for points"
 	_label(state,148,24)
 	state.modulate = Color("ffca63")
 	_label(addresses,193,20)
 	_label(address_label,259,26)
-	_label(standings,652,20)
+	_label(standings,636,18)
+	_label(drift,670,18)
+	drift.modulate = Color("ffca63")
 	standings.modulate = Color("5ce6cd")
 	for i in 12:
 		var digit: String = ["1","2","3","4","5","6","7","8","9",".","0","DEL"][i]
@@ -84,6 +87,7 @@ func _process(_dt: float) -> void:
 	standings.text = "RIDGE 400   /   A1 before the first bridge   •   Cross either end at speed"
 	if not net.scores.is_empty():
 		standings.text = "RIDGE 400   /   "+net.standings()
+	drift.text = "NEON WEAVE   /   "+(net.weave_board if net.weave_board!="" else "Start any time   •   Best score per driver this session")
 	state.text = net.status
 	if net.peer:
 		state.text += "    /    %d of 3 visible in session" % (1+net.riders.size())
