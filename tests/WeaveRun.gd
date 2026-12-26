@@ -1,6 +1,7 @@
 extends "res://tests/PulseRun.gd"
 
 var saw_rival := false
+var saw_best := false
 
 func _initialize() -> void:
 	slot = "user://weave-%d.json" % OS.get_process_id()
@@ -68,8 +69,17 @@ func _drive_course(mask: int) -> bool:
 		if not w.running():
 			continue
 		var track = w.weave
-		if w.weave_online() and job.convoy.weave_target>0 and "LAN rival" in w.status():
+		var gap: String = w.board.weave_gap()
+		if w.weave_online() and job.convoy.weave_target>0:
+			if not gap.begins_with("LAN rival %d" % job.convoy.weave_target):
+				return false
 			saw_rival = true
+		elif w.weave_best:
+			if not gap.begins_with("Best %d" % w.weave_best):
+				return false
+			saw_best = true
+		elif not gap.is_empty():
+			return false
 		release_seen = release_seen or w.meter.begins_with("RELEASE")
 		if (job.hud.radar and job.hud.radar.visible) or (job.hud.mirror and job.hud.mirror.visible):
 			return false
@@ -109,6 +119,16 @@ func _drive_course(mask: int) -> bool:
 	return (not mask or release_seen) and w.result!="" and not w.weave and w.traffic.course_closed and not w.gates.get_child_count()
 
 func _course() -> bool:
+	stage = "target comparison"
+	if w.Weave.chase_text(1500,2000,1500)!="LAN rival 1500   /   Tied":
+		return false
+	if w.Weave.chase_text(1499,1500,0)!="Best 1500   /   2 to beat":
+		return false
+	if w.Weave.chase_text(1501,3000,1500)!="LAN rival 1500   /   Ahead by 1":
+		return false
+	var longest: String = w.Weave.chase_text(0,0,w.Weave.MAX_SCORE)
+	if ThemeDB.fallback_font.get_string_size(longest,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x>290:
+		return false
 	stage = "legacy and malformed records"
 	for bad in [{},{"weave_best":-1},{"weave_best":true},{"weave_best":1.5},{"weave_best":4411}]:
 		w.load_record(bad)
@@ -180,7 +200,7 @@ func _course() -> bool:
 	await _tap(KEY_7)
 	if not await _drive_course(15) or w.result!="JOB COMPLETE" or not "4 / 6" in w.summary:
 		return false
-	if w.weave_best!=best or w.points>=best or job.ksh!=650 or job.reputation!=10:
+	if not saw_best or w.weave_best!=best or w.points>=best or job.ksh!=650 or job.reputation!=10:
 		return false
 	stage = "board and leave"
 	await _tap(KEY_B)

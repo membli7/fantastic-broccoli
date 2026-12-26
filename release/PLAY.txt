@@ -333,8 +333,14 @@ the chain. Only the first win pays. Retry to improve your saved best.
 
 For a drift contest, host or join Night Convoy before starting.
 Each driver can start at any time. LAN rival shows the highest score
-from another driver. Finish to see the standings, or pause and open
-Night Convoy. Only successful runs saved during this session count.
+from another driver. Without a rival score, Best shows your own record.
+The bar below the six strips tracks points from completed strips.
+If you are one point behind, you need two to beat the target. Tied
+means your scores match. Ahead by tells you how far you lead.
+The +points preview counts when you cross the end of the strip.
+
+Finish to see the standings, or pause and open Night Convoy.
+Only successful runs saved during this session count.
 Leaving removes your entry. Your personal best stays on your device.
 If the connection drops, you can still finish and save offline.
 

@@ -61,6 +61,24 @@ func _bar(parent: Node3D,paint: Material,at: Vector3,dimensions: Vector3) -> Mes
 	part.position = at
 	return part
 
+# Use completed strips for the comparison. The next strip is only a preview
+# until the car crosses its far edge.
+func strip_value() -> int:
+	return roundi(quality)+50*(streak+1) if metres>=MIN_SLIDE else 0
+
+static func chase_text(points: int,best: int,rival: int) -> String:
+	var target := rival if rival else best
+	if target<=0:
+		return ""
+	var name := "LAN rival" if rival else "Best"
+	var gap := points-target
+	var cue := "%d to beat" % (1-gap)
+	if gap>0:
+		cue = "Ahead by %d" % gap
+	elif gap==0:
+		cue = "Tied"
+	return "%s %d   /   %s" % [name,target,cue]
+
 func tick(w,dt: float) -> void:
 	var car = w.car
 	var north: float = -car.position.z
@@ -104,13 +122,13 @@ func tick(w,dt: float) -> void:
 	elif metres<MIN_SLIDE:
 		w.meter = "DRIFT %s   %.1f / 4 m" % [cue,metres]
 	else:
-		w.meter = "BANKED   /   %.1f m" % metres
+		w.meter = "%.1f m   /   +%d pts" % [metres,strip_value()]
 	if furthest>=start+LENGTH:
-		if metres>=MIN_SLIDE:
+		var gain := strip_value()
+		if gain>0:
 			marks |= 1<<zone
 			cleared += 1
 			streak += 1
-			var gain := roundi(quality)+50*streak
 			w.points += gain
 			w._flash("+%d pts   /   Chain %d" % [gain,streak])
 		else:

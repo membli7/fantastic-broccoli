@@ -477,6 +477,12 @@ func _club() -> void:
 	_text(34,474,"1 – 4   Choose       B   Close" if sale.lot<0 else "Westlands Motor Exchange",17,PAPER)
 	_text(580,474,"KSh %d" % wallet,17,TEAL)
 
+func weave_target() -> int:
+	return jobs.job.convoy.weave_target if jobs.weave_online() else 0
+
+func weave_gap() -> String:
+	return jobs.Weave.chase_text(jobs.points,jobs.weave_best,weave_target())
+
 func _meter() -> void:
 	var fraction := 0.0
 	var station := ""
@@ -517,7 +523,16 @@ func _meter() -> void:
 	draw_rect(Rect2(0,0,300,62),Color("061522e6"))
 	draw_string(ThemeDB.fallback_font,Vector2(0,25),station,HORIZONTAL_ALIGNMENT_CENTER,300,16,tint)
 	if jobs.weave:
-		# A tick or cross keeps the six results readable without colour.
+		# Keep the comparison above the touch buttons at y=288.
+		var gap := weave_gap()
+		if gap!="":
+			var rival := weave_target()
+			var target: int = rival if rival else jobs.weave_best
+			draw_rect(Rect2(0,62,300,45),Color("061522e6"))
+			draw_string(ThemeDB.fallback_font,Vector2(0,84),gap,HORIZONTAL_ALIGNMENT_CENTER,300,16,PAPER)
+			draw_rect(Rect2(24,93,252,5),Color("486173"))
+			draw_rect(Rect2(24,93,252*minf(1,float(jobs.points)/target),5),GOLD if jobs.points>target else TEAL)
+		# OK or X keeps the six results readable without colour.
 		var run = jobs.weave
 		for i in run.COUNT:
 			var x: int = 24+i*43

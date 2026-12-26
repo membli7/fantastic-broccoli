@@ -650,8 +650,6 @@ func status() -> String:
 		return "A2 LAUNCH   /   400 m   /   Q Leave\n"+(launch.line if countdown>0 else goal)
 	var header := "%s    /    %.1f s    /    " % [TITLES[index].to_upper(),LIMITS[index]-time]
 	header += "Q Forfeit" if index==10 else "T Retry   Q Leave"
-	if running() and weave_online() and job.convoy.weave_target:
-		header += "   •   LAN rival %d" % job.convoy.weave_target
 	return header+"\n"+goal+("\n"+ticker if ttl>0 else "")
 
 func _flash(line: String) -> void:
