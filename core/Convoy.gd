@@ -9,6 +9,7 @@ const MAGIC := 0x4e550001
 const Sprint = preload("res://activities/RidgeSprint.gd")
 const SCORE := 0x4e554001
 const STYLE := 0x4e554002
+const TRIM := 0x4e554004
 const WEAVE_SCORE := 0x4e554003
 const Weave = preload("res://activities/NeonWeave.gd")
 const SIZE := 44
@@ -171,6 +172,7 @@ func _process(delta: float) -> void:
 				SCORE: _accept_score(sender,id,value)
 				WEAVE_SCORE: _accept_weave(sender,id,value)
 				STYLE: _accept_style(sender,id,value,now)
+				TRIM: _accept_trim(sender,id,value,now)
 			continue
 		if hosting:
 			_receive(packet,sender,now)
@@ -225,6 +227,10 @@ func _accept_style(sender: int,id: int,value: int,now: int) -> void:
 	if _from_rider(sender,id):
 		riders[id].apply_style(value,now)
 
+func _accept_trim(sender: int,id: int,value: int,now: int) -> void:
+	if _from_rider(sender,id):
+		riders[id].apply_trim(value,now)
+
 func _accept_score(sender: int,id: int,ms: int) -> void:
 	if _from_rider(sender,id):
 		_score(id,ms)
@@ -272,9 +278,12 @@ func _send_updates() -> void:
 		return
 	var local := peer.get_unique_id()
 	_send_value(STYLE,local,transfer.player.runner.code)
+	_send_value(TRIM,local,Rider.trim_code(transfer.car))
 	if hosting:
 		for id in riders:
 			_send_value(STYLE,id,riders[id].runner.code)
+			if riders[id].trim>=0:
+				_send_value(TRIM,id,riders[id].trim)
 	for id in scores:
 		if not hosting and id!=peer.get_unique_id():
 			continue

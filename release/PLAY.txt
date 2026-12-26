@@ -203,6 +203,17 @@ You can refit an unlocked stage for free. Compare the current and
 proposed limiters at your car's current damage level, without nitro.
 Garage performance parts still apply fleet-wide.
 
+RACING LIVERIES
+At Junction Garage choose Tune, then 8 to preview Apex, Chequer,
+Sunset, Voltage or Plain. Your paint stays underneath. Roof stripes
+remain a separate upgrade. Press Enter or tap Fit Build to save for
+this car. Liveries are free. Check the total for any other upgrades.
+Q or Back discards a preview. Plain removes the graphic.
+
+In Night Convoy, other drivers see your fitted livery, roof stripes,
+body kit and underglow. The glow on remote cars uses a tinted ground
+patch and light strips. Each car keeps its own setup offline.
+
 HANDLING
 At Junction Garage press V, or tap Garage then Tune. Use 7 to cycle
 the current car's handling. Press Enter or tap Fit Build to save.

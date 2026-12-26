@@ -53,9 +53,10 @@ var showroom: SubViewport
 var display_body: Node3D
 var shown := -1
 var look := []
+var shown_livery := -1
 var mounts := []
 
-func preview(id: int, dt: float, build := []) -> void:
+func preview(id: int, dt: float, build := [], livery := 0) -> void:
 	if shown!=id:
 		shown = id
 		mounts.clear()
@@ -93,8 +94,9 @@ func preview(id: int, dt: float, build := []) -> void:
 			mounts.append(wheel)
 			shell.make_wheel(wheel,jobs.car.spec.wheel_radius)
 	if id>=0:
-		if build!=look and not build.is_empty():
-			display_body.call("style",build,id)
+		if (build!=look or shown_livery!=livery) and not build.is_empty():
+			shown_livery = livery
+			display_body.call("style",build,id,livery)
 			display_body.call("condition",jobs.car.damage,(jobs.car.upgrades&8)!=0)
 			for mount in mounts:
 				display_body.call("make_wheel",mount,jobs.car.spec.wheel_radius,build[1])
@@ -390,7 +392,8 @@ func _workshop() -> void:
 	_text(311,47,"WORKSHOP    /    "+car.MODELS[car.model].to_upper(),18,TEAL)
 	_text(602,47,"KSh %d" % wallet,18,GOLD)
 	draw_rect(Rect2(24,83,395,308),Color("112939"))
-	_text(43,116,"JUNCTION CUSTOMS",15,MUTED)
+	_text(43,113,"8    Livery    /    "+bench.LIVERIES[bench.preview_livery],18,GOLD)
+	_text(350,113,"Free",16,TEAL)
 	if showroom and shown==car.model:
 		draw_texture_rect(showroom.get_texture(),Rect2(25,127,392,204),false)
 	var speed: float = car.tuned_limit(tune)

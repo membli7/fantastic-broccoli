@@ -30,12 +30,12 @@ func _tap(key: int) -> void:
 func _garage() -> bool:
 	stage = "optional settings"
 	var old := Bench.new()
-	old.load_record({"handling":[2,99,-1,"1"]})
-	if old.handling!=[2,0,0,0]:
+	old.load_record({"handling":[2,99,-1,"1"],"liveries":[4,5,-1,"2"]})
+	if old.liveries!=[4,0,0,0] or old.handling!=[2,0,0,0]:
 		return false
 	for data in [{},{"handling":true},{"handling":[1,2]},{"handling":[1.5,INF,null,{}]}]:
 		old.load_record(data)
-		if old.handling!=[0,0,0,0]:
+		if old.liveries!=[0,0,0,0] or old.handling!=[0,0,0,0]:
 			return false
 	stage = "crew board and back"
 	await _tap(KEY_U)
@@ -57,14 +57,19 @@ func _garage() -> bool:
 	await _tap(KEY_V)
 	if not job.jobs.menu or job.jobs.page!=4 or (touch and pad.buttons[KEY_ENTER][1]!="FIT BUILD"):
 		return false
+	for pattern in [1,2,3,4,0,1]:
+		await _tap(KEY_8)
+		if bench.preview_livery!=pattern or job.jobs.board.display_body.enamel.get_shader_parameter("livery")!=pattern or bench.liveries[0]:
+			return false
 	await _tap(KEY_7)
 	if bench.preview_handling!=1 or car.handling.name!="Street":
 		return false
 	await _tap(KEY_Q)
 	await _tap(KEY_V)
-	if bench.preview_handling:
+	if bench.preview_livery or bench.preview_handling:
 		return false
 	stage = "unaffordable bundle"
+	await _tap(KEY_8)
 	await _tap(KEY_7)
 	await _tap(KEY_4)
 	await _tap(KEY_ENTER)
@@ -75,7 +80,7 @@ func _garage() -> bool:
 	job.store.path = slot+"/missing"
 	await _tap(KEY_ENTER)
 	job.store.path = slot
-	if not "failed" in bench.message or bench.handling[0] or bench.preview_handling!=1 or job.ksh!=350 or bench.builds[0]!=bench.BASE:
+	if bench.liveries[0] or not "failed" in bench.message or bench.handling[0] or bench.preview_handling!=1 or job.ksh!=350 or bench.builds[0]!=bench.BASE:
 		return false
 	stage = "retry paid bundle"
 	await _tap(KEY_ENTER)
@@ -90,6 +95,8 @@ func _garage() -> bool:
 	await _tap(KEY_B)
 	for model in [1,2,3,0]:
 		car.select_model(model)
+		if car.get_node("Bodywork").enamel.get_shader_parameter("livery")!=(1 if model==0 else 0):
+			return false
 		if car.handling.name!=("Touring" if model==0 else "Street"):
 			return false
 	stage = "save reload"
@@ -97,7 +104,7 @@ func _garage() -> bool:
 	await process_frame
 	await process_frame
 	await _load_drive()
-	if car.workshop.builds[0][5]!=1 or car.workshop.handling!=[1,0,0,0] or car.handling.name!="Touring":
+	if car.workshop.liveries!=[1,0,0,0] or car.get_node("Bodywork").enamel.get_shader_parameter("livery")!=1 or car.workshop.builds[0][5]!=1 or car.workshop.handling!=[1,0,0,0] or car.handling.name!="Touring":
 		return false
 	await _tap(KEY_B)
 	await _tap(KEY_V)

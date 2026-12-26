@@ -223,7 +223,8 @@ func condition(damage: int, striped: bool) -> void:
 func _aero(at: Vector3, size: Vector3, tint: Color) -> MeshInstance3D:
 	return part(kit,Coachwork.rounded(size,0.025),at,tint)
 
-func style(build: Array, model: int) -> void:
+func style(build: Array, model: int, livery := 0, remote := false) -> void:
+	enamel.set_shader_parameter("livery",livery)
 	var shade := paint if build[0]==0 else Color(Workshop.COLORS[build[0]])
 	for finish in [enamel,glass]:
 		finish.set_shader_parameter("paint",shade)
@@ -273,6 +274,8 @@ func style(build: Array, model: int) -> void:
 			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			mat.albedo_color = color
 			tube.material_override = mat
+			if remote:
+				continue
 			var glow := OmniLight3D.new()
 			glow.position = Vector3(s*0.81,-0.46,0)
 			glow.light_color = color

@@ -4,6 +4,38 @@ extends Node3D
 const Look = preload("res://actors/DriverLook.gd")
 var runner: Look
 var last_style := -1000
+var last_trim := -1000
+var trim := -1
+# Wire format dimensions. Keep fixed across game versions.
+const GLOWS := 5
+const KITS := 3
+const LIVERIES := 5
+const PER_CAR := KITS*GLOWS*LIVERIES*2
+
+static func trim_code(vehicle) -> int:
+	var model: int = vehicle.model
+	var build: Array = vehicle.workshop.builds[model]
+	var pattern: int = vehicle.workshop.liveries[model]
+	var stripe := 1 if vehicle.upgrades & 8 else 0
+	return (((model*KITS+build[2])*GLOWS+build[4])*LIVERIES+pattern)*2+stripe
+
+func apply_trim(value: int,now: int) -> void:
+	if value<0 or value>=4*PER_CAR or value==trim or now-last_trim<400:
+		return
+	trim = value
+	last_trim = now
+	if shell and trim/PER_CAR==appearance/100:
+		_style_car(appearance/100,appearance/10%10,appearance%10)
+
+func _style_car(model: int,paint: int,rim: int) -> void:
+	# A trim update may arrive before the first pose or after a model swap.
+	var code := trim if trim>=0 and trim/PER_CAR==model else 0
+	var livery := (code/2)%LIVERIES
+	var glow := (code/(2*LIVERIES))%GLOWS
+	var body := (code/(2*LIVERIES*GLOWS))%KITS
+	shell.style([paint,rim,body,0,glow,0],model,livery,true)
+	shell.enamel.set_shader_parameter("striped",bool(code&1))
+
 var shell
 var tag := Label3D.new()
 var car
@@ -37,7 +69,7 @@ func _build_car(model: int,paint: int,rim: int) -> void:
 	wheels.clear()
 	shell = car.auction_body(model)
 	add_child(shell)
-	shell.style([paint,rim,0,0,0,0],model)
+	_style_car(model,paint,rim)
 	for beam in shell.beams:
 		beam.hide()
 	for ray in car.rays:

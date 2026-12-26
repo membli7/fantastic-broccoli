@@ -123,7 +123,7 @@ func _refresh() -> void:
 			_button(KEY_B,"BOARD",566,510,150)
 			_button(KEY_Q,"LEAVE",737,510,150)
 			return
-		for i in 7:
+		for i in (8 if w.menu and w.page==4 else 7):
 			_button(KEY_1+i,str(i+1),26+(i%2)*108,188+(i/2)*90,96,80)
 		_button(KEY_Q,"BACK",26,552,198)
 		_button(KEY_B,"JOBS",1050,290,100)

@@ -60,7 +60,7 @@ var handling: Dictionary:
 
 func apply_build() -> void:
 	var build: Array = workshop.builds[model]
-	$Bodywork.style(build,model)
+	$Bodywork.style(build,model,workshop.liveries[model])
 	for ray in rays:
 		$Bodywork.make_wheel(ray,spec.wheel_radius,build[1])
 	configure(damage,upgrades)

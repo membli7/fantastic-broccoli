@@ -56,3 +56,7 @@ No external recordings or samples were used for these sounds.
 The blue pace coupe in `vehicles/PaceCar.gd` is original geometry built
 with Godot's SurfaceTool. It uses vertex colours and no external model,
 texture or recording. Playback comes from the driver's own solo run.
+
+## December 26, 2026 • Workshop liveries
+
+Codex created the Apex, Chequer, Sunset and Voltage patterns for Nairobi Underground using body coordinates in vehicles/Enamel.gdshader. They use no external images or decals.

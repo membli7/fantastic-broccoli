@@ -115,6 +115,7 @@ func write(data: Dictionary) -> void:
 	data.crew_trust = trust
 	data.fleet = auction.owned
 	data.ride = auction.selected
+	data.liveries = car.workshop.liveries.duplicate()
 	data.handling = car.workshop.handling.duplicate()
 	data.kits = car.workshop.kits.duplicate()
 	data.kit_rights = car.workshop.unlocked.duplicate()
@@ -268,6 +269,8 @@ func _input(event: InputEvent) -> void:
 			car.workshop.install(job)
 		elif event.is_action_pressed("shop_6"):
 			car.workshop.cycle_kit()
+		elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_8:
+			car.workshop.cycle_livery()
 		elif event.is_action_pressed("shop_7"):
 			car.workshop.cycle_handling()
 		else:
@@ -592,17 +595,17 @@ func tick(dt: float) -> void:
 			var id := race.league.choice
 			var loan: int = ops.loan[id]
 			if loan>=0:
-				board.preview(loan,dt,car.workshop.builds[loan])
+				board.preview(loan,dt,car.workshop.builds[loan],car.workshop.liveries[loan])
 			else:
 				board.preview(race.league.CARS[id],dt,[2,1,1,0,1,0])
 		elif page==6:
 			board.preview(-1,dt)
 		elif page==5:
-			board.preview(race.ride,dt,car.workshop.builds[race.ride])
+			board.preview(race.ride,dt,car.workshop.builds[race.ride],car.workshop.liveries[race.ride])
 		elif page==4:
-			board.preview(car.model,dt,car.workshop.draft)
+			board.preview(car.model,dt,car.workshop.draft,car.workshop.preview_livery)
 		elif page==2:
-			board.preview(car.workshop.getaway,dt,car.workshop.builds[car.workshop.getaway])
+			board.preview(car.workshop.getaway,dt,car.workshop.builds[car.workshop.getaway],car.workshop.liveries[car.workshop.getaway])
 		else:
 			board.preview(auction.lot,dt)
 	job.transfer.controls.challenge = "night_wire" if running() else "countdown"

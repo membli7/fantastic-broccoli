@@ -35,6 +35,26 @@ func _both_driving(expected := 2) -> bool:
 			return false
 	return true
 
+func _trim_matches() -> bool:
+	if not _both_driving():
+		return false
+	for rider in net.riders.values():
+		var index: int = [10,21,32].find(rider.appearance)
+		if index<0 or rider.shell.enamel.get_shader_parameter("livery")!=index+1:
+			return false
+		if rider.shell.enamel.get_shader_parameter("striped")!=(index==1):
+			return false
+		var kit = rider.shell.kit
+		if kit.get_child_count()!=(3 if index==0 else 4):
+			return false
+		for part in kit.get_children():
+			if part is Light3D:
+				return false
+		var pool = kit.get_child(0 if index==0 else 1)
+		if not pool.mesh is PlaneMesh or pool.mesh.material.get_shader_parameter("tint")!=Color(car.workshop.LIGHTS[index+1]):
+			return false
+	return true
+
 func _at_meet() -> bool:
 	if net.riders.size()!=2:
 		return false
@@ -225,9 +245,24 @@ func _exercise() -> bool:
 	await create_timer(0.5).timeout
 	car.workshop.builds[0][0] = index+1
 	car.workshop.builds[0][1] = index
+	car.workshop.builds[0][2] = index
+	car.workshop.builds[0][4] = index+1
+	car.workshop.liveries[0] = index+1
+	car.upgrades = 8 if index==1 else 0
 	car.apply_build()
 	await _enter()
 	if not await _wait(_both_driving,"both remote cars"):
+		return false
+	if not await _wait(_trim_matches,"both liveries, stripes, kits and unlit glow"):
+		return false
+	var remote: int = net.riders.keys()[0]
+	var checked_rider = net.riders[remote]
+	var original: int = checked_rider.trim
+	var now: int = checked_rider.last_trim+500
+	net._accept_trim(0,remote,0,now)
+	net._accept_trim(remote if net.hosting else 1,remote,600,now)
+	checked_rider.apply_trim(0,checked_rider.last_trim+10)
+	if checked_rider.trim!=original or not _trim_matches():
 		return false
 	stage = "distinct remote paint and rims"
 	var styles := [10,21,32]
