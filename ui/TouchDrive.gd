@@ -267,6 +267,15 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag and fingers.has(event.index):
 		get_viewport().set_input_as_handled()
 		var current: int = fingers[event.index]
+		# Let a single thumb trade throttle for handbrake and back while
+		# the other stays on steering. Keep the manual shift gestures below.
+		if driving and current in [KEY_W,KEY_SPACE]:
+			var target := KEY_SPACE if current==KEY_W else KEY_W
+			if buttons.has(target) and buttons[target][0].has_point(event.position) and not fingers.values().has(target):
+				_release(event.index)
+				fingers[event.index] = target
+				_key(target,true)
+				return
 		if driving and current in [KEY_W,KEY_S,KEY_SHIFT]:
 			# Swipe to the paddle and back without lifting off the pedal.
 			var paddle := KEY_K if current==KEY_S else KEY_L

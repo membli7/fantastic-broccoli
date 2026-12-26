@@ -80,7 +80,7 @@ func _check_side(body: Node3D) -> void:
 		right = right or offset.x>1.2
 
 func _process(_dt: float) -> void:
-	var active: bool = job.initialized and job.transfer.seated and not job.story.menu and not job.story.mobile and not job.jobs.menu and not job.jobs.result
+	var active: bool = job.initialized and job.transfer.seated and not job.story.menu and not job.story.mobile and not job.jobs.menu and not job.jobs.result and not job.jobs.weave
 	if not active:
 		if visible:
 			hide()

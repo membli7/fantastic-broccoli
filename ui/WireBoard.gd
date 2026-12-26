@@ -18,7 +18,8 @@ const BRIEFS := [
 	"Choose a tunnel lane on A2. Charge for 2 s in the dark.",
 	"Rule the full loop. A1 north, North Turn, then A2 south.",
 	"Break three crew drones. Steer away from the striped attack lane.",
-	"Standing 400 m. Hold W or GAS and stay in your starting lane."
+	"Standing 400 m. Hold W or GAS and stay in your starting lane.",
+	"Slide 4 m with the arrows in four of six strips. Finish in 35 s."
 ]
 const TIPS := [
 	"Mint gives 1. Gold gives 2 above 120 km/h.",
@@ -38,7 +39,8 @@ const TIPS := [
 	"Left coast, exit 160+. Right nitro, exit 210+ for KSh 350 extra.",
 	"Gold 165 s   /   Silver 200 s   /   Bronze 255 s. Brake for the bend.",
 	"Line up at 50+ km/h. Hold F or PULSE. Three shots per charge.",
-	"Try nitro after launch. LAN clock keeps running while paused."
+	"Try nitro after launch. LAN clock keeps running while paused.",
+	"Tap Space or DRIFT while steering. Straighten between strips."
 ]
 const TYPES := ["LEGAL","LEGAL","ILLEGAL","YOUR CALL"]
 const TEAL := Color("63f4d3")
@@ -154,7 +156,7 @@ func _draw() -> void:
 			_text(32,83,"Legal jobs build crew trust. Sirens cancel them." if jobs.trust<2 else "Press H at Heat 2 for air diversion and a full nitro tank.",16,MUTED)
 			_text(513,83,"GHOST CONVOY   READY" if jobs.trust==2 else "CREW TRUST     %d / 2" % jobs.trust,15,TEAL)
 		else:
-			_text(32,83,"1–4  Unlock tracks    /    5  Drone duel    /    6  Drag race    /    B  Close    /    J  Radio",16,MUTED)
+			_text(32,83,"1–4  Unlock tracks   /   5  Duel   /   6  Drag   /   7  Drift   /   B  Close   /   J  Radio",16,MUTED)
 		for i in 4:
 			var slot := i+4 if jobs.contracts else i
 			var accent := GOLD if jobs.contracts and i>=2 else TEAL
@@ -175,12 +177,14 @@ func _draw() -> void:
 			_text(615,y+56,jobs.radio.PARTS[i].to_upper(),13,MUTED)
 		if jobs.contracts:
 			_text(32,473,"1–4   Start     5   Territories     B   Close",17,PAPER)
+			_text(493,473,"KSh %d     /     %d REP" % [jobs.job.ksh,jobs.job.reputation],16,TEAL)
 		else:
 			var reward := "Best %d" % jobs.pulse_best if jobs.pulse_best else "KSh %d" % jobs.PAY[jobs.PULSE]
 			_text(32,473,"5  SIGNAL BREAK   "+reward,15,GOLD)
 			var mode := "LAN" if jobs.job.convoy.peer else ("Ghost" if jobs.solo_ghost else "Solo")
 			_text(286,473,"6  A2 LAUNCH   "+mode,16,TEAL)
-		_text(493,473,"KSh %d     /     %d REP" % [jobs.job.ksh,jobs.job.reputation],16,TEAL)
+			var prize := "Best %d" % jobs.weave_best if jobs.weave_best else "KSh %d" % jobs.PAY[jobs.WEAVE]
+			_text(493,473,"7  NEON WEAVE   "+prize,15,GOLD)
 	else:
 		var i: int = jobs.index
 		_text(540,47,jobs.TITLES[i].to_upper(),18,GOLD)
@@ -510,6 +514,20 @@ func _meter() -> void:
 	draw_set_transform(Vector2(24,170))
 	draw_rect(Rect2(0,0,300,62),Color("061522e6"))
 	draw_string(ThemeDB.fallback_font,Vector2(0,25),station,HORIZONTAL_ALIGNMENT_CENTER,300,16,tint)
+	if jobs.weave:
+		# A tick or cross keeps the six results readable without colour.
+		var run = jobs.weave
+		for i in run.COUNT:
+			var x: int = 24+i*43
+			if i<run.zone:
+				var hit: bool = (run.marks & (1<<i))!=0
+				_text(x+8,51,"OK" if hit else "X",15,TEAL if hit else GOLD)
+			else:
+				draw_rect(Rect2(x,39,37,10),Color("486173"))
+				if i==run.zone:
+					draw_rect(Rect2(x,39,37*clampf(fraction,0,1),10),TEAL)
+					draw_rect(Rect2(x-2,37,41,14),PAPER,false,1.5)
+		return
 	for i in 32:
 		var filled := i<roundi(32*clampf(fraction,0,1))
 		var height := 6+absf(sin(i*1.65+jobs.time*5))*12 if filled else 5.0

@@ -3,14 +3,18 @@ extends Node
 const Board = preload("res://ui/WireBoard.gd")
 const PULSE := 16
 const LAUNCH := 17
+const WEAVE := 18
+const Weave = preload("res://activities/NeonWeave.gd")
+var weave
+var weave_best := 0
 var launch
 var launch_best := 0
 var solo_ghost := {}
 var duel
 var pulse_best := 0
-const TITLES := ["Pirate Radio","Route 33","Soko Slide","Dead Air","Last Fare","Road Survey","Side Channel","Double Booking","Soko Switch","Lost Masters","Night Stakes","Glass Run","Pulse Check","Lane Shift","Last Voltage","Crown Circuit","Signal Break","A2 Launch"]
-const PAY := [450,600,550,900,300,350,750,400,1250,1750,0,550,700,950,1200,1500,800,0]
-const LIMITS := [52,55,45,60,95,65,68,75,125,145,105,85,60,52,55,255,42,30]
+const TITLES := ["Pirate Radio","Route 33","Soko Slide","Dead Air","Last Fare","Road Survey","Side Channel","Double Booking","Soko Switch","Lost Masters","Night Stakes","Glass Run","Pulse Check","Lane Shift","Last Voltage","Crown Circuit","Signal Break","A2 Launch","Neon Weave"]
+const PAY := [450,600,550,900,300,350,750,400,1250,1750,0,550,700,950,1200,1500,800,0,650]
+const LIMITS := [52,55,45,60,95,65,68,75,125,145,105,85,60,52,55,255,42,30,35]
 var race := preload("res://activities/StreetRace.gd").new()
 var calls := preload("res://activities/TurfCalls.gd").new()
 var ops := preload("res://activities/CrewOps.gd").new()
@@ -93,7 +97,7 @@ func heist_live() -> bool:
 	return index in [8,9] and running() and raid.stage<4
 
 func suppress_patrols() -> bool:
-	return busy() and (index in [PULSE,LAUNCH] or index<3 or not running() or heist_live() or (index==10 and not race.police_live))
+	return busy() and (index in [PULSE,LAUNCH,WEAVE] or index<3 or not running() or heist_live() or (index==10 and not race.police_live))
 
 func can_open() -> bool:
 	return not busy() and job.story.available() and job.story.stage==0 and not job.story.menu and not job.story.mobile and job.story.at_garage() and job.police.patrols.is_empty()
@@ -103,6 +107,7 @@ func write(data: Dictionary) -> void:
 	if not solo_ghost.is_empty():
 		data.solo_ghost = solo_ghost.duplicate(true)
 	data.pulse_best = pulse_best
+	data.weave_best = weave_best
 	data.frontier = frontier.record()
 	data.wire_scores = best.duplicate()
 	data.contract_scores = records.duplicate()
@@ -131,6 +136,10 @@ func load_record(data: Dictionary) -> void:
 	var ms = data.get("launch_best",0)
 	if (ms is int or ms is float) and ms>=4000 and ms<=30000 and ms==floor(ms):
 		launch_best = int(ms)
+	var saved = data.get("weave_best",0)
+	weave_best = 0
+	if (saved is int or saved is float) and saved>=0 and saved<=Weave.MAX_SCORE and saved==floor(saved):
+		weave_best = int(saved)
 	var prior = data.get("pulse_best",0)
 	if (prior is int or prior is float) and prior>=0 and prior<=10000 and prior==floor(prior):
 		pulse_best = int(prior)
@@ -282,6 +291,10 @@ func _input(event: InputEvent) -> void:
 	elif index>=0 and index!=10 and event.is_action_pressed("event_retry"):
 		command = str(index)
 	elif menu:
+		if page==0 and event.is_action_pressed("shop_7"):
+			command = str(WEAVE)
+			get_viewport().set_input_as_handled()
+			return
 		if page==0 and event.is_action_pressed("shop_6"):
 			command = str(LAUNCH)
 			get_viewport().set_input_as_handled()
@@ -330,6 +343,7 @@ func _cleanup() -> void:
 		launch.leave(self)
 		launch = null
 	duel = null
+	weave = null
 	traffic.course_closed = false
 	race.clear()
 	job.police._reset()
@@ -372,6 +386,10 @@ func _start(choice: int) -> void:
 	points = 0
 	if index==10:
 		race.setup(self)
+	elif index==WEAVE:
+		car.select_model(auction.selected)
+		weave = Weave.new()
+		weave.setup(self)
 	elif index==LAUNCH:
 		car.select_model(auction.selected)
 		launch = preload("res://activities/Launch400.gd").new()
@@ -446,13 +464,23 @@ func _finish(success: bool, reason: String) -> void:
 	summary = reason
 	_cleanup()
 	# Keep passing traffic off the parked car until the driver leaves the result screen.
-	traffic.course_closed = index==PULSE
+	traffic.course_closed = index in [PULSE,WEAVE]
 	job.transfer.controls.challenge = "countdown"
 	if index==10:
 		result = "RACE WON" if success else "RACE LOST"
 		summary += "\n"+race.settle(self,success)
 		return
 	if not success:
+		return
+	if index==WEAVE:
+		var previous := weave_best
+		weave_best = maxi(previous,points)
+		var reward: String = job.save_reward(PAY[WEAVE] if previous==0 else 0,10 if previous==0 else 0)
+		if reward.is_empty():
+			weave_best = previous
+			summary = "Save failed. Score and payout cancelled."
+		else:
+			summary += "\nBest %d   /   %s" % [weave_best,reward if previous==0 else "Replay"]
 		return
 	var score := maxi(1,points+roundi((LIMITS[index]-time)*10))
 	if index==PULSE:
@@ -602,6 +630,7 @@ func tick(dt: float) -> void:
 				8,9: raid.tick(self,dt)
 				10: race.tick(self,dt)
 				PULSE: duel.tick(self,dt)
+				WEAVE: weave.tick(self,dt)
 				11,12,13,14,15: frontier.tick(self,dt)
 				_: _contract(dt)
 	board.visible = not job.story.mobile

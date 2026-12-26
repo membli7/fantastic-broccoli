@@ -119,7 +119,7 @@ func scan() -> void:
 	queue_redraw()
 
 func _physics_process(dt: float) -> void:
-	if not job.initialized or not job.transfer.seated or job.story.menu or job.story.mobile or job.jobs.menu or job.jobs.result or job.jobs.launch or job.jobs.duel:
+	if not job.initialized or not job.transfer.seated or job.story.menu or job.story.mobile or job.jobs.menu or job.jobs.result or job.jobs.launch or job.jobs.duel or job.jobs.weave:
 		hide()
 		remaining = 0
 		return
