@@ -396,6 +396,13 @@ for the same amount of time to straighten out.
 Look for red brake lights near queues and roadblocks. Traffic slows at
 North Turn and on the approach to the city. Collisions damage your car.
 
+HEADLIGHTS
+Press I while driving or choose Headlights in the pause menu on PC
+or touch. Auto follows bends, extends the beams above 79 km/h and
+dips for nearby traffic ahead or below 58 km/h. Choose Low for a
+fixed beam or High for longer reach while moving forward. Your choice
+saves on this device. Repairs still matter if you break a lamp.
+
 TRAFFIC VIEW AND CLEAN PASSES
 Press M while driving or choose MORE then TRAFFIC on touch. Cycle
 through Mirror, Radar and Off. You can also change Traffic view in

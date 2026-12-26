@@ -3,6 +3,7 @@ extends Node
 const Store = preload("res://core/SaveStore.gd")
 const Events = preload("res://activities/Challenges.gd")
 var events: Events
+var lights := preload("res://vehicles/AdaptiveLights.gd").new()
 var sprint := preload("res://activities/RidgeSprint.gd").new()
 @onready var gates := preload("res://world/RidgeGates.gd").new()
 @onready var convoy = $"../Convoy"
@@ -227,6 +228,7 @@ func _physics_process(delta: float) -> void:
 		_was_driving = transfer.seated
 		_display()
 		return
+	lights.tick(self,delta)
 	if transfer.ticket:
 		sprint.reset()
 		gates.hide()
