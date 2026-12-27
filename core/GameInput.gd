@@ -18,6 +18,8 @@ signal recovery_requested
 var speed_provider: Callable
 var challenge := ""
 var pause_on_focus_loss := true
+var pad_device := -1
+var hold_stop := false
 var _jump := false
 var _interact := false
 var _holding := false
@@ -27,9 +29,17 @@ var _recapture := false
 
 func _ready() -> void:
 	router.mode_changed.connect(_reset)
+	Input.joy_connection_changed.connect(_pad_connection)
+
+
+func _pad_connection(device: int, connected: bool) -> void:
+	if not connected and device == pad_device:
+		pad_device = -1
+		_pause(true)
 
 
 func _reset(_previous := 0, _current := 0) -> void:
+	hold_stop = false
 	_jump = false
 	_interact = false
 	_holding = false
@@ -55,6 +65,10 @@ func _pause(value: bool) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if (event is InputEventJoypadButton and event.pressed) or (event is InputEventJoypadMotion and absf(event.axis_value)>0.2):
+		pad_device = event.device
+	elif (event is InputEventKey and event.pressed) or event is InputEventScreenTouch:
+		pad_device = -1
 	if event.is_action_pressed("pause_game"):
 		_pause(not get_tree().paused)
 		get_viewport().set_input_as_handled()
@@ -104,15 +118,25 @@ func _physics_process(delta: float) -> void:
 	if _interact:
 		_interact = false
 		interact_pressed.emit()
+	var orbit := Input.get_vector("pad_look_left","pad_look_right","pad_look_up","pad_look_down")
+	if not orbit.is_zero_approx():
+		look.emit(orbit * 750.0 * delta)
 	var x := Input.get_axis("move_left", "move_right")
 	var y := Input.get_axis("move_forward", "move_back")
 	match router.active_actor():
 		Router.Actor.PLAYER:
 			var jump := _jump
 			_jump = false
-			foot_input.emit(Vector2(x, y).limit_length(), Input.is_action_pressed("sprint"), jump)
+			var stick := Input.get_vector("pad_left","pad_right","pad_up","pad_down")
+			foot_input.emit((Vector2(x, y)+stick).limit_length(), Input.is_action_pressed("sprint"), jump)
 		Router.Actor.VEHICLE:
-			vehicle_input.emit(x, -y, Input.is_action_pressed("handbrake"))
+			# Separate triggers from walking. Brake wins even when a second thumb
+			# is holding gas or nitro, without selecting reverse at a stop.
+			var gas := maxf(Input.get_action_strength("move_forward"),Input.get_action_strength("pad_gas"))
+			var brake := maxf(Input.get_action_strength("move_back"),Input.get_action_strength("pad_brake"))
+			hold_stop = gas>0 and brake>0
+			var steering := clampf(x+Input.get_axis("pad_left","pad_right"),-1,1)
+			vehicle_input.emit(steering, -brake if brake>0 else gas, Input.is_action_pressed("handbrake"))
 			if _holding:
 				var speed := float(speed_provider.call()) if speed_provider.is_valid() else INF
 				if not is_finite(speed) or absf(speed) > STOP_EPSILON:

@@ -56,7 +56,8 @@ func _drive(turn: float, pedal: float, brake: bool) -> void:
 		var steering: float = turn if brake else _steer_input*lock
 		# Feather the initial throttle, while keeping braking and lift-off immediate.
 		_throttle = move_toward(_throttle,pedal,dt*tune.pedal) if pedal>0 else 0.0
-		car.drive(steering, _throttle if pedal>0 else pedal, brake, Input.is_action_pressed("sprint"))
+		var boost := Input.is_action_pressed("sprint") or Input.is_action_pressed("pad_boost")
+		car.drive(steering, _throttle if pedal>0 else pedal, brake, boost, controls.hold_stop)
 
 
 func _slow() -> bool:
@@ -172,6 +173,11 @@ func _restore_contact() -> void:
 
 
 func _binding(action: StringName) -> String:
+	if controls.pad_device>=0:
+		if action=="interact":
+			return "Y"
+		if action=="recover_car":
+			return "D-pad down"
 	for event in InputMap.action_get_events(action):
 		if event is InputEventKey:
 			if event.physical_keycode:

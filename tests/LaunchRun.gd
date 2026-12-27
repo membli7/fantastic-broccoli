@@ -42,6 +42,13 @@ func _tap(key: int) -> void:
 func _gas(down: bool) -> void:
 	if touch:
 		_pedal_touch(pad,KEY_W,down)
+	elif role=="a":
+		var event := InputEventJoypadMotion.new()
+		event.axis = JOY_AXIS_TRIGGER_RIGHT
+		event.axis_value = 1.0 if down else 0.0
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+		print("Client A right trigger ",Input.get_action_strength("pad_gas"))
 	elif down:
 		Input.action_press("move_forward")
 	else:

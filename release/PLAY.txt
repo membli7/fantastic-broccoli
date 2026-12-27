@@ -5,6 +5,23 @@ Keep NairobiUnderground.pck next to it with the same name. If you want a
 desktop shortcut, create one to the EXE instead of moving the EXE alone.
 No installation, account or internet connection is needed.
 
+GAMEPAD   /   DRIVING AND WALKING
+Use a mapped gamepad with the Xbox button layout. Move or steer with
+the left stick. Look with the right stick and click it to change camera
+distance. Look speed and Vertical look also apply to the controller.
+On foot, click and hold the left stick to sprint and press A to jump.
+Press Y to interact, enter or exit. Menu / Start pauses and resumes.
+
+Squeeze RT to accelerate and LT to brake. Both triggers are progressive.
+Keep LT held after stopping to reverse. If both pedals are pressed,
+braking takes priority and reverse waits until you release the gas.
+This also works with W and S or the touch pedals.
+
+Hold A or click and hold the left stick under throttle for nitro.
+Steer and hold X to drift. In Manual, use LB to shift down and RB to
+shift up. In free roam, hold D-pad down for two seconds while stopped
+to recover. Use keyboard, mouse or touch for jobs and garage menus.
+
 SOUND MIX
 Pause with Esc or II and choose Sound mix. Use minus and plus to set
 each level in 20% steps. Test plays the same short tone on each channel

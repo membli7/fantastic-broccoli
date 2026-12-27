@@ -82,8 +82,13 @@ func _physics_process(delta: float) -> void:
 		if manual_display!=car.gearbox.manual:
 			manual_display = car.gearbox.manual
 			speed.add_theme_font_size_override("font_size",20 if manual_display else 27)
+		var pad_active: bool = transfer.controls.pad_device>=0
 		var mode := "BOOST" if car.boosting else ("REFILL" if car.nitro_depleted else "SHIFT")
 		var corner := "DRIFT + steer" if touch_active else "Space + A/D   Drift"
+		if pad_active:
+			corner = "X + steer   Drift"
+			if mode=="SHIFT":
+				mode = "A"
 		if car.drifting:
 			var angle := atan2(absf(car.linear_velocity.dot(car.global_basis.x)),car.forward_speed())
 			corner = "%s   /   Slip %d°" % [car.handling.name,roundi(rad_to_deg(angle))]
@@ -94,7 +99,7 @@ func _physics_process(delta: float) -> void:
 		if manual_display:
 			indicator = "M"+gear if gear!="R" else gear
 			if not car.boosting and not car.nitro_depleted:
-				mode = "DOWN / UP" if touch_active else "K-   L+"
+				mode = "LB-   RB+" if pad_active else ("DOWN / UP" if touch_active else "K-   L+")
 		boost.text = "%s   /   %s   /   NITRO %d%%\n%s     G   Repairs" % [indicator,mode,roundi(car.nitro*100),corner]
 		tank.position.y = boost.size.y-10
 		tank.size.x = (boost.size.x-24)*car.nitro

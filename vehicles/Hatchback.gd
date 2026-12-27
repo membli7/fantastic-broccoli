@@ -11,6 +11,7 @@ var steering := 0.0
 var _turn := 0.0
 var _pedal := 0.0
 var _brake := true
+var _hold_stop := false
 var _reverse_wait := 0.0
 var damage := 0
 var impact_total := 0
@@ -160,7 +161,8 @@ func configure(wear: int, parts: int) -> void:
 		spec.grip *= [1.0,1.06,1.12,1.02][model]
 	$Bodywork.condition(damage,(parts & 8)!=0)
 
-func drive(turn: float, pedal: float, handbrake: bool, boost := false) -> void:
+func drive(turn: float, pedal: float, handbrake: bool, boost := false, hold_stop := false) -> void:
+	_hold_stop = hold_stop
 	_boost_requested = boost and pedal>0 and not handbrake
 	_turn = clampf(turn, -1, 1)
 	_pedal = clampf(pedal, -1, 1)
@@ -231,7 +233,7 @@ func _physics_process(delta: float) -> void:
 	var limit := steering_lock(speed)
 	steering = move_toward(steering, -_turn * limit, spec.steer_rate * delta)
 	# Brake to rest first. Holding S at rest for a short interval selects reverse.
-	if _pedal >= 0 or _brake or speed > 0.08:
+	if _hold_stop or _pedal >= 0 or _brake or speed > 0.08:
 		_reverse_wait = 0.0
 	else:
 		_reverse_wait = spec.reverse_delay if speed < -0.08 else _reverse_wait + delta
@@ -285,7 +287,11 @@ func _wheel(ray: RayCast3D, angle: float, stopping: bool, delta: float, index: i
 		if drifting:
 			accel = _pedal*2.0-0.6
 		elif stopping:
-			accel = clampf(-speed * 20.0, -spec.braking, spec.braking)
+			# Scale service braking with trigger pressure. Preserve full parking,
+			# handbrake, direction-change and AI stopping force.
+			var pressure := -_pedal if _pedal<0 and not _brake and not ai_controlled else 1.0
+			var limit := spec.braking * pressure
+			accel = clampf(-speed * 20.0, -limit, limit)
 			if gearbox and absf(speed)>1:
 				# Bias braking to the loaded axle as the car pitches forward.
 				accel *= clampf(load/(mass*0.25*9.8),0.5,1.5)
