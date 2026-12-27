@@ -6,6 +6,7 @@ var address_label := Label.new()
 var state := Label.new()
 var standings := Label.new()
 var drift := Label.new()
+var grid_line := Label.new()
 var addresses := Label.new()
 var host_button: Button
 var join_button: Button
@@ -21,9 +22,7 @@ func _ready() -> void:
 	_label(title,42,30)
 	title.text = "LAN   /   NIGHT CONVOY"
 	title.modulate = Color("5ce6cd")
-	var hint := Label.new()
-	_label(hint,92,19)
-	hint.text = "Trusted Wi-Fi   •   2–3 ghost drivers   •   Jobs → Radio    /    6  Race together    /    7  Drift for points"
+	_label(grid_line,92,19)
 	_label(state,148,24)
 	state.modulate = Color("ffca63")
 	_label(addresses,193,20)
@@ -84,6 +83,13 @@ func _refresh() -> void:
 func _process(_dt: float) -> void:
 	if not is_visible_in_tree():
 		return
+	if net.grid.heat:
+		var phase := "Live" if net.grid.live() else "Final"
+		grid_line.text = "A2 LAUNCH   /   Heat %d   /   %s   /   %s" % [net.grid.heat,phase,net.grid.standings()]
+	elif net.grid.ready_count:
+		grid_line.text = "A2 LAUNCH   /   %d ready   /   Join at Junction Garage" % net.grid.ready_count
+	else:
+		grid_line.text = "Trusted Wi-Fi   •   2–3 ghost drivers   •   Jobs → Radio    /    6  Race together    /    7  Drift for points"
 	standings.text = "RIDGE 400   /   A1 before the first bridge   •   Cross either end at speed"
 	if not net.scores.is_empty():
 		standings.text = "RIDGE 400   /   "+net.standings()

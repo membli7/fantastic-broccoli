@@ -71,7 +71,12 @@ func _stage(w,dt: float) -> void:
 			var slot := grid.lanes.find(grid.net.peer.get_unique_id())
 			if grid.heat==heat or slot<0:
 				var count: int = grid.net.clients.size()+1 if grid.net.hosting else grid.net.riders.size()+1
-				line = "Ready %d/%d   /   All drivers choose 6" % [grid.ready_count,maxi(2,count)]
+				var hint := "Waiting for drivers"
+				if grid.can_start_pair():
+					hint = "%s  /  Start pair" % w.grid_key()
+				elif grid.live():
+					hint = "Next heat"
+				line = "Ready %d/%d   /   %s" % [grid.ready_count,maxi(2,count),hint]
 				return
 			heat = grid.heat
 			lane = slot+1

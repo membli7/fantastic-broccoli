@@ -46,7 +46,10 @@ func host() -> void:
 		return
 	session += 1
 	hosting = true
-	peer.peer_connected.connect(func(id): clients.append(id))
+	peer.peer_connected.connect(func(id):
+		clients.append(id)
+		# A driver joining after the invitation must see the waiting count too.
+		grid.dirty = true)
 	peer.peer_disconnected.connect(_disconnected)
 	status = "Hosting  /  UDP %d" % PORT
 	set_process(true)

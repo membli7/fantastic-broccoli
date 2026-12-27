@@ -264,11 +264,14 @@ func _launch_lights() -> void:
 		var lit := not waiting and i<=3-count
 		draw_circle(Vector2(x+34+i*37,151),13,TEAL if go else (GOLD if lit else Color("344b63")))
 	_text(x+150,159,"GO" if go else jobs.launch.line,20,TEAL if go else PAPER)
-	var tip := "Hold W or GAS   /   Stay between the mint stripes"
+	var tip := "Hold RT   /   Stay in lane" if jobs.pad_radio() else "Hold W or GAS   /   Stay between the mint stripes"
 	if jobs.launch.ghost and jobs.launch.ghost.body:
 		tip = "Beat the blue ghost   /   Stay inside the mint stripes"
 	if waiting:
-		tip = "Junction Garage   /   Jobs → Radio → 6   /   Q Leave"
+		if jobs.launch.grid.can_start_pair():
+			tip = "Start with two or wait for the third driver."
+		else:
+			tip = "Waiting for the grid   /   %s to leave" % ("View" if jobs.pad_radio() else "Q")
 	_text(x+24,202,tip,18,MUTED)
 
 func _frontier() -> void:

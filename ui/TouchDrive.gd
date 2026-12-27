@@ -91,6 +91,18 @@ func _exit_tree() -> void:
 
 func _process(_dt: float) -> void:
 	_refresh()
+	# A remote ready change must not rebuild the layout and release held pedals.
+	if not buttons.has(0):
+		return
+	var action: String = job.jobs.grid_action()
+	if action=="":
+		if buttons.erase(KEY_Z):
+			queue_redraw()
+		return
+	var label := "START PAIR" if action=="pair" else "A2 GRID"
+	if not buttons.has(KEY_Z) or buttons[KEY_Z][1]!=label:
+		_button(KEY_Z,label,514,288,165)
+		queue_redraw()
 
 func _button(key: int,label: String,x: int,y: int,w:=108,h:=72) -> void:
 	buttons[key] = [Rect2(x,y,w,h),label]

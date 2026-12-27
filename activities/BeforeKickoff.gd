@@ -316,6 +316,13 @@ func _display() -> void:
 			caption += "\nD-pad up   /   Radio jobs, drone duel and races"
 		else:
 			caption += "\n[B] Jobs • Heists • Auctions    [V] Workshop    [U] Street races"
+		if jobs.grid_action()=="queue":
+			var ready: int = convoy.grid.ready_count
+			caption += "\n%s  A2 GRID    /    %s" % [jobs.grid_key(),"%d ready" % ready if ready else "Invite convoy"]
+		elif convoy.peer and convoy.grid.live():
+			caption += "\nA2 race in progress   /   "+convoy.grid.standings()
+	elif convoy.peer and convoy.grid.ready_count>0 and story.available() and not story.stage and not story.menu and not story.mobile and police.patrols.is_empty():
+		caption += "\nA2 GRID   /   %d ready at Junction Garage" % convoy.grid.ready_count
 	if fines_due>0 and not jobs.busy() and events.active=="" and story.stage==0:
 		caption += "\nFines due   KSh %d   /   Up to 50%% of payouts" % fines_due
 	var ridge := sprint.caption(car.global_basis.z.z)

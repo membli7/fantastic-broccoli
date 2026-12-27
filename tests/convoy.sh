@@ -9,6 +9,7 @@ script=ConvoyRun
 roles=(host a b)
 if [[ ${CONVOY_LAUNCH:-0} != 0 ]]; then script=LaunchRun; fi
 if [[ ${CONVOY_LAUNCH:-0} == duo ]]; then roles=(host b); fi
+if [[ ${CONVOY_LAUNCH:-0} == pair ]]; then script=PairRun; fi
 if [[ ${CONVOY_WEAVE:-0} == 1 ]]; then script=WeaveRun; roles=(host a b); fi
 pids=()
 for role in "${roles[@]}"; do

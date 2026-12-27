@@ -67,6 +67,28 @@ func _command(id: int,kind: int,round_id: int,ms: int) -> void:
 func departed(id: int) -> void:
 	_command(id,WITHDRAW,heat,0)
 
+# With three connected drivers the host can race the other ready driver.
+# Keep the spectator connected and send the same standings to everyone.
+func can_start_pair() -> bool:
+	return net.hosting and not live() and net.clients.size()==2 and waiting.has(1) and waiting.size()==2
+
+func start_pair() -> void:
+	if can_start_pair():
+		for id in net.clients:
+			if waiting.has(id):
+				_start_heat([1,id],Time.get_ticks_msec())
+				return
+
+func _start_heat(roster: Array,now: int) -> void:
+	heat += 1
+	lanes = roster
+	times.resize(lanes.size())
+	times.fill(0)
+	waiting.clear()
+	ready_count = 0
+	go = now+COUNTDOWN
+	dirty = true
+
 func poll(now: int) -> void:
 	if not net.hosting:
 		return
@@ -76,13 +98,7 @@ func poll(now: int) -> void:
 				times[i] = DNF
 		dirty = true
 	if not live() and not net.clients.is_empty() and waiting.has(1) and net.clients.all(func(id): return waiting.has(id)):
-		heat += 1
-		lanes = [1]+net.clients
-		times.resize(lanes.size())
-		times.fill(0)
-		waiting.clear()
-		go = now+COUNTDOWN
-		dirty = true
+		_start_heat([1]+net.clients,now)
 	if dirty:
 		dirty = false
 		ready_count = waiting.size()
@@ -107,8 +123,8 @@ func receive(sender: int,data: PackedByteArray) -> void:
 		return
 	if sender!=1 or kind!=STATE or round_id<heat or value>3:
 		return
-	ready_count = value
 	if round_id==0:
+		ready_count = value
 		return
 	var ids := [1,data.decode_u32(16)]
 	var third := data.decode_u32(20)
@@ -122,6 +138,7 @@ func receive(sender: int,data: PackedByteArray) -> void:
 		if ms!=0 and ms!=DNF and (ms<4000 or ms>LIMIT):
 			return
 		results.append(ms)
+	ready_count = value
 	if round_id>heat:
 		go = Time.get_ticks_msec()+COUNTDOWN
 	heat = round_id

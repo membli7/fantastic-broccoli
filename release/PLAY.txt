@@ -76,8 +76,17 @@ A2 LAUNCH   /   STANDING 400
 At Junction Garage choose B or Jobs, Radio, then 6. You can enter
 on foot or in your parked car. Drive solo offline to set a best time.
 For a LAN race, connect first. Check that everyone is in Night Convoy.
-All connected drivers must choose 6. The host assigns a lane to each
-car and starts a three-second countdown. Cars cannot hit each other.
+At Junction Garage, press Z or D-pad right, or tap A2 GRID to queue
+directly. The garage shows how many drivers are ready. Choosing Radio
+job 6 still works. When everyone is ready, the host assigns lanes and
+starts a three-second countdown. Cars cannot hit each other.
+
+If two of three drivers are ready, the host can wait for the third or
+press Z or D-pad right again, or tap START PAIR. The host must be one
+of the two racers. The third player stays in free roam, can check the
+times in Pause → LAN and can queue for the next race at the garage.
+Only racers can set a personal best. Leaving a race keeps the LAN
+connection open.
 
 Hold W or GAS. Stay between the mint stripes and cross the finish
 within 30 seconds. Check the 200 m split, try nitro and compare

@@ -179,6 +179,21 @@ func open_workshop() -> void:
 	menu = true
 	car.workshop.begin(car.model)
 
+func grid_action() -> String:
+	var net = job.convoy
+	if not job.initialized or not net.peer or net.peer.get_connection_status()!=MultiplayerPeer.CONNECTION_CONNECTED:
+		return ""
+	if launch and not launch.lane and not result and launch.grid==net.grid and net.grid.can_start_pair():
+		return "pair"
+	if not net.grid.live() and can_open():
+		return "queue"
+	return ""
+
+func grid_key() -> String:
+	if job.transfer.controls.pad_device>=0:
+		return "D-pad right"
+	return "Tap" if job.get_parent().get_node("DriveSettings").mobile else "Z"
+
 func pad_radio() -> bool:
 	return job.transfer.controls.pad_device>=0 and ((menu and page==0) or index in RADIO_JOBS)
 
@@ -219,6 +234,13 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		return
 	if get_tree().paused or job.transfer.ticket or not job.initialized or job.story.mobile:
+		return
+	if event.is_action_pressed("quick_grid") and command=="":
+		command = grid_action()
+		if command!="":
+			if event is InputEventJoypadButton:
+				job.transfer.controls.pad_device = event.device
+			get_viewport().set_input_as_handled()
 		return
 	if event is InputEventJoypadButton and _pad_action(event):
 		# Handled events may never reach GameInput. Update prompts and unplug tracking.
@@ -622,6 +644,13 @@ func tick(dt: float) -> void:
 	elif action=="forfeit" and index==10:
 		countdown = 0
 		_finish(false,"You withdrew.")
+	elif action in ["queue","pair"] and action==grid_action():
+		# Recheck at the physics boundary. A disconnect must not launch a solo race.
+		if action=="pair":
+			job.convoy.grid.start_pair()
+		else:
+			page = 0
+			_start(LAUNCH)
 	elif action=="open" and can_open():
 		frontier_open = false
 		menu = true
