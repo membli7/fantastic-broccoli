@@ -209,6 +209,9 @@ func _seat(pos: Vector3, yaw: float) -> void:
 	job.car.prior = Vector3.ZERO
 	if not job.transfer.seated:
 		job.transfer.restore_driver()
+	else:
+		# A return to the job board checks both positions in this same tick.
+		job.player.global_position = job.car.get_node("DriverSeat").global_position
 	job.transfer.rig.follow(job.car.get_node("FollowTarget"),job.car)
 	job.transfer.rig.rotation.y = yaw
 

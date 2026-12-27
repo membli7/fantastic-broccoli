@@ -4,6 +4,8 @@ const Board = preload("res://ui/WireBoard.gd")
 const PULSE := 16
 const LAUNCH := 17
 const WEAVE := 18
+const RADIO_JOBS := [0,1,2,3,PULSE,LAUNCH,WEAVE]
+var radio_cursor := 0
 const Weave = preload("res://activities/NeonWeave.gd")
 var weave
 var weave_best := 0
@@ -177,12 +179,51 @@ func open_workshop() -> void:
 	menu = true
 	car.workshop.begin(car.model)
 
+func pad_radio() -> bool:
+	return job.transfer.controls.pad_device>=0 and ((menu and page==0) or index in RADIO_JOBS)
+
+func _pad_action(event: InputEventJoypadButton) -> bool:
+	if duel and event.is_action("pad_pulse"):
+		duel.trigger = event.pressed
+		return true
+	if not event.pressed or command!="":
+		return false
+	if menu and page==0:
+		if event.is_action("pad_jobs") or event.is_action("pad_next"):
+			radio_cursor = posmod(radio_cursor+(-1 if event.is_action("pad_jobs") else 1),RADIO_JOBS.size())
+		elif event.is_action("pad_confirm"):
+			command = str(RADIO_JOBS[radio_cursor])
+		elif event.is_action("pad_pulse") or event.is_action("pad_leave"):
+			command = "close"
+		else:
+			return false
+	elif index in RADIO_JOBS:
+		if event.is_action("pad_leave"):
+			command = "close"
+		elif result!="" and event.is_action("pad_jobs"):
+			command = "board"
+		elif result!="" and event.is_action("pad_confirm"):
+			command = str(index)
+		else:
+			return false
+	elif event.is_action("pad_jobs") and can_open():
+		page = 0
+		command = "open"
+	else:
+		return false
+	return true
+
 func _input(event: InputEvent) -> void:
 	# TouchDrive translates finger events into keys. Modal boards must let
 	# presses and releases reach it even when their key branch consumes input.
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		return
 	if get_tree().paused or job.transfer.ticket or not job.initialized or job.story.mobile:
+		return
+	if event is InputEventJoypadButton and _pad_action(event):
+		# Handled events may never reach GameInput. Update prompts and unplug tracking.
+		job.transfer.controls.pad_device = event.device
+		get_viewport().set_input_as_handled()
 		return
 	if duel and event is InputEventKey and event.physical_keycode==KEY_F and not event.echo:
 		duel.trigger = event.pressed
@@ -373,6 +414,8 @@ func _start(choice: int) -> void:
 		on_foot = [] if job.transfer.seated else job._pose(job.player,job.player.get_node("Runner").rotation.y)
 	_cleanup()
 	index = choice
+	if choice in RADIO_JOBS:
+		radio_cursor = RADIO_JOBS.find(choice)
 	illicit = index in [6,8,9,10,13,14]
 	meter = ""
 	fraction = 0
@@ -650,9 +693,11 @@ func status() -> String:
 	if menu:
 		return "NIGHT WIRE    /    JUNCTION GARAGE\nKSh %d     •     REP %d" % [job.ksh,job.reputation]
 	if launch:
-		return "A2 LAUNCH   /   400 m   /   Q Leave\n"+(launch.line if countdown>0 else goal)
+		return "A2 LAUNCH   /   400 m   /   "+("View" if pad_radio() else "Q")+" Leave\n"+(launch.line if countdown>0 else goal)
 	var header := "%s    /    %.1f s    /    " % [TITLES[index].to_upper(),LIMITS[index]-time]
 	header += "Q Forfeit" if index==10 else "T Retry   Q Leave"
+	if pad_radio():
+		header = "%s    /    %.1f s    /    View Leave" % [TITLES[index].to_upper(),LIMITS[index]-time]
 	return header+"\n"+goal+("\n"+ticker if ttl>0 else "")
 
 func _flash(line: String) -> void:

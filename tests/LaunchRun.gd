@@ -31,7 +31,25 @@ func _bind() -> void:
 	transfer.controls.process_mode = Node.PROCESS_MODE_ALWAYS
 
 func _tap(key: int) -> void:
-	if touch:
+	if role=="a" and key in [KEY_B,KEY_6,KEY_T,KEY_Q]:
+		var buttons := [JOY_BUTTON_DPAD_UP]
+		if key==KEY_6:
+			buttons = [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_UP,JOY_BUTTON_A]
+		elif key==KEY_T:
+			buttons = [JOY_BUTTON_A]
+		elif key==KEY_Q:
+			buttons = [JOY_BUTTON_BACK]
+		for code in buttons:
+			for down in [true,false]:
+				var event := InputEventJoypadButton.new()
+				event.button_index = code
+				event.pressed = down
+				Input.parse_input_event(event)
+				Input.flush_buffered_events()
+			await physics_frame
+			await physics_frame
+		print("Client A pad ",buttons," job ",w.index)
+	elif touch:
 		_pedal_touch(pad,key,true)
 		_pedal_touch(pad,key,false)
 		for i in 5:

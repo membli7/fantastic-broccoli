@@ -134,7 +134,7 @@ func _display(w) -> void:
 	w.tag.text = "%s   %d/%d" % [crew,hp,HEALTH[wave]]
 	w.meter = "SHIELD %d/3    •    PULSE %d/3" % [shield,ammo]
 	w.fraction = shield/3.0
-	var prompt := "Hold F / PULSE" if locked else ("Steer LEFT" if target_x<w.car.position.x else "Steer RIGHT")
+	var prompt := ("Hold B / PULSE" if w.pad_radio() else "Hold F / PULSE") if locked else ("Steer LEFT" if target_x<w.car.position.x else "Steer RIGHT")
 	if -w.car.linear_velocity.z<50.0/3.6 or w.car.basis.z.z<0.8:
 		prompt = "Drive north above 50 km/h"
 	elif absf(target_x-w.car.position.x)<=2.15 and not locked:

@@ -20,7 +20,18 @@ This also works with W and S or the touch pedals.
 Hold A or click and hold the left stick under throttle for nitro.
 Steer and hold X to drift. In Manual, use LB to shift down and RB to
 shift up. In free roam, hold D-pad down for two seconds while stopped
-to recover. Use keyboard, mouse or touch for jobs and garage menus.
+to recover.
+
+GAMEPAD   /   NIGHT WIRE RADIO
+At Junction Garage, stop or stand near your car. Press D-pad up to
+open the seven Radio jobs. Use up and down to select, A to start or
+B to close. The pointer marks the selected row. In Signal Break, use
+RT to drive and hold B to fire when locked. Dodge the striped lane.
+Press View / Back to leave a Radio event. On the results screen,
+press A to retry or D-pad up to return to the list.
+
+Use keyboard, mouse or touch for LAN setup and other garage menus.
+After everyone joins, each driver can pick A2 Launch from the list.
 
 SOUND MIX
 Pause with Esc or II and choose Sound mix. Use minus and plus to set

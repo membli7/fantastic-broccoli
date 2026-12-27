@@ -154,6 +154,26 @@ Object(InputEventJoypadButton,"device":-1,"button_index":10)
 ]
 }
 
+pad_jobs={
+"deadzone": 0.5,
+"events": [Object(InputEventJoypadButton,"device":-1,"button_index":11)]
+}
+pad_next={
+"deadzone": 0.5,
+"events": [Object(InputEventJoypadButton,"device":-1,"button_index":12)]
+}
+pad_confirm={
+"deadzone": 0.5,
+"events": [Object(InputEventJoypadButton,"device":-1,"button_index":0)]
+}
+pad_pulse={
+"deadzone": 0.5,
+"events": [Object(InputEventJoypadButton,"device":-1,"button_index":1)]
+}
+pad_leave={
+"deadzone": 0.5,
+"events": [Object(InputEventJoypadButton,"device":-1,"button_index":4)]
+}
 pad_boost={
 "deadzone": 0.5,
 "events": [Object(InputEventJoypadButton,"device":-1,"button_index":0)]

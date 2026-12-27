@@ -312,7 +312,10 @@ func _display() -> void:
 		caption = jobs.status()
 		marker.hide()
 	elif jobs.can_open():
-		caption += "\n[B] Jobs • Heists • Auctions    [V] Workshop    [U] Street races"
+		if transfer.controls.pad_device>=0:
+			caption += "\nD-pad up   /   Radio jobs, drone duel and races"
+		else:
+			caption += "\n[B] Jobs • Heists • Auctions    [V] Workshop    [U] Street races"
 	if fines_due>0 and not jobs.busy() and events.active=="" and story.stage==0:
 		caption += "\nFines due   KSh %d   /   Up to 50%% of payouts" % fines_due
 	var ridge := sprint.caption(car.global_basis.z.z)

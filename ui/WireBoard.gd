@@ -133,6 +133,9 @@ func _draw() -> void:
 		draw_rect(Rect2(30+i*4,41-bar/2,2,bar),TEAL)
 	_text(114,49,"NIGHT WIRE",24,PAPER)
 	if jobs.menu:
+		if jobs.pad_radio():
+			_pad_radio()
+			return
 		if jobs.page==7:
 			_ops()
 			return
@@ -196,7 +199,7 @@ func _draw() -> void:
 				_text(32,136,"F within %d m   /   Refill both tanks + %s" % [jobs.race.league.reach(),jobs.race.league.SKILL[jobs.race.league.partner]],17,MUTED)
 			else:
 				_text(32,99,BRIEFS[i],20,PAPER)
-				_text(32,136,TIPS[i],18,MUTED)
+				_text(32,136,pad_tip(i) if jobs.pad_radio() else TIPS[i],18,MUTED)
 			_text(32,195,"Q again to forfeit" if i==10 and jobs.race.forfeit>0 else "START IN   %d" % ceili(jobs.countdown),23,TEAL)
 		else:
 			_text(32,93,jobs.result,23,TEAL if jobs.result=="FINISH" or jobs.result.ends_with("COMPLETE") or jobs.result=="RACE WON" else GOLD)
@@ -206,9 +209,50 @@ func _draw() -> void:
 			if jobs.weave_online() and jobs.job.convoy.weave_board!="":
 				_text(32,177,"LAN BEST   /   "+jobs.job.convoy.weave_board,16,TEAL)
 			var actions := "T   Retry          B   Missions          Q   Return to garage"
+			if jobs.pad_radio():
+				actions = "A   Retry          D-pad up   Jobs          View   Return to garage"
 			if i==10:
 				actions = "Q   Return to your starting point" if jobs.race.personal else "B   Race board          Q   Return to garage"
 			_text(32,201,actions,17,MUTED)
+
+func pad_tip(id: int) -> String:
+	if id==2:
+		return "Enter the mint gate near 55 km/h. Hold RT + X and steer right."
+	if id==jobs.PULSE:
+		return "Hold RT to drive. Line up above 50 km/h and hold B to fire."
+	if id==jobs.LAUNCH:
+		return "Hold RT and stay in lane. A adds nitro. LAN time runs on pause."
+	if id==jobs.WEAVE:
+		return "Tap X while steering. Straighten between strips."
+	return TIPS[id]
+
+func _pad_radio() -> void:
+	_text(428,47,"D-pad up / down     A   Start     B   Back",16,MUTED)
+	for row in jobs.RADIO_JOBS.size():
+		var id: int = jobs.RADIO_JOBS[row]
+		var selected: bool = row==jobs.radio_cursor
+		var y: int = 70+row*46
+		var tint := TEAL if selected else PAPER
+		draw_rect(Rect2(26,y,718,41),Color("154449") if selected else Color("112939"))
+		if selected:
+			draw_rect(Rect2(26,y,718,41),TEAL,false,2)
+			_text(37,y+28,">",20,TEAL)
+		_text(62,y+28,"%d     %s" % [row+1,jobs.TITLES[id]],20,tint)
+		var mode := "Solo"
+		var record := ""
+		if id==jobs.LAUNCH:
+			mode = "LAN grid" if jobs.job.convoy.peer else ("Ghost" if jobs.solo_ghost else "Solo")
+			record = "Best %.3f s" % (jobs.launch_best/1000.0) if jobs.launch_best else "400 m"
+		else:
+			var best: int = jobs.best[id] if id<4 else (jobs.pulse_best if id==jobs.PULSE else jobs.weave_best)
+			if id==jobs.WEAVE and jobs.job.convoy.peer:
+				mode = "LAN points"
+			record = "Best %d" % best if best else "KSh %d" % jobs.PAY[id]
+		_text(412,y+27,mode,16,MUTED)
+		_text(566,y+27,record,17,tint)
+	var current: int = jobs.RADIO_JOBS[jobs.radio_cursor]
+	_text(32,428,BRIEFS[current] if current!=jobs.LAUNCH else "Standing 400 m. Stay between the mint stripes.",19,GOLD)
+	_text(32,464,pad_tip(current),17,PAPER)
 
 func _launch_lights() -> void:
 	var go: bool = jobs.running()
