@@ -3,11 +3,12 @@ extends CanvasLayer
 const AUDIO := 5
 const TRAFFIC := 8
 const LIGHTS := 9
+const REDUCED := 10
 var mixer := preload("res://ui/SoundMix.gd").new()
 var path := "user://drive.cfg"
-const NAMES := ["Field of view", "Look speed", "Vertical look", "Boost zoom", "Frame limit", "Master audio", "Anti-aliasing", "Transmission", "Traffic view", "Headlights"]
-const OPTIONS := [[55,60,65,70,75,80,85], [50,75,100,125,150,200], ["Normal","Inverted"], ["Off","On"], [30,45,60,90,120,144], [0,20,40,60,80,100], ["Off","2x","4x"], ["Automatic","Manual"], ["Mirror","Radar","Off"], ["Auto","Low","High"]]
-var choices := [2,2,0,1,2,5,0,0,0,0]
+const NAMES := ["Field of view", "Look speed", "Vertical look", "Boost zoom", "Frame limit", "Master audio", "Anti-aliasing", "Transmission", "Traffic view", "Headlights", "Reduced effects"]
+const OPTIONS := [[55,60,65,70,75,80,85], [50,75,100,125,150,200], ["Normal","Inverted"], ["Off","On"], [30,45,60,90,120,144], [0,20,40,60,80,100], ["Off","2x","4x"], ["Automatic","Manual"], ["Mirror","Radar","Off"], ["Auto","Low","High"], ["Off","On"]]
+var choices := [2,2,0,1,2,5,0,0,0,0,0]
 var mobile := OS.has_feature("android") or "--touch" in OS.get_cmdline_user_args()
 var convoy := preload("res://ui/ConvoyPanel.gd").new()
 var convoy_button: Button
@@ -52,7 +53,7 @@ func _ready() -> void:
 		stack.add_child(title)
 		for i in choices.size()+3:
 			var button := Button.new()
-			button.custom_minimum_size = Vector2(444,44)
+			button.custom_minimum_size = Vector2(444,40)
 			button.add_theme_font_size_override("font_size",20)
 			stack.add_child(button)
 			if i==choices.size():
@@ -103,7 +104,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func caption(i: int) -> String:
 	if i==AUDIO:
 		return "Sound mix    /    %d%%" % OPTIONS[AUDIO][choices[AUDIO]]
-	var suffix := ["°","%","",""," FPS","%","","","",""][i] as String
+	if i==3 and choices[REDUCED]==1 and choices[3]==1:
+		return "Boost zoom    /    On (paused)"
+	var suffix := ["°","%","",""," FPS","%","","","","",""][i] as String
 	return "%s    /    %s%s" % [NAMES[i],OPTIONS[i][choices[i]],suffix]
 
 func cycle(i: int) -> void:
@@ -130,6 +133,7 @@ func apply() -> void:
 	mixer.apply()
 	get_viewport().msaa_3d = choices[6]
 	var car = $"../World/Hatchback"
+	car.reduced_effects = choices[REDUCED]==1
 	car.gearbox.change_mode(choices[7]==1,car.forward_speed())
 	$"../YardHUD".traffic_view(choices[TRAFFIC])
 	var job = get_node_or_null("../BeforeKickoff")

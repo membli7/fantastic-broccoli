@@ -78,7 +78,7 @@ func _pedal(key: int,down: bool) -> void:
 		else:
 			Input.action_release(action)
 
-func _toggle() -> bool:
+func _toggle(setting := 7) -> bool:
 	transfer.controls._pause(true)
 	for i in 3:
 		await process_frame
@@ -92,7 +92,7 @@ func _toggle() -> bool:
 				if other!=key and rect.intersects(pad.buttons[other][0]):
 					return false
 		for down in [true,false]:
-			_finger(4,pad.buttons[-17][0].get_center(),down)
+			_finger(4,pad.buttons[-10-setting][0].get_center(),down)
 	else:
 		for button in prefs.buttons[0].get_parent().get_children():
 			if not bounds.encloses(button.get_global_rect()):
@@ -100,7 +100,7 @@ func _toggle() -> bool:
 		for down in [true,false]:
 			var mouse := InputEventMouseButton.new()
 			mouse.button_index = MOUSE_BUTTON_LEFT
-			mouse.position = prefs.buttons[7].get_global_rect().get_center()
+			mouse.position = prefs.buttons[setting].get_global_rect().get_center()
 			mouse.pressed = down
 			root.push_input(mouse,true)
 	await process_frame

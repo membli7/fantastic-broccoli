@@ -94,7 +94,7 @@ func _puff() -> QuadMesh:
 
 func _physics_process(dt: float) -> void:
 	now += dt
-	flame.visible = car.boosting and not car.freeze
+	flame.visible = car.boosting and not car.freeze and not car.reduced_effects
 	if flame.visible:
 		var flicker := 0.8+0.15*sin(now*43)+0.12*sin(now*69)
 		flame.scale.z = flicker*1.35

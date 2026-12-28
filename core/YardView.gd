@@ -17,8 +17,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var boost: bool = tracked_car != null and tracked_car.get("boosting")==true
-	var widen := air_view and tracked_car!=null and manual_orbit<=0
+	var dynamic_view: bool = tracked_car != null and tracked_car.get("reduced_effects")!=true
+	var boost: bool = dynamic_view and tracked_car.get("boosting")==true
+	var widen := air_view and dynamic_view and manual_orbit<=0
 	var target_fov := base_fov+(8.0 if boost and boost_zoom else 0.0)+(10.0 if widen else 0.0)
 	camera.fov = lerpf(camera.fov,target_fov,1-exp(-6*delta))
 	camera.rotation.x = lerpf(camera.rotation.x,deg_to_rad(6) if widen else 0.0,1-exp(-4*delta))

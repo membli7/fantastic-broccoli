@@ -75,7 +75,7 @@ func tick(dt: float, car: RigidBody3D, driving: bool) -> void:
 		return
 	rotor.rotate_y(35*dt)
 	tail.rotate_x(51*dt)
-	beacon.visible = fmod(age,1.0)<0.12
+	beacon.visible = car.get("reduced_effects")!=true and fmod(age,1.0)<0.12
 	sound.volume_db = -4-14*minf(1,lost)
 	lamp.visible = tracking or (lost>0 and not under_cover and eye.distance_to(aim)<RANGE)
 	mist.visible = tracking

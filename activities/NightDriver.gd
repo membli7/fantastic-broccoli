@@ -103,12 +103,12 @@ func look(target: Vector3, host: Node3D) -> bool:
 		sight_velocity = Vector3.ZERO
 	return true
 
-func signals(dt: float, clock: float, index: int, host: Node3D) -> void:
+func signals(dt: float, clock: float, index: int, host: Node3D, steady: bool) -> void:
 	var phase := fmod(clock+index*0.13,0.64)
 	var pulse := fmod(phase,0.32)
-	flash_side = 0 if pulse>0.21 or (pulse>0.08 and pulse<0.13) else (-1 if phase<0.32 else 1)
+	flash_side = 0 if steady or pulse>0.21 or (pulse>0.08 and pulse<0.13) else (-1 if phase<0.32 else 1)
 	for i in lenses.size():
-		lenses[i].emission_energy_multiplier = 3.2 if flash_side==2*i-1 else 0.18
+		lenses[i].emission_energy_multiplier = 1.0 if steady else (3.2 if flash_side==2*i-1 else 0.18)
 	if siren:
 		var to_listener := body.global_position.direction_to(host.global_position)
 		var closing := to_listener.dot(body.linear_velocity-host.velocity) if host is CharacterBody3D else to_listener.dot(body.linear_velocity-host.linear_velocity)

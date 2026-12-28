@@ -327,7 +327,7 @@ func tick(w, dt: float) -> void:
 		_raid(w)
 	if chase:
 		var seen := chase.look(rival.body.position+Vector3.UP*0.45,rival.body)
-		chase.signals(dt,w.time,1,rival.body)
+		chase.signals(dt,w.time,1,rival.body,w.car.reduced_effects)
 		lights[0].visible = chase.flash_side==-1
 		lights[1].visible = chase.flash_side==1
 		chase.tick(dt,true,seen,w.time)

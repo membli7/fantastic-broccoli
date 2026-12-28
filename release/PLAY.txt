@@ -601,3 +601,11 @@ If the new slot is absent, the game reads older junction-slot1.json progress.
 It keeps that original file intact. Finish an active delivery or leave a
 challenge before starting Last Light.
 If saving fails, check available space and folder permissions before retrying.
+
+REDUCED EFFECTS
+Open Pause with Esc or tap II and turn Reduced effects on. Police roof
+markers stay steady, the map stops alternating police colors and the
+helicopter beacon goes dark. The camera keeps your chosen field of view
+during nitro and air pursuit. Nitro still works with the flame hidden.
+Turn the setting off to restore your Boost zoom preference. Your choice
+is saved on this device. Other flashes may still occur.

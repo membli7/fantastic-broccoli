@@ -69,7 +69,7 @@ func _lights() -> void:
 			var lamp := point.round()+Vector2(side*5,-3)
 			if patrol.flash_side==side:
 				overlay.draw_circle(lamp,6,Color(color,0.35))
-			else:
+			elif not job.car.reduced_effects:
 				color = color.darkened(0.58)
 			overlay.draw_rect(Rect2(lamp-Vector2(4,1),Vector2(8,3)),color)
 

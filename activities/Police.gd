@@ -366,7 +366,7 @@ func _chase(dt: float) -> void:
 	_clean_passes(dt)
 	elapsed += dt
 	radio_time -= dt
-	blue = fmod(elapsed,0.5)<0.25
+	blue = not job.car.reduced_effects and fmod(elapsed,0.5)<0.25
 	var driving: bool = job.transfer.seated
 	var host: Node3D = job.car if driving else job.player
 	var aim := host.position+Vector3.UP*(0.42 if driving else 1.2)
@@ -380,7 +380,7 @@ func _chase(dt: float) -> void:
 		var distance := patrol.body.position.distance_to(host.position)
 		gap = minf(gap,distance)
 		patrol.direct_sight = patrol.look(aim,host)
-		patrol.signals(dt,elapsed,i,host)
+		patrol.signals(dt,elapsed,i,host,job.car.reduced_effects)
 		lamps[i*2].visible = patrol.flash_side==-1
 		lamps[i*2+1].visible = patrol.flash_side==1
 		if patrol.direct_sight:

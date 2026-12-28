@@ -43,6 +43,7 @@ var ai_controlled := false
 const BOOST_SECONDS := 3.0
 const REFILL_SECONDS := 12.0
 var nitro := 1.0
+var reduced_effects := false
 var boosting := false
 var _boost_requested := false
 var _refill_delay := 0.0
