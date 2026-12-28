@@ -24,8 +24,13 @@ var police_live := false
 var forfeit := 0.0
 var gate := 0
 var rival_gate := 0
+var previous_you := 0.0
+var previous_them := 0.0
 var prize_cash := 0
 var direction := 1
+var racers := []
+var closing := false
+const DRAG_CUT := 0.30
 
 func cycle(w, i: int) -> void:
 	message = ""
@@ -177,8 +182,14 @@ func setup(w) -> void:
 	rival = make_driver(w,road,crew,PRIZE[crew],Vector3(mid+2.5*direction,0.64,-grid),yaw)
 	if league.partner>=0:
 		league.setup(w,self,road,yaw)
+	racers = [w.car,rival.body]
+	if league.mate:
+		racers.append(league.mate.body)
+		racers.append(league.wing.body)
 	gate = 0
 	rival_gate = 0
+	previous_you = 0
+	previous_them = 0
 	police_live = false
 	forfeit = 0
 	for i in 3:
@@ -188,6 +199,10 @@ func split(i: int) -> float:
 	return LENGTH[crew]*(i+1)/3.0
 
 func clear() -> void:
+	for body in racers:
+		body.drag_cut = 0.0
+	racers.clear()
+	closing = false
 	league.clear()
 	if chase:
 		chase.body.queue_free()
@@ -235,7 +250,7 @@ func drive_ai(w, driver: Driver, distance: float, boost_at: float, push := false
 	var blocked := false
 	var open := true
 	for other in w.traffic.hazards:
-		if other==body or not other is RigidBody3D:
+		if not is_instance_valid(other) or other==body or not other is RigidBody3D:
 			continue
 		var gap: float = (body.position.z-other.position.z)*direction
 		if gap> -9 and gap<maxf(20,speed*1.5) and absf(other.position.x-mid)<2.1:
@@ -265,7 +280,41 @@ func drive_ai(w, driver: Driver, distance: float, boost_at: float, push := false
 	var boost: bool = (push or distance>LENGTH[crew]*boost_at) and target>speed
 	body.drive(steer,clampf((target-speed)*0.6,-1,1),false,boost)
 
+# Night Stakes runs along straight highway lanes. Sample the strongest wake
+# only, with the same rules for the player, teammate and both opponents.
+func _draft(body,dt: float) -> void:
+	var speed: float = -body.linear_velocity.z*direction
+	if speed<=20 or body.freeze or body.global_basis.z.z*direction<0.96 or body.contacts<2:
+		body.drag_cut = 0.0
+		return
+	var strength := 0.0
+	var danger := false
+	for lead in racers:
+		if lead==body or lead.freeze or lead.global_basis.z.z*direction<0.96:
+			continue
+		var delta: Vector3 = lead.global_position-body.global_position
+		var gap := -delta.z*direction
+		var side := absf(delta.x)
+		if gap<=0 or gap>=45 or side>=2.0 or absf(delta.y)>1.5:
+			continue
+		var pace: float = -lead.linear_velocity.z*direction
+		if gap<9 or gap-5.0<(speed-pace)*1.25:
+			danger = true
+			break
+		var wake := smoothstep(9,14,gap)*(1.0-smoothstep(20,45,gap))
+		wake *= 1.0-smoothstep(0.35,2.0,side)
+		strength = maxf(strength,wake*smoothstep(20,32,minf(speed,pace)))
+	if body==racers[0]:
+		closing = danger
+	if danger or body._pedal<0 or body._brake:
+		body.drag_cut = 0.0
+	else:
+		body.drag_cut = move_toward(body.drag_cut,strength*DRAG_CUT,dt*0.8)
+
 func tick(w, dt: float) -> void:
+	closing = false
+	for body in racers:
+		_draft(body,dt)
 	forfeit = maxf(0,forfeit-dt)
 	var you: float = (-w.car.position.z-GRID[crew])*direction
 	var them: float = (-rival.body.position.z-GRID[crew])*direction
@@ -301,5 +350,16 @@ func tick(w, dt: float) -> void:
 			return
 		rival_gate += 1
 	if gate==3 or rival_gate==3:
-		var win := gate==3 and you>=them
-		w._finish(win,"First across the line   /   %.2f s" % w.time if win else Driver.CREWS[crew]+" took the flag.")
+		# Compare arrival within the tick, not the distance travelled past the line.
+		var line: float = LENGTH[crew]
+		var yours := inverse_lerp(previous_you,you,line) if gate==3 else INF
+		var theirs := inverse_lerp(previous_them,them,line) if rival_gate==3 else INF
+		var win := yours<=theirs
+		w.time -= dt*(1.0-minf(yours,theirs))
+		var verdict: String = "First across the line   /   %.3f s" % w.time if win else Driver.CREWS[crew]+" took the flag."
+		if gate==3 and rival_gate==3:
+			verdict += "   /   Photo finish %.1f ms" % (absf(yours-theirs)*dt*1000)
+		w._finish(win,verdict)
+		return
+	previous_you = you
+	previous_them = them

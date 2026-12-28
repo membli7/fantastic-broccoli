@@ -48,6 +48,7 @@ var _boost_requested := false
 var _refill_delay := 0.0
 var nitro_depleted := false
 var drifting := false
+var drag_cut := 0.0
 var _slide := 0.0
 const MODELS := ["Supra","Jua RS","Kifaru ST","Violet GT"]
 const LIMITS := [SupraDrive.GOVERNOR,59.0,54.0,78.0]
@@ -172,6 +173,7 @@ func drive(turn: float, pedal: float, handbrake: bool, boost := false, hold_stop
 
 
 func park() -> void:
+	drag_cut = 0.0
 	drive(0, 0, true)
 	boosting = false
 	drifting = false
@@ -215,7 +217,7 @@ func _physics_process(delta: float) -> void:
 		gearbox.advance(absf(speed),delta)
 		# Aerodynamic drag grows with velocity squared, including while coasting.
 		var air := linear_velocity.slide(Vector3.UP)
-		apply_central_force(-air*air.length()*0.00027*mass)
+		apply_central_force(-air*air.length()*0.00027*mass*(1.0-drag_cut))
 	var entry_speed := 6.0 if drifting else 10.0
 	drifting = _brake and absf(_turn)>0.35 and _pedal>=0 and speed>=entry_speed and contacts>=3
 	_slide = move_toward(_slide,1.0 if drifting else 0.0,delta*(6 if drifting else 3))

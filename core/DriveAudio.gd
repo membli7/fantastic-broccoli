@@ -127,7 +127,7 @@ func _physics_process(dt: float) -> void:
 			job.story.night.hiss.volume_db = -25-18*cover
 	var strength := smoothstep(7,70,speed)
 	wind.pitch_scale = 0.76+strength*0.55
-	wind.volume_linear = move_toward(wind.volume_linear,strength*0.23*(1-0.65*cover),dt*0.9)
+	wind.volume_linear = move_toward(wind.volume_linear,strength*0.23*(1-0.65*cover)*(1.0-car.drag_cut),dt*0.9)
 	if wind.volume_linear>0.001:
 		if not wind.playing:
 			wind.play()

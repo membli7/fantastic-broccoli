@@ -32,7 +32,7 @@ const TIPS := [
 	"Stay under 110 until the split. Left is legal. Right starts a chase.",
 	"E to get out, inspect and board. Shift to sprint. Watch for decoys.",
 	"Press E on green at the console. Stay close while Nia packs.",
-	"Police join mid-race. Hold Shift + W for nitro. Q twice forfeits.",
+	"Draft 14–20 m behind a racer. Police join mid-race. Q twice forfeits.",
 	"Hold each stop for 1.5 s. No more than 8 new damage.",
 	"Targets in km/h   •   80–110   /   135–165   /   95–125",
 	"Read the next lane early. Defences reverse the pattern.",
@@ -572,6 +572,13 @@ func _meter() -> void:
 	draw_set_transform(Vector2(24,170))
 	draw_rect(Rect2(0,0,300,62),Color("061522e6"))
 	draw_string(ThemeDB.fallback_font,Vector2(0,25),station,HORIZONTAL_ALIGNMENT_CENTER,300,16,tint)
+	if jobs.index==10:
+		var cut: float = jobs.car.drag_cut
+		var danger: bool = jobs.race.closing
+		if danger or cut>=0.005:
+			var cue := "CLOSE   /   Lift or pass" if danger else "DRAFT   /   Drag -%d%%" % roundi(cut*100)
+			draw_rect(Rect2(0,62,300,43),Color("061522e6"))
+			draw_string(ThemeDB.fallback_font,Vector2(0,88),cue,HORIZONTAL_ALIGNMENT_CENTER,300,17,GOLD if danger else TEAL)
 	if jobs.weave:
 		# Keep the comparison above the touch buttons at y=288.
 		var gap := weave_gap()

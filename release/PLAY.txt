@@ -212,6 +212,16 @@ Your custom build travels with the car. In solo races pass both mint
 gates and finish first at the gold arch. Police join at 42% distance.
 Q twice forfeits. From the result, B reopens the race board and Q leaves.
 
+In solo and team Night Stakes, line up behind another racer above
+72 km/h to slipstream. Aim for a 14–20 m centre-to-centre gap.
+DRAFT shows how much air drag you are saving, up to 30%. Listen for
+the wind to soften. Pull out to pass before the CLOSE warning.
+Braking cancels the effect. Rivals and teammates can draft you too.
+Police, passing traffic and LAN ghosts do not contribute.
+
+If both solo cars cross the finish in one physics tick, the result
+shows the estimated margin in milliseconds.
+
 Redline    A1 Bridge Sprint    1,350 m   KSh 150   Jua RS
 Phantom    A2 Tunnel Run       2,140 m   KSh 250   Kifaru ST
 Kingsway   A1 Southbound       2,830 m   KSh 400   Violet GT
