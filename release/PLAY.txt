@@ -99,6 +99,16 @@ T or RETRY queues another start. Q or LEAVE withdraws to the garage.
 If the host disconnects, retry offline or return to the garage.
 Pause stops a solo run. The LAN clock keeps running while paused.
 
+A2 LAUNCH   /   FIND TIME IN EACH SECTOR
+Cross a mint stripe every 100 m. Check the last sector under the progress
+bar and compare all four at the finish. Try saving nitro for the last
+200 m, then retry with an earlier boost and compare the two halves.
+
+A minus sign means you gained time on your solo ghost in that sector.
+A plus sign means you lost time. Each sector starts its own clock.
+Total shows elapsed time from GO when you race on LAN or have no sector
+record yet. Older ghosts keep working. Beat one to save sector times.
+
 A2 SOLO   /   BEAT YOUR GHOST
 Finish once offline, then retry or return later. The blue coupe on your
 right replays your fastest recorded solo run. Stay in your own lane.

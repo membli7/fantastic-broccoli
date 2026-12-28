@@ -14,6 +14,7 @@ var ghost: Ghost
 var heat := 0
 var lane := 0
 var previous := 0.0
+var marks: Array[int] = [0]
 var split := 0
 var finish := 0
 var line := ""
@@ -52,11 +53,15 @@ func _lane_markings() -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = line_mesh
-	mm.instance_count = 100
+	mm.instance_count = 103
 	for i in 50:
 		for side in 2:
 			var at := Vector3((side*2-1)*HALF_WIDTH,0,-4-8*i)
 			mm.set_instance_transform(i*2+side,Transform3D(Basis.IDENTITY,at))
+	# Three transverse timing stripes share the lane mesh and draw call.
+	var bar := Basis(Vector3.UP,PI/2).scaled(Vector3(HALF_WIDTH*0.5,1,2))
+	for i in 3:
+		mm.set_instance_transform(100+i,Transform3D(bar,Vector3(0,0,-100*(i+1))))
 	batch.multimesh = mm
 	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return batch
@@ -106,7 +111,7 @@ func _stop(w,reason: String) -> void:
 		return
 	var old: int = w.launch_best
 	var prior: Dictionary = w.solo_ghost
-	var replay := ghost.record(finish,split) if ghost else {}
+	var replay := ghost.record(marks) if ghost else {}
 	var best := old==0 or finish<old
 	if not best and replay.is_empty():
 		return
@@ -148,15 +153,24 @@ func tick(w,dt: float) -> void:
 	w.time = maxf(prior,(Time.get_ticks_msec()-grid.go)/1000.0) if grid else prior+dt
 	var position: Vector3 = w.car.position
 	var metres := -position.z-START
-	if w.time*1000>=Grid.LIMIT:
+	# Use crossing time, not the end of the physics step, at the deadline.
+	var crossing := INF
+	if previous<400 and metres>=400:
+		crossing = lerpf(prior,w.time,inverse_lerp(previous,metres,400))*1000
+	if w.time*1000>=Grid.LIMIT and crossing>Grid.LIMIT+0.000001:
 		_stop(w,"Time expired")
 	elif absf(position.x-center)>HALF_WIDTH or metres< -1 or w.car.global_basis.y.y<0.3:
 		_stop(w,"Outside your lane")
 	else:
-		if previous<200 and metres>=200 and split==0:
-			split = roundi(1000*lerpf(prior,w.time,inverse_lerp(previous,metres,200)))
-		if previous<400 and metres>=400:
-			finish = roundi(1000*lerpf(prior,w.time,inverse_lerp(previous,metres,400)))
+		# Only count the first forward crossing, even after reversing.
+		while marks.size()<4 and metres>=marks.size()*100:
+			var fraction := inverse_lerp(previous,metres,marks.size()*100)
+			marks.append(roundi(1000*lerpf(prior,w.time,fraction)))
+			if marks.size()==3:
+				split = marks[2]
+		if crossing<INF:
+			finish = roundi(crossing)
+			marks.append(finish)
 		if ghost:
 			ghost.advance(prior,w.time,previous,metres,finish)
 		if finish:
@@ -182,3 +196,13 @@ func tick(w,dt: float) -> void:
 			if grid.times[i] or (rider and rider.target.origin.z<position.z):
 				place += 1
 		w.goal += "\nLane %d   /   P%d of %d" % [lane,place,grid.lanes.size()]
+
+func sector_ms(i: int) -> int:
+	return marks[i+1]-marks[i]
+
+func comparing() -> bool:
+	return ghost!=null and ghost.target.has("marks")
+
+func sector_delta(i: int) -> int:
+	var target: Array = ghost.target.marks
+	return sector_ms(i)-(target[i+1]-target[i])

@@ -33,7 +33,16 @@ static func restore(value: Variant) -> Dictionary:
 		clean.append(int(n))
 	if clean[0]!=0 or clean[-1]!=END:
 		return {}
-	return {"ms":int(value.ms),"split":int(value.split),"cm":clean}
+	var replay := {"ms":int(value.ms),"split":int(value.split),"cm":clean}
+	# Old ghosts remain playable. Discard malformed optional timing data only.
+	var marks = value.get("marks")
+	if (marks is Array and marks.size()==5 and _integer(marks[0],0,0)
+			and _integer(marks[1],1,replay.split-1)
+			and _integer(marks[2],replay.split,replay.split)
+			and _integer(marks[3],replay.split+1,replay.ms-1)
+			and _integer(marks[4],replay.ms,replay.ms)):
+		replay.marks = [0,int(marks[1]),replay.split,int(marks[3]),replay.ms]
+	return replay
 
 func setup(w,start: Vector3) -> void:
 	target = w.solo_ghost
@@ -68,11 +77,13 @@ func advance(prior: float,now: float,previous: float,metres: float,finish: int) 
 		var lead := metres-distance
 		gap = "Level" if absf(lead)<0.1 else "%.1f m %s" % [absf(lead),"ahead" if lead>0 else "behind"]
 
-func record(ms: int,split: int) -> Dictionary:
+func record(marks: Array[int]) -> Dictionary:
+	var ms := marks[4]
+	var split := marks[2]
 	if not target.is_empty():
 		var delta: int = ms-target.ms
 		var verdict := "Tied ghost" if delta==0 else "%.3f s %s" % [absf(delta)*0.001,"faster" if delta<0 else "slower"]
 		comparison = "   /   %s   /   Split %+.3f s" % [verdict,(split-target.split)*0.001]
 		if delta>=0:
 			return {}
-	return restore({"ms":ms,"split":split,"cm":samples})
+	return restore({"ms":ms,"split":split,"cm":samples,"marks":marks})

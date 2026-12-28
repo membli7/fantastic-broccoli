@@ -120,7 +120,7 @@ func _drive_heat() -> bool:
 			return false
 		transfer.controls._pause(false)
 		await process_frame
-	if w.launch.strips.position.x!=car.position.x or w.launch.strips.multimesh.instance_count!=100:
+	if w.launch.strips.position.x!=car.position.x or w.launch.strips.multimesh.instance_count!=103:
 		return false
 	print(role," lane ",w.launch.lane,"  ",car.position)
 	if role!="a":
@@ -150,6 +150,16 @@ func _drive_heat() -> bool:
 		_gas(false)
 	if w.result!="FINISH" or w.launch_best<9000 or w.launch_best>23000 or w.launch.split>=w.launch_best or not w.launch.split or not car.freeze:
 		return false
+	stage = "local sector timing"
+	var run = w.launch
+	print(role," A2 marks ",run.marks)
+	if run.marks.size()!=5 or run.marks[2]!=run.split or run.marks[4]!=run.finish or run.comparing():
+		return false
+	for i in 4:
+		if run.sector_ms(i)<=0:
+			return false
+		if i<3 and DisplayServer.get_name()!="headless" and run.strips.multimesh.get_instance_transform(100+i).origin.z!=-100*(i+1):
+			return false
 	var best: int = w.launch_best
 	if online:
 		if not await _wait(func(): return not net.grid.live() and "Final" in w.summary,"final standings"):
@@ -164,7 +174,7 @@ func _drive_heat() -> bool:
 	if online:
 		if seed.is_empty() or original!=seed:
 			return false
-	elif original.get("ms")!=best or original.split!=w.launch.split:
+	elif original.get("ms")!=best or original.split!=w.launch.split or original.get("marks")!=run.marks:
 		return false
 	stage = "rematch"
 	await _tap(KEY_T)
@@ -241,6 +251,9 @@ func _drive_heat() -> bool:
 			return false
 		if not ahead or not "faster" in w.summary or w.solo_ghost.ms!=w.launch_best:
 			return false
+		stage = "nitro versus first run"
+		if not _check_sectors(original) or w.launch.sector_delta(3)>=0:
+			return false
 		best = w.launch_best
 		await _tap(KEY_Q)
 	stage = "garage return"
@@ -254,6 +267,18 @@ func _drive_heat() -> bool:
 	if online:
 		return true
 	return await _replay(saved)
+
+func _check_sectors(prior: Dictionary) -> bool:
+	if not w.launch.comparing() or w.launch.marks.size()!=5:
+		return false
+	var total := 0
+	var deltas := []
+	for i in 4:
+		var delta: int = w.launch.sector_delta(i)
+		deltas.append(delta)
+		total += delta
+	print("Sector differences in ms ",deltas)
+	return total==w.launch.finish-prior.ms
 
 func _replay(saved: Dictionary) -> bool:
 	stage = "slower replay after reload"
@@ -269,10 +294,19 @@ func _replay(saved: Dictionary) -> bool:
 	if not touch:
 		_gas(false)
 	print("Reloaded ",w.summary)
-	if not "slower" in w.summary or w.solo_ghost!=saved:
+	if not "slower" in w.summary or w.solo_ghost!=saved or not _check_sectors(saved):
 		return false
 	await _tap(KEY_Q)
 	stage = "optional replay validation"
+	var old := saved.duplicate(true)
+	old.erase("marks")
+	for bad in [null,{},[0,1,2,3,4],[0,0,saved.split,saved.ms,saved.ms]]:
+		var broken := old.duplicate(true)
+		broken.marks = bad
+		if Ghost.restore(broken)!=old:
+			return false
+	if Ghost.restore(old)!=old:
+		return false
 	for bad in [null,{},{"ms":saved.ms,"split":saved.split,"cm":[]},42]:
 		if not Ghost.restore(bad).is_empty():
 			return false

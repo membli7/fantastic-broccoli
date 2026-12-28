@@ -125,7 +125,8 @@ func _draw() -> void:
 		_meter()
 		return
 	draw_rect(Rect2(Vector2.ZERO,size),Color("00081188"))
-	var h := 504 if jobs.menu else 232
+	var slip: bool = jobs.launch!=null and jobs.launch.finish>0 and jobs.result=="FINISH"
+	var h := 504 if jobs.menu else (296 if slip else 232)
 	draw_set_transform((size-Vector2(770,h))*0.5)
 	draw_style_box(card,Rect2(0,0,770,h))
 	for i in 17:
@@ -213,7 +214,38 @@ func _draw() -> void:
 				actions = "A   Retry          D-pad up   Jobs          View   Return to garage"
 			if i==10:
 				actions = "Q   Return to your starting point" if jobs.race.personal else "B   Race board          Q   Return to garage"
-			_text(32,201,actions,17,MUTED)
+			if slip:
+				_sector_card()
+			_text(32,273 if slip else 201,actions,17,MUTED)
+
+func _sector_card() -> void:
+	var run = jobs.launch
+	for i in 4:
+		var x := 32+i*178
+		draw_rect(Rect2(x,166,170,81),Color("11283a"))
+		_text(x+10,186,"%d–%d m" % [i*100,(i+1)*100],15,MUTED)
+		_text(x+10,214,"%.3f s" % (run.sector_ms(i)*0.001),22,PAPER)
+		if run.comparing():
+			var delta: int = run.sector_delta(i)
+			_text(x+10,237,"Ghost  %+.3f s" % (delta*0.001),15,TEAL if delta<=0 else GOLD)
+		else:
+			_text(x+10,237,"Total  %.3f s" % (run.marks[i+1]*0.001),15,TEAL)
+
+func _sector_meter() -> void:
+	var run = jobs.launch
+	for n in range(1,4):
+		draw_rect(Rect2(23+63*n,29,2,29),PAPER)
+	var i: int = run.marks.size()-2
+	if i<0:
+		return
+	var line := "%d–%d m    %.3f s" % [100*i,100*(i+1),run.sector_ms(i)*0.001]
+	var tint := PAPER
+	if run.comparing():
+		var delta: int = run.sector_delta(i)
+		line += "    %+.3f s" % (delta*0.001)
+		tint = TEAL if delta<=0 else GOLD
+	draw_rect(Rect2(0,62,300,43),Color("061522e6"))
+	draw_string(ThemeDB.fallback_font,Vector2(0,89),line,HORIZONTAL_ALIGNMENT_CENTER,300,16,tint)
 
 func pad_tip(id: int) -> String:
 	if id==2:
@@ -606,6 +638,8 @@ func _meter() -> void:
 		var filled := i<roundi(32*clampf(fraction,0,1))
 		var height := 6+absf(sin(i*1.65+jobs.time*5))*12 if filled else 5.0
 		draw_rect(Rect2(23+i*8,44-height/2,5,height),tint if filled else Color("486173"))
+	if jobs.launch:
+		_sector_meter()
 	if jobs.launch and jobs.launch.ghost and jobs.launch.ghost.body:
 		var x: float = 23+253*jobs.launch.ghost.distance/400.0
 		draw_rect(Rect2(x-2,32,4,24),Color("a8faff"))
