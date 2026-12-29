@@ -58,7 +58,7 @@ func _ready() -> void:
 			stack.add_child(button)
 			if i==choices.size():
 				convoy_button = button
-				button.text = "LAN    /    Night Convoy"
+				button.text = "LAN    /    Night Convoy    /    Pad Y"
 				button.pressed.connect(convoy.show)
 			elif i==choices.size()+1:
 				wardrobe_button = button
@@ -88,6 +88,14 @@ func _ready() -> void:
 		wardrobe.hide()
 		mixer.hide())
 	apply.call_deferred()
+
+func _input(event: InputEvent) -> void:
+	if not visible or convoy.visible or mixer.visible or wardrobe.visible:
+		return
+	if event is InputEventJoypadButton and event.is_action_pressed("interact"):
+		controls.pad_device = event.device
+		convoy.show()
+		get_viewport().set_input_as_handled()
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if get_tree().paused or not event is InputEventKey or not event.pressed or event.echo:

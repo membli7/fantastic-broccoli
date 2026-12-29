@@ -30,8 +30,16 @@ RT to drive and hold B to fire when locked. Dodge the striped lane.
 Press View / Back to leave a Radio event. On the results screen,
 press A to retry or D-pad up to return to the list.
 
-Use keyboard, mouse or touch for LAN setup and other garage menus.
-After everyone joins, each driver can pick A2 Launch from the list.
+GAMEPAD   /   NIGHT CONVOY
+Press Start to pause, then Y to open LAN. Host is selected first.
+Press A to host or move left with the D-pad to enter the host's IPv4
+address. Use A to select digits, Y for a dot and X to delete. When the
+address is complete, RB highlights Join. Press A to connect.
+
+B returns to pause without disconnecting. Start resumes play. At Junction
+Garage, press D-pad right to queue for A2 Launch. To disconnect, open
+LAN again, move up from Back to Leave and press A. Other garage menus
+may still need a keyboard, mouse or touch.
 
 SOUND MIX
 Pause with Esc or II and choose Sound mix. Use minus and plus to set

@@ -189,6 +189,64 @@ func _sprint(index: int) -> bool:
 	net._accept_score(999,1,3500)
 	return net.scores[1]==times[0].y
 
+func _pad_tap(code: JoyButton) -> void:
+	for down in [true,false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = code
+		event.pressed = down
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+	await process_frame
+
+func _connect_pad() -> bool:
+	var panel = main.get_node("DriveSettings").convoy
+	var controls = transfer.controls
+	var mode: int = controls.process_mode
+	controls.process_mode = Node.PROCESS_MODE_ALWAYS
+	stage = "open Night Convoy by controller"
+	await _pad_tap(JOY_BUTTON_START)
+	await _pad_tap(JOY_BUTTON_Y)
+	if not paused or not panel.is_visible_in_tree() or not panel.host_button.has_focus():
+		return false
+	if not panel.pad_help.visible or not Rect2(0,0,1280,720).encloses(panel.pad_help.get_global_rect()):
+		return false
+	if role!="host":
+		stage = "controller address entry"
+		# Host → 3 → 2 → 1. Correct a typo and enter the loopback address.
+		for i in 3:
+			await _pad_tap(JOY_BUTTON_DPAD_LEFT)
+		if not panel.keypad[0].has_focus():
+			return false
+		await _pad_tap(JOY_BUTTON_A)
+		await _pad_tap(JOY_BUTTON_X)
+		if panel.address!="" or not panel.join_button.disabled:
+			return false
+		for key in [JOY_BUTTON_A,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_A,
+				JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_LEFT,
+				JOY_BUTTON_A,JOY_BUTTON_Y,JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_RIGHT,
+				JOY_BUTTON_A,JOY_BUTTON_Y,JOY_BUTTON_A,JOY_BUTTON_Y]:
+			await _pad_tap(key)
+		if panel.address!="127.0.0." or not panel.join_button.disabled:
+			return false
+		for i in 3:
+			await _pad_tap(JOY_BUTTON_DPAD_UP)
+		await _pad_tap(JOY_BUTTON_DPAD_LEFT)
+		await _pad_tap(JOY_BUTTON_A)
+		await _pad_tap(JOY_BUTTON_RIGHT_SHOULDER)
+		if panel.address!="127.0.0.1" or not panel.join_button.has_focus() or net.peer:
+			return false
+	stage = "controller host or join"
+	await _pad_tap(JOY_BUTTON_A)
+	if not net.peer or net.hosting!=(role=="host") or not panel.keys.back().has_focus():
+		return false
+	await _pad_tap(JOY_BUTTON_B)
+	if not paused or panel.visible:
+		return false
+	await _pad_tap(JOY_BUTTON_START)
+	controls.process_mode = mode
+	print(role," verified controller LAN, session ",net.session)
+	return not paused and not transfer.seated and net.session==1
+
 func _connect_lan(expected := 2) -> bool:
 	stage = "offline"
 	if net.peer or not net.riders.is_empty():
@@ -196,6 +254,10 @@ func _connect_lan(expected := 2) -> bool:
 	net.join("999.2.1.1")
 	if net.peer:
 		return false
+	if role!="b" and OS.get_environment("CONVOY_PAD")=="1":
+		if not await _connect_pad():
+			return false
+		return await _wait(func(): return net.riders.size()==expected,"remote player count "+str(expected))
 	stage = "pause menu"
 	transfer.controls._pause(true)
 	var prefs = main.get_node("DriveSettings")
@@ -223,8 +285,18 @@ func _connect_lan(expected := 2) -> bool:
 					await _press(key)
 		if panel.address!="127.0.0.1":
 			return false
-		await _press(panel.join_button)
-	if not net.peer:
+		if role=="b":
+			# Both taps arrive before the next idle frame.
+			for i in 2:
+				for down in [true,false]:
+					var tap := InputEventScreenTouch.new()
+					tap.index = i
+					tap.position = panel.join_button.get_global_rect().get_center()
+					tap.pressed = down
+					root.push_input(tap,true)
+		else:
+			await _press(panel.join_button)
+	if not net.peer or net.session!=1:
 		return false
 	await _press(panel.keys.back())
 	if panel.visible or not paused:

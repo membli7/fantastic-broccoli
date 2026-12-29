@@ -42,6 +42,31 @@ func _straight(speed: float) -> void:
 	await _ticks(8)
 
 func _exercise() -> bool:
+	stage = "offline controller keypad and cancellation"
+	var panel = prefs.convoy
+	_tap_pad(JOY_BUTTON_START)
+	_tap_pad(JOY_BUTTON_Y)
+	await process_frame
+	if not paused or not panel.visible or not panel.address.is_empty() or not panel.join_button.disabled:
+		return false
+	_tap_pad(JOY_BUTTON_Y)
+	_tap_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	if panel.address!="." or panel.join_button.has_focus() or not panel.join_button.disabled:
+		return false
+	_tap_pad(JOY_BUTTON_X)
+	_tap_pad(JOY_BUTTON_B)
+	if not paused or panel.visible or not panel.address.is_empty() or job.convoy.peer:
+		return false
+	if not touch and not prefs.convoy_button.has_focus():
+		return false
+	prefs.mixer.show()
+	_tap_pad(JOY_BUTTON_Y)
+	if panel.visible or not prefs.mixer.visible:
+		return false
+	_tap_pad(JOY_BUTTON_START)
+	await _ticks(4)
+	if paused or transfer.seated or job.jobs.busy():
+		return false
 	stage = "on foot and stick dead zone"
 	var foot := []
 	transfer.controls.foot_input.connect(func(v,sprint,jump): foot.append([v,sprint,jump]))

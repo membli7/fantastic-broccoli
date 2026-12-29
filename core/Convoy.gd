@@ -54,9 +54,12 @@ func host() -> void:
 	status = "Hosting  /  UDP %d" % PORT
 	set_process(true)
 
+func valid_host(address: String) -> bool:
+	return address.is_valid_ip_address() and not address.contains(":") and address!="0.0.0.0"
+
 func join(address: String) -> void:
 	leave()
-	if not address.is_valid_ip_address() or address.contains(":") or address=="0.0.0.0":
+	if not valid_host(address):
 		status = "Enter the host's IPv4 address"
 		return
 	peer = ENetMultiplayerPeer.new()

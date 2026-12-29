@@ -124,7 +124,7 @@ func _refresh() -> void:
 			for i in prefs.choices.size():
 				_button(-10-i,prefs.caption(i),140+510*(i%2),25+84*(i/2),490,72)
 		_button(-3,"GRAPHICS    /    "+QUALITY[quality],650,445,490,72)
-		_button(-4,"LAN   /   NIGHT CONVOY",140,556,350,86)
+		_button(-4,"Y   /   NIGHT CONVOY" if job.transfer.controls.pad_device>=0 else "LAN   /   NIGHT CONVOY",140,556,350,86)
 		_button(-5,"DRIVER STYLE",510,556,300,86)
 		_button(KEY_ESCAPE,"RESUME",830,556,310,86)
 		return

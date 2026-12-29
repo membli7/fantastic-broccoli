@@ -192,7 +192,22 @@ func _drive_heat() -> bool:
 			return false
 		if role=="host":
 			await create_timer(0.4).timeout
-			net.leave()
+			if OS.get_environment("CONVOY_PAD")=="1":
+				stage = "controller leave from rematch"
+				await _pad_tap(JOY_BUTTON_START)
+				await _pad_tap(JOY_BUTTON_Y)
+				await _pad_tap(JOY_BUTTON_DPAD_UP)
+				var panel = main.get_node("DriveSettings").convoy
+				if not panel.leave_button.has_focus():
+					return false
+				await _pad_tap(JOY_BUTTON_A)
+				if net.peer or not panel.leave_button.disabled or panel.host_button.disabled:
+					return false
+				await _pad_tap(JOY_BUTTON_B)
+				await _pad_tap(JOY_BUTTON_START)
+				print("Host left by controller")
+			else:
+				net.leave()
 		if role!="b":
 			if not await _wait(func(): return w.result=="DID NOT FINISH","host loss"):
 				return false
