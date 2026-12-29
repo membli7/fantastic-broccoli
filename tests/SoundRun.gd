@@ -54,12 +54,14 @@ func _button(button: Button) -> void:
 func _level(i: int) -> float:
 	return AudioServer.get_bus_volume_linear(AudioServer.get_bus_index(panel.BUSES[i]))
 
-func _peak(i: int, bypass_button := false) -> float:
+func _peak(i: int, bypass_button := false, radar: AudioStreamPlayer = null) -> float:
 	var until := Time.get_ticks_msec()+180
 	while Time.get_ticks_msec()<until:
 		await process_frame
 	capture.clear_buffer()
-	if bypass_button:
+	if radar:
+		radar.play()
+	elif bypass_button:
 		# Exercise the bus itself even though Test refuses muted channels.
 		panel.preview.bus = panel.BUSES[i]
 		panel.preview.play()
@@ -106,6 +108,25 @@ func _mix() -> bool:
 		if not is_equal_approx(_level(i),0.4 if i==0 else 0.8):
 			return false
 		await _button(panel.more[i])
+	stage = "radar chime follows traffic volume"
+	hud.traffic_view(1)
+	var radar = hud.radar
+	# The actual radar player is suspended in pause menus.
+	transfer.controls._pause(false)
+	var audible := await _peak(2,false,radar.chime)
+	transfer.controls._pause(true)
+	panel.show()
+	await process_frame
+	for i in 5:
+		await _button(panel.less[2])
+	transfer.controls._pause(false)
+	var silent := await _peak(2,false,radar.chime)
+	transfer.controls._pause(true)
+	panel.show()
+	await process_frame
+	print("Radar peak %.5f, Traffic off %.5f" % [audible,silent])
+	if audible<0.02 or silent<0 or silent>0.0001:
+		return false
 	stage = "focus preset and preview"
 	await _button(panel.focus_button)
 	if panel.levels!=[3,5,3,1,1,4,5]:

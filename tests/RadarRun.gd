@@ -16,6 +16,10 @@ func _initialize() -> void:
 		push_error("Radar failed at %s mode %d fps %d" % [stage,hud.traffic_mode,Engine.max_fps])
 	paused = false
 	await _cleanup()
+	# Fixed-FPS tests can exit before the real-time mixer releases the cue.
+	var deadline := Time.get_ticks_msec()+350
+	while Time.get_ticks_msec()<deadline:
+		await process_frame
 	DirAccess.remove_absolute(path)
 	if ok:
 		print("RADAR_OK ", "touch" if touch else "desktop")
@@ -123,9 +127,11 @@ func _exercise() -> bool:
 	for i in range(1,life.motorway.fleet.size()):
 		var other: RigidBody3D = life.motorway.fleet[i].body
 		other.freeze = true
-		other.position = Vector3(55,0,-2000-i*10)
-	stage = "brake to open the gap"
+		other.position = Vector3(55,0,-2100-i*10)
 	life.set_physics_process(false)
+	if not await _warnings(radar,lead):
+		return false
+	stage = "brake to open the gap"
 	job.events._place_car(Vector3(55,0.64,-1700),0,false)
 	car.linear_velocity = Vector3.FORWARD*36
 	lead.global_transform = Transform3D(Basis.IDENTITY,Vector3(55,0.02,-1740))
@@ -190,7 +196,7 @@ func _exercise() -> bool:
 	car.linear_velocity = Vector3.FORWARD*10
 	radar.scan()
 	print("Crossing ",radar.warning," ",radar.soonest," s")
-	if radar.warning!="YIELD" or radar.soonest!=2.0:
+	if radar.warning!="YIELD" or radar.soonest!=2.0 or radar.brake_gap!=INF:
 		return false
 	car.linear_velocity = Vector3.BACK*10
 	radar.scan()
@@ -202,9 +208,15 @@ func _exercise() -> bool:
 	radar.scan()
 	if radar.warning:
 		return false
+	stage = "rearmed cue and pause"
+	person.position.x = 62
+	radar.remaining = 0
+	radar._physics_process(1.0/60)
+	if not radar.chime.playing:
+		return false
 	stage = "pause hides radar"
 	transfer.controls._pause(true)
-	if radar.visible:
+	if radar.visible or radar.chime.playing:
 		return false
 	transfer.controls._pause(false)
 	return true
@@ -212,3 +224,76 @@ func _exercise() -> bool:
 func _place(body: RigidBody3D,axes: Basis,x: float,z: float,vz: float) -> void:
 	body.global_transform = Transform3D(axes,car.global_position+axes*Vector3(x,0,z))
 	body.linear_velocity = axes*Vector3(0,0,vz)
+
+func _warnings(radar,lead: RigidBody3D) -> bool:
+	stage = "cross traffic from outside the diagram"
+	job.events._place_car(Vector3(55,0.64,-1700),0,false)
+	car.linear_velocity = Vector3.FORWARD*20
+	for side in [-1,1]:
+		_place(lead,Basis.IDENTITY,20*side,-40,0)
+		lead.linear_velocity = Vector3.LEFT*10*side
+		radar.scan()
+		print("Crossing ",radar.warning," ",radar.soonest)
+		if radar.warning!=("CROSS R" if side>0 else "CROSS L") or radar.soonest>2.0:
+			return false
+		# A faster crossing clears our path before we arrive.
+		lead.linear_velocity *= 3
+		radar.scan()
+		if radar.warning or not radar.contacts.is_empty():
+			return false
+	stage = "brakes, wet tyres and punctures"
+	car.linear_velocity = Vector3.FORWARD*60
+	_place(lead,Basis.IDENTITY,0,-165,-10)
+	radar.scan()
+	print("Stock closing 50 m/s, gap ",radar.brake_gap," m ETA ",radar.soonest)
+	if radar.warning!="AHEAD" or radar.brake_gap<159 or radar.brake_gap>161 or radar.soonest<=Radar.HORIZON:
+		return false
+	car.configure(0,6)
+	radar.scan()
+	if radar.brake_gap!=INF or radar.warning:
+		return false
+	car.hit_tyres(15)
+	radar.scan()
+	if radar.brake_gap==INF:
+		return false
+	car.restore_tyres()
+	car.configure(0,0)
+	stage = "departing lane, adjacent and oncoming"
+	lead.linear_velocity.x = 2
+	radar.scan()
+	if radar.brake_gap!=INF:
+		return false
+	_place(lead,Basis.IDENTITY,5,-165,-10)
+	radar.scan()
+	if radar.brake_gap!=INF:
+		return false
+	_place(lead,Basis.IDENTITY,0,-125,20)
+	radar.scan()
+	if radar.brake_gap!=INF or radar.warning!="AHEAD":
+		return false
+	stage = "audible cue, no pedal override and braking to rest"
+	lead.freeze = true
+	_place(lead,Basis.IDENTITY,0,-220,0)
+	radar.rearm_delay = 0
+	radar.remaining = 0
+	radar._physics_process(1.0/60)
+	if not radar.chime.playing or radar.chime.bus!=&"Traffic" or radar.brake_gap==INF or car._pedal!=0:
+		return false
+	var pcm: PackedByteArray = radar.chime.stream.data
+	if pcm.size()!=4800 or pcm.slice(0,1800)!=pcm.slice(3000) or pcm.decode_s16(300)==0:
+		return false
+	# A continuing warning should not restart the tone on every scan.
+	radar.chime.stop()
+	radar._physics_process(0.1)
+	if radar.chime.playing:
+		return false
+	_pedal(KEY_S,true)
+	for i in 440:
+		await physics_frame
+		if car.forward_speed()<0.8:
+			break
+	_pedal(KEY_S,false)
+	var gap: float = car.position.z-lead.position.z
+	print("Braked from 60 m/s with ",gap," m centre separation, speed ",car.forward_speed())
+	lead.freeze = false
+	return gap>5 and gap<100 and car.forward_speed()<0.8 and radar.brake_gap==INF and radar.rearm_delay==0

@@ -61,6 +61,18 @@ static func tone(kind: int) -> AudioStreamWAV:
 		data.encode_s16(2*i,roundi(19000*env*(sin(phase)+0.17*sin(phase*2))))
 	return _wave(data,false)
 
+# Two short, identical pulses. Independent of shift and countdown cues.
+static func radar_beep() -> AudioStreamWAV:
+	var samples := PackedByteArray()
+	samples.resize(2*2400)
+	for i in 900:
+		var phase := TAU*i*880.0/RATE
+		var envelope := minf(1.0,i/70.0)*minf(1.0,(899-i)/200.0)
+		var value := roundi(17500*envelope*sin(phase))
+		samples.encode_s16(i*2,value)
+		samples.encode_s16((i+1500)*2,value)
+	return _wave(samples,false)
+
 static func _rush() -> AudioStreamWAV:
 	# Seeded filtered noise with a mild gust envelope. Generate once, then vary
 	# gain and pitch with road speed instead of generating samples every frame.

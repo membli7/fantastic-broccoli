@@ -470,8 +470,16 @@ Touch starts with Radar, which runs without a second camera. The mint
 arrow is your car. Ahead is up, even on a bend. Distance is compressed.
 LEFT ! and RIGHT ! mark vehicles alongside or just behind you. A ring
 marks a projected collision. The main warning shows the most immediate
-threat and estimated seconds to contact at current speeds, up to 2.4 s.
-YIELD means you are approaching an occupied pedestrian crossing.
+threat and estimated seconds to contact at current speeds. CROSS L and
+CROSS R warn about traffic cutting across from the left or right, even
+from outside the display. YIELD marks an occupied pedestrian crossing.
+
+BRAKE shows the estimated gap in metres to a slower vehicle ahead.
+It can appear earlier than the usual 2.4 s warning. Radar uses closing
+speed, brake upgrades and tyre grip, including punctures. It assumes
+the vehicle ahead holds its speed. A double beep signals BRAKE, CROSS
+or YIELD. Pause → Sound mix → Traffic adjusts the beep along with
+traffic sounds. Set Traffic to Off to keep just the visual warnings.
 
 Radar tracks local traffic, patrols and race opponents. It skips LAN
 drivers and the solo ghost because they cannot collide with your car.

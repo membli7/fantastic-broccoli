@@ -3,6 +3,9 @@ extends Control
 # Local driving aid. The diagram uses vehicle-relative axes and a compressed
 # distance scale. No ray casts, second camera or changes to vehicle controls.
 const HORIZON := 2.4
+const REACTION := 0.7
+const MAX_AHEAD := 350.0
+const Audio = preload("res://core/DriveAudio.gd")
 const ICE := Color("65f5d1")
 const ALERT := Color("ffbf5e")
 const URGENT := Color("ff8279")
@@ -18,6 +21,9 @@ var left := false
 var right := false
 var soonest := INF
 var warning := ""
+var brake_gap := INF
+var chime := AudioStreamPlayer.new()
+var rearm_delay := 0.0
 var remaining := 0.0
 var frame := StyleBoxFlat.new()
 
@@ -30,11 +36,16 @@ func setup(owner_job: Node) -> void:
 	frame.set_corner_radius_all(10)
 	frame.set_border_width_all(1)
 	frame.border_color = Color("46627d")
+	chime.bus = &"Traffic"
+	chime.volume_db = -10
+	chime.stream = Audio.radar_beep()
+	add_child(chime)
 	job.transfer.controls.pause_changed.connect(_pause)
 	hide()
 
 func _pause(paused: bool) -> void:
 	if paused:
+		chime.stop()
 		hide()
 	remaining = 0
 
@@ -55,27 +66,64 @@ static func approach(p: Vector2,v: Vector2,extent: Vector2) -> float:
 	var first := maxf(0,maxf(x.x,z.x))
 	return first if first<=minf(HORIZON,minf(x.y,z.y)) else INF
 
-func _track(body: RigidBody3D,basis_inv: Basis,van := false) -> void:
+# A same-lane lead maintaining speed only requires shedding the difference
+# in speed. Cap estimated braking by tyre grip and allow for driver response.
+func _brake_zone(p: Vector2,v: Vector2,padding: Vector2,local_speed: float) -> bool:
+	# Local +Z points backwards. Positive relative Z closes the gap.
+	# Exclude oncoming vehicles, which cannot be avoided by speed matching.
+	if v.y<5 or v.y>local_speed+0.5 or -p.y<=padding.y or absf(p.x)>padding.x:
+		return false
+	var eta := (-p.y-padding.y)/v.y
+	if absf(p.x+v.x*eta)>padding.x:
+		return false
+	var car = job.car
+	var grip: float = car.spec.grip*9.8
+	if car.flat_mask:
+		var flats := 0
+		for wheel in 4:
+			if car.flat_mask & (1<<wheel):
+				flats += 1
+		grip *= 1.0-0.46*flats/4.0
+	var braking := minf(car.spec.braking,grip)
+	return -p.y-padding.y<=3.0+v.y*REACTION+v.y*v.y/(2*braking)
+
+func _track(body: RigidBody3D,basis_inv: Basis,motion: Vector2,van := false) -> void:
 	if not is_instance_valid(body) or body.is_queued_for_deletion():
 		return
 	var delta: Vector3 = basis_inv*(body.global_position-job.car.global_position)
-	if absf(delta.x)>12 or absf(delta.y)>3 or delta.z>65 or delta.z< -180:
+	if absf(delta.y)>3 or delta.z>65 or delta.z< -MAX_AHEAD:
 		return
 	var p := Vector2(delta.x,delta.z)
-	var velocity: Vector3 = basis_inv*(body.linear_velocity-job.car.linear_velocity)
-	var v := Vector2(velocity.x,velocity.z)
+	var velocity := basis_inv*body.linear_velocity
+	var v := Vector2(velocity.x,velocity.z)-motion
+	# Only discard an off-screen vehicle if it cannot reach our corridor.
+	if absf(p.x)>12 and (p.x*v.x>=0 or absf(p.x)>4.0+absf(v.x)*HORIZON):
+		return
 	var axis := basis_inv*body.global_basis.z
 	var length := 2.67 if van else 2.25
 	var width := 1.07 if van else 0.96
 	var padding := Vector2(1.0,2.2)+Vector2(absf(axis.x),absf(axis.z))*length+Vector2(absf(axis.z),absf(axis.x))*width
 	var eta := approach(p,v,padding)
+	var brake := _brake_zone(p,v,padding,-motion.y)
+	if brake:
+		eta = minf(eta,(-p.y-padding.y)/v.y)
+	if eta==INF and (absf(p.x)>12 or p.y< -180):
+		return
 	var flank := absf(p.x)>1.2 and absf(p.x)<6.2 and p.y>= -3 and p.y<=10
 	if flank:
 		left = left or p.x<0
 		right = right or p.x>0
 	if eta<soonest:
 		soonest = eta
-		warning = "AHEAD" if p.y< -padding.y else ("REAR" if p.y>padding.y else ("LEFT" if p.x<0 else "RIGHT"))
+		brake_gap = -p.y-padding.y if brake else INF
+		if absf(p.x)>padding.x and absf(velocity.x)>maxf(2,absf(velocity.z)):
+			warning = "CROSS L" if p.x<0 else "CROSS R"
+		elif p.y< -padding.y:
+			warning = "AHEAD"
+		elif p.y>padding.y:
+			warning = "REAR"
+		else:
+			warning = "LEFT" if p.x<0 else "RIGHT"
 	contacts.append(Vector3(p.x,p.y,RISK if eta<INF else (SIDE if flank else CONTACT)))
 
 # Match the occupied crossing and lane limits used by the pursuit rules.
@@ -98,37 +146,47 @@ func _crossings(life) -> void:
 func scan() -> void:
 	contacts.clear()
 	soonest = INF
+	brake_gap = INF
 	warning = ""
 	left = false
 	right = false
 	var local := Basis(Vector3.UP,-job.car.global_rotation.y)
+	var velocity: Vector3 = local*job.car.linear_velocity
+	var motion := Vector2(velocity.x,velocity.z)
 	var life = job.police.life
 	_crossings(life)
 	for vehicle in life.motorway.fleet:
-		_track(vehicle.body,local,vehicle.style==2)
+		_track(vehicle.body,local,motion,vehicle.style==2)
 	for bus in life.buses:
-		_track(bus.body,local,true)
+		_track(bus.body,local,motion,true)
 	for unit in job.police.patrols:
-		_track(unit.body,local)
+		_track(unit.body,local,motion)
 	for driver in job.story.drivers:
-		_track(driver.body,local)
+		_track(driver.body,local,motion)
 	var race = job.jobs.race
 	for racer in [race.rival,race.chase,race.league.wing,race.league.mate]:
 		if racer:
-			_track(racer.body,local)
+			_track(racer.body,local,motion)
 	queue_redraw()
 
 func _physics_process(dt: float) -> void:
 	if not job.initialized or not job.transfer.seated or job.story.menu or job.story.mobile or job.jobs.menu or job.jobs.result or job.jobs.launch or job.jobs.duel or job.jobs.weave:
-		hide()
+		if visible:
+			chime.stop()
+			hide()
 		remaining = 0
 		return
 	show()
+	rearm_delay = maxf(0,rearm_delay-dt)
 	remaining -= dt
 	if remaining>0.00001:
 		return
 	remaining += 0.1
 	scan()
+	if brake_gap<INF or warning in ["YIELD","CROSS L","CROSS R"]:
+		if rearm_delay==0:
+			chime.play()
+		rearm_delay = 0.8
 
 func _text(at: Vector2,word: String,px: int,tint: Color) -> void:
 	draw_string(ThemeDB.fallback_font,at,word,HORIZONTAL_ALIGNMENT_LEFT,-1,px,tint)
@@ -142,7 +200,7 @@ func _draw() -> void:
 	draw_line(Vector2(119,9),Vector2(119,79),Color("294761"),2)
 	for point in contacts:
 		var depth := signf(point.y)*sqrt(absf(point.y))*(3.45 if point.y<0 else 3.0)
-		var at := ORIGIN+Vector2(point.x*4.0,depth)
+		var at := (ORIGIN+Vector2(point.x*4.0,depth)).clamp(Vector2(10,9),Vector2(109,79))
 		if point.z==RISK:
 			draw_arc(at,7,0,TAU,12,URGENT,2)
 		draw_rect(Rect2(at-Vector2(3,4),Vector2(6,8)),PAPER if point.z==CONTACT else ALERT)
@@ -153,9 +211,11 @@ func _draw() -> void:
 		title = "NITRO REFILLED"
 	elif police.passes>0:
 		title = "PASS %d/3    %.1f s" % [police.passes,police.chain_time]
-	_text(Vector2(133,20),title,13,ICE)
+	if brake_gap<INF:
+		title = "BRAKE    /    %d m" % roundi(brake_gap)
+	_text(Vector2(133,20),title,13,URGENT if brake_gap<INF else ICE)
 	if soonest<INF:
-		_text(Vector2(133,47),"! %s   %.1f s" % [warning,soonest],18,URGENT if soonest<1.2 else ALERT)
+		_text(Vector2(133,47),"! %s   %.1f s" % [warning,soonest],16,URGENT if soonest<1.2 or brake_gap<INF else ALERT)
 	else:
 		_text(Vector2(133,47),"Alongside" if left or right else "Scanning",18,PAPER)
 	for i in 2:
