@@ -69,13 +69,18 @@ func _drive_heat() -> bool:
 		await _tap(KEY_E)
 	else:
 		_gas(true)
+	var saw_split := false
 	for i in 2200:
 		await physics_frame
 		if not grid.live():
 			break
+		if "200 m" in grid.standings():
+			saw_split = true
 	if role!="b":
 		_gas(false)
 	if grid.live() or grid.times.has(grid.DNF) or grid.times.size()!=2:
+		return false
+	if not saw_split or not _sector_table():
 		return false
 	print(role," classification ",grid.times)
 	if role=="b":
@@ -101,7 +106,7 @@ func _drive_heat() -> bool:
 		await _tap(KEY_T)
 	if not await _wait(func(): return grid.heat==2 and w.launch and w.launch.lane>0,"full rematch"):
 		return false
-	if grid.lanes.size()!=3 or grid.times!=[0,0,0]:
+	if grid.lanes.size()!=3 or grid.times!=[0,0,0] or not _clean_grid():
 		return false
 	await create_timer(0.5).timeout
 	await _tap(KEY_Q)

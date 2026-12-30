@@ -4,6 +4,16 @@ extends "res://tests/LaunchRun.gd"
 func _drive_heat() -> bool:
 	await _tap(KEY_B)
 	await _tap(KEY_6)
+	stage = "heat and lane isolation"
+	if not _grid_checks():
+		return false
+	stage = "outside before the finish"
+	w.countdown = 0
+	car.position.x = w.launch.center-w.launch.HALF_WIDTH-0.01
+	w.launch.tick(w,0.01)
+	if w.result!="DID NOT FINISH" or not "Outside your lane" in w.summary:
+		return false
+	await _tap(KEY_T)
 	for offset in [0.25,0.5,0.75]:
 		stage = "finish before timeout"
 		if not w.launch:
@@ -14,7 +24,12 @@ func _drive_heat() -> bool:
 		for i in range(1,301):
 			var now := 29.99*i/300.0
 			car.position.z = -run.START-(400-offset)*i/300.0
+			if offset==0.25 and i==300:
+				car.position.x = run.center+run.HALF_WIDTH-0.02
 			run.tick(w,now-w.time)
+		# Clear the finish inside the line, then drift out before the tick ends.
+		if offset==0.25:
+			car.position.x = run.center+run.HALF_WIDTH+0.01
 		car.position.z = -run.START-401+offset
 		run.tick(w,0.02)
 		print("At ",offset," m to go   ",w.result,"   ",w.summary)
@@ -26,3 +41,46 @@ func _drive_heat() -> bool:
 				return false
 			await _tap(KEY_T)
 	return true
+
+func _grid_checks() -> bool:
+	var grid = w.launch.Grid.new(net)
+	grid._start_heat([1,2,3],Time.get_ticks_msec()-20000)
+	var first: int = grid.FIRST_MARK
+	grid._command(2,first,0,4999) # old heat
+	grid._command(2,first+1,1,8100) # skipped first stripe
+	grid._command(2,first,1,21100) # ahead of host clock
+	grid._command(4,first,1,5000) # spectator
+	if grid.fastest_rival(0,0)!=-1 or grid.marks[1]!=[0,0,0,0]:
+		return false
+	grid._command(2,first,1,6000)
+	grid._command(2,first,1,5500) # duplicate
+	grid._command(2,first+1,1,5700) # backwards
+	grid._command(3,first,1,5900)
+	if grid.marks[1]!=[0,6000,0,0] or grid.fastest_rival(0,0)!=2:
+		return false
+	grid._command(2,first+1,1,8600)
+	grid._command(3,first+1,1,8700)
+	if grid.fastest_rival(0,1)!=1 or grid.sector_ms(1,1)!=2600:
+		return false
+	grid.departed(2)
+	grid._command(2,first+2,1,11000)
+	if grid.fastest_rival(0,1)!=2 or grid.marks[1][3]!=0:
+		return false
+	var packet: PackedByteArray = grid._packet(grid.SPLITS)
+	packet.encode_u16(12,6100)
+	grid._start_heat([1,3],Time.get_ticks_msec())
+	grid.receive(1,packet)
+	if grid.marks[0][1]!=0:
+		return false
+	packet.encode_u32(8,grid.heat)
+	grid.receive(3,packet)
+	if grid.marks[0][1]!=0:
+		return false
+	packet.encode_u16(18,6200)
+	packet.encode_u16(20,5500)
+	grid.receive(1,packet)
+	if grid.marks[0][1]!=0: # no partial updates on invalid rows
+		return false
+	packet.encode_u16(20,8750)
+	grid.receive(1,packet)
+	return grid.marks==[[0,6100,0,0],[0,6200,8750,0]]

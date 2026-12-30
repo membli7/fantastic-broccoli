@@ -14,6 +14,7 @@ var ghost: Ghost
 var heat := 0
 var lane := 0
 var previous := 0.0
+var previous_offset := 0.0
 var marks: Array[int] = [0]
 var split := 0
 var finish := 0
@@ -153,19 +154,24 @@ func tick(w,dt: float) -> void:
 	w.time = maxf(prior,(Time.get_ticks_msec()-grid.go)/1000.0) if grid else prior+dt
 	var position: Vector3 = w.car.position
 	var metres := -position.z-START
-	# Use crossing time, not the end of the physics step, at the deadline.
+	# Timing and lane legality both stop where the car centre crosses the finish.
+	var offset := position.x-center
 	var crossing := INF
 	if previous<400 and metres>=400:
-		crossing = lerpf(prior,w.time,inverse_lerp(previous,metres,400))*1000
+		var fraction := inverse_lerp(previous,metres,400)
+		crossing = lerpf(prior,w.time,fraction)*1000
+		offset = lerpf(previous_offset,offset,fraction)
 	if w.time*1000>=Grid.LIMIT and crossing>Grid.LIMIT+0.000001:
 		_stop(w,"Time expired")
-	elif absf(position.x-center)>HALF_WIDTH or metres< -1 or w.car.global_basis.y.y<0.3:
+	elif absf(offset)>HALF_WIDTH or metres< -1 or w.car.global_basis.y.y<0.3:
 		_stop(w,"Outside your lane")
 	else:
 		# Only count the first forward crossing, even after reversing.
 		while marks.size()<4 and metres>=marks.size()*100:
 			var fraction := inverse_lerp(previous,metres,marks.size()*100)
 			marks.append(roundi(1000*lerpf(prior,w.time,fraction)))
+			if grid:
+				grid.request(Grid.FIRST_MARK+marks.size()-2,marks.back())
 			if marks.size()==3:
 				split = marks[2]
 		if crossing<INF:
@@ -176,6 +182,7 @@ func tick(w,dt: float) -> void:
 		if finish:
 			_stop(w,"%.3f s   /   200 m %.3f s   /   %d km/h" % [finish/1000.0,split/1000.0,roundi(w.car.forward_speed()*3.6)])
 		previous = metres
+		previous_offset = offset
 	if w.result:
 		_results(w)
 		return
@@ -203,6 +210,15 @@ func sector_ms(i: int) -> int:
 func comparing() -> bool:
 	return ghost!=null and ghost.target.has("marks")
 
-func sector_delta(i: int) -> int:
+func sector_delta(i: int, rival := -1) -> int:
+	if rival>=0:
+		return sector_ms(i)-grid.sector_ms(rival,i)
 	var target: Array = ghost.target.marks
 	return sector_ms(i)-(target[i+1]-target[i])
+
+# Select independently for each sector. A disconnected or replaced grid has
+# no usable opponents, even if the next host reuses the same heat number.
+func rival_for(i: int) -> int:
+	if not grid or grid!=grid.net.grid or heat!=grid.heat or not lane:
+		return -1
+	return grid.fastest_rival(lane-1,i)

@@ -138,12 +138,15 @@ func _drive_heat() -> bool:
 	if tones!=[0,0,0,1]:
 		return false
 	stage = "standing start"
+	var saw_rival := false
 	for i in 1800:
 		if role=="a" and i==45:
 			_gas(true)
 		await physics_frame
 		if w.result:
 			break
+		if online and w.launch.marks.size()>=2 and w.launch.rival_for(w.launch.marks.size()-2)>=0:
+			saw_rival = true
 		if not w.traffic.fleet.is_empty() or not job.police.patrols.is_empty():
 			return false
 	if not touch:
@@ -166,6 +169,17 @@ func _drive_heat() -> bool:
 			return false
 		if net.grid.times.has(net.grid.DNF) or net.grid.times[w.launch.lane-1]!=best:
 			return false
+		stage = "rival sectors"
+		if not saw_rival or not _sector_table() or net.grid.marks[run.lane-1]!=run.marks.slice(0,4):
+			return false
+		for i in 4:
+			var rival: int = run.rival_for(i)
+			if rival<0 or rival==run.lane-1:
+				return false
+			var delta: int = run.sector_delta(i,rival)
+			if delta!=run.sector_ms(i)-net.grid.sector_ms(rival,i):
+				return false
+			print(role," sector ",i+1," vs L",rival+1," ms ",delta)
 		print(role," classification ",net.grid.times)
 	print(role," ",w.summary)
 	if job.ksh or job.reputation or job.sprint.best_ms:
@@ -182,6 +196,8 @@ func _drive_heat() -> bool:
 		return false
 	if online:
 		if not await _wait(func(): return net.grid.heat==2 and w.launch.lane>0,"second grid"):
+			return false
+		if not _clean_grid():
 			return false
 		if role=="b":
 			await create_timer(0.6).timeout
@@ -355,3 +371,31 @@ func _replay(saved: Dictionary) -> bool:
 	print("Failed write ",w.summary)
 	job.store.path = slot
 	return "Unsaved" in w.summary and w.solo_ghost.is_empty() and w.launch_best==saved.ms
+
+func _sector_table() -> bool:
+	var grid = net.grid
+	print(role," splits ",grid.marks)
+	if grid.marks.size()!=grid.lanes.size():
+		return false
+	for slot in grid.lanes.size():
+		var sum_ms := 0
+		for i in 4:
+			var ms: int = grid.sector_ms(slot,i)
+			if ms<=0:
+				return false
+			sum_ms += ms
+			var best: int = grid.fastest_rival(slot,i)
+			if best<0 or best==slot:
+				return false
+			for other in grid.lanes.size():
+				if other!=slot and grid.sector_ms(other,i)<grid.sector_ms(best,i):
+					return false
+		if sum_ms!=grid.times[slot]:
+			return false
+	return true
+
+func _clean_grid() -> bool:
+	for row in net.grid.marks:
+		if row!=[0,0,0,0]:
+			return false
+	return true

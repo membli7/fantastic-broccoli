@@ -128,10 +128,20 @@ Cross a mint stripe every 100 m. Check the last sector under the progress
 bar and compare all four at the finish. Try saving nitro for the last
 200 m, then retry with an earlier boost and compare the two halves.
 
-A minus sign means you gained time on your solo ghost in that sector.
-A plus sign means you lost time. Each sector starts its own clock.
-Total shows elapsed time from GO when you race on LAN or have no sector
-record yet. Older ghosts keep working. Beat one to save sector times.
+On LAN, each sector compares you with the fastest rival to report
+that stretch so far. L2 means lane two. L2 -0.125 s means you were
+125 milliseconds faster than lane two in that sector. A plus sign
+means you lost time. The reference lane can change at each stripe.
+Wait for Final to compare all four sectors. A DNF drops out of the
+comparisons. The fastest overall finish still wins.
+
+Spectating? At Junction Garage or in Pause > LAN, watch the elapsed
+times at the furthest stripe reached. A driver still on the way shows
+as ... until they cross. Finish times take over at the first finish.
+
+Solo compares each sector against your saved ghost. Total shows the
+time from GO when there is no comparison yet. Older ghosts keep
+working. Beat one to save sector times.
 
 A2 SOLO   /   BEAT YOUR GHOST
 Finish once offline, then retry or return later. The blue coupe on your

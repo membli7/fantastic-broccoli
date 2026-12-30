@@ -259,9 +259,11 @@ func _sector_card() -> void:
 		draw_rect(Rect2(x,166,170,81),Color("11283a"))
 		_text(x+10,186,"%d–%d m" % [i*100,(i+1)*100],15,MUTED)
 		_text(x+10,214,"%.3f s" % (run.sector_ms(i)*0.001),22,PAPER)
-		if run.comparing():
-			var delta: int = run.sector_delta(i)
-			_text(x+10,237,"Ghost  %+.3f s" % (delta*0.001),15,TEAL if delta<=0 else GOLD)
+		var rival: int = run.rival_for(i)
+		if rival>=0 or run.comparing():
+			var label := "L%d" % (rival+1) if rival>=0 else "Ghost"
+			var delta: int = run.sector_delta(i,rival)
+			_text(x+10,237,"%s  %+.3f s" % [label,delta*0.001],15,TEAL if delta<=0 else GOLD)
 		else:
 			_text(x+10,237,"Total  %.3f s" % (run.marks[i+1]*0.001),15,TEAL)
 
@@ -274,9 +276,10 @@ func _sector_meter() -> void:
 		return
 	var line := "%d–%d m    %.3f s" % [100*i,100*(i+1),run.sector_ms(i)*0.001]
 	var tint := PAPER
-	if run.comparing():
-		var delta: int = run.sector_delta(i)
-		line += "    %+.3f s" % (delta*0.001)
+	var rival: int = run.rival_for(i)
+	if rival>=0 or run.comparing():
+		var delta: int = run.sector_delta(i,rival)
+		line += ("   L%d " % (rival+1) if rival>=0 else "    ")+"%+.3f s" % (delta*0.001)
 		tint = TEAL if delta<=0 else GOLD
 	draw_rect(Rect2(0,62,300,43),Color("061522e6"))
 	draw_string(ThemeDB.fallback_font,Vector2(0,89),line,HORIZONTAL_ALIGNMENT_CENTER,300,16,tint)

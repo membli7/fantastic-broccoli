@@ -8,6 +8,9 @@ const READY := 1
 const WITHDRAW := 2
 const FINISH := 3
 const STATE := 4
+# Optional reliable reports at 100, 200 and 300 m. The finish still uses FINISH.
+const FIRST_MARK := 5
+const SPLITS := 8
 const DNF := 65535
 const LIMIT := 30000
 const COUNTDOWN := 3000
@@ -15,6 +18,8 @@ var net
 var heat := 0
 var lanes := []
 var times := []
+var marks := []
+var splits_dirty := false
 var go := 0
 var waiting := {}
 var ready_count := 0
@@ -59,6 +64,16 @@ func _command(id: int,kind: int,round_id: int,ms: int) -> void:
 		if slot>=0 and times[slot]==0:
 			times[slot] = DNF
 			dirty = true
+	elif kind>=FIRST_MARK and kind<SPLITS:
+		if round_id!=heat or slot<0 or times[slot]!=0:
+			return
+		var index := kind-FIRST_MARK+1
+		var prior: int = marks[slot][index-1]
+		if marks[slot][index] or (index>1 and not prior) or ms<=prior or ms>=LIMIT:
+			return
+		if ms>=index*1000 and Time.get_ticks_msec()>=go+ms-500:
+			marks[slot][index] = ms
+			splits_dirty = true
 	elif kind==FINISH and round_id==heat and slot>=0 and times[slot]==0:
 		if ms==DNF or (ms>=4000 and ms<=LIMIT and Time.get_ticks_msec()>=go+ms-500):
 			times[slot] = ms
@@ -84,10 +99,40 @@ func _start_heat(roster: Array,now: int) -> void:
 	lanes = roster
 	times.resize(lanes.size())
 	times.fill(0)
+	_reset_marks()
 	waiting.clear()
 	ready_count = 0
 	go = now+COUNTDOWN
 	dirty = true
+
+func _reset_marks() -> void:
+	marks.clear()
+	for i in lanes.size():
+		marks.append([0,0,0,0])
+	splits_dirty = false
+
+# Up to nine cumulative times fit in one existing 36-byte control packet.
+# A snapshot also lets a late spectator see all the earlier splits.
+func _send_marks() -> void:
+	var data := _packet(SPLITS)
+	for slot in marks.size():
+		for i in 3:
+			data.encode_u16(12+6*slot+2*i,marks[slot][i+1])
+	_send(data)
+
+func _receive_marks(data: PackedByteArray) -> void:
+	var next := []
+	for slot in marks.size():
+		var row := [0]
+		for i in 3:
+			var ms := data.decode_u16(12+6*slot+2*i)
+			if marks[slot][i+1] and marks[slot][i+1]!=ms:
+				return
+			if ms and (ms<(i+1)*1000 or ms>=LIMIT or ms<=row[i] or (i>0 and not row[i])):
+				return
+			row.append(ms)
+		next.append(row)
+	marks = next
 
 func poll(now: int) -> void:
 	if not net.hosting:
@@ -112,6 +157,11 @@ func poll(now: int) -> void:
 				data.encode_u32(12+4*i,lanes[i])
 			data.encode_u32(24+4*i,times[i])
 		_send(data)
+		# Resend on roster changes, including a spectator joining mid-race.
+		splits_dirty = marks.any(func(row): return row[1]>0)
+	if splits_dirty and not net.clients.is_empty():
+		_send_marks()
+		splits_dirty = false
 
 func receive(sender: int,data: PackedByteArray) -> void:
 	var kind := data.decode_u32(4)
@@ -120,6 +170,9 @@ func receive(sender: int,data: PackedByteArray) -> void:
 	if net.hosting:
 		if net.clients.has(sender):
 			_command(sender,kind,round_id,value)
+		return
+	if sender==1 and kind==SPLITS and round_id==heat:
+		_receive_marks(data)
 		return
 	if sender!=1 or kind!=STATE or round_id<heat or value>3:
 		return
@@ -138,24 +191,63 @@ func receive(sender: int,data: PackedByteArray) -> void:
 		if ms!=0 and ms!=DNF and (ms<4000 or ms>LIMIT):
 			return
 		results.append(ms)
+	if round_id==heat and ids!=lanes:
+		return
 	ready_count = value
+	lanes = ids
 	if round_id>heat:
 		go = Time.get_ticks_msec()+COUNTDOWN
+		_reset_marks()
 	heat = round_id
-	lanes = ids
 	times = results
 
+func sector_ms(slot: int, sector: int) -> int:
+	var start: int = marks[slot][sector]
+	var end: int = times[slot] if sector==3 else marks[slot][sector+1]
+	if times[slot]==DNF or (sector>0 and not start) or end<=start:
+		return 0
+	return end-start
+
+func fastest_rival(slot: int, sector: int) -> int:
+	var fastest := -1
+	var best := LIMIT+1
+	for other in lanes.size():
+		if other==slot:
+			continue
+		var ms := sector_ms(other,sector)
+		if ms>0 and ms<best:
+			fastest = other
+			best = ms
+	return fastest
+
 func standings() -> String:
+	# Show the furthest timed stripe until the first finisher reports.
+	var stripe := 0
+	if live():
+		for slot in lanes.size():
+			if times[slot]==DNF:
+				continue
+			if times[slot]:
+				stripe = 0
+				break
+			while stripe<3 and marks[slot][stripe+1]:
+				stripe += 1
+	var board := times
+	if stripe:
+		board = times.duplicate()
+		for slot in lanes.size():
+			if times[slot]!=DNF:
+				board[slot] = marks[slot][stripe]
 	var order := []
 	for i in lanes.size():
 		order.append(i)
 	order.sort_custom(func(a,b):
-		var x: int = times[a] if times[a] else DNF+1
-		var y: int = times[b] if times[b] else DNF+1
+		var x: int = board[a] if board[a] else DNF+1
+		var y: int = board[b] if board[b] else DNF+1
 		return x<y or (x==y and a<b))
 	var entries := PackedStringArray()
 	for i in order:
 		var who := "YOU" if lanes[i]==net.peer.get_unique_id() else "L%d" % (i+1)
-		var mark := "..." if not times[i] else ("DNF" if times[i]==DNF else "%.3f" % (times[i]/1000.0))
+		var mark := "..." if not board[i] else ("DNF" if board[i]==DNF else "%.3f" % (board[i]/1000.0))
 		entries.append(who+" "+mark)
-	return "    /    ".join(entries)
+	return ("%d m   " % (stripe*100) if stripe else "")+"    /    ".join(entries)

@@ -28,11 +28,21 @@ for role in "${roles[@]}"; do
     cat "$log"
     grep -q "^CONVOY_OK $role$" "$log" || result=1
     grep -q "^$role classification " "$log" || result=1
+    if [[ $script == LaunchRun || $script == PairRun ]]; then
+        grep -q "^$role splits " "$log" || result=1
+    fi
     if grep -q 'ERROR:' "$log"; then result=1; fi
 done
 # Each process must agree on the exact scores or millisecond times, regardless of local names.
 if [[ $(sed -n 's/.*classification \(\[[^]]*\]\).*/\1/p' "$out"/*.log | sort -u | wc -l) -ne 1 ]]; then
     echo "Convoy classification mismatch" >&2
     result=1
+fi
+if [[ $script == LaunchRun || $script == PairRun ]]; then
+    # Also compare the full intermediate table on racers and spectators.
+    if [[ $(sed -n 's/^[^ ]* splits //p' "$out"/*.log | sort -u | wc -l) -ne 1 ]]; then
+        echo "Convoy sector mismatch" >&2
+        result=1
+    fi
 fi
 exit "$result"
