@@ -20,6 +20,8 @@ var challenge := ""
 var pause_on_focus_loss := true
 var pad_device := -1
 var hold_stop := false
+# Keep the touch stick separate so lifting it never releases a held pedal.
+var touch_pedal := 0.0
 var _jump := false
 var _interact := false
 var _holding := false
@@ -40,6 +42,7 @@ func _pad_connection(device: int, connected: bool) -> void:
 
 func _reset(_previous := 0, _current := 0) -> void:
 	hold_stop = false
+	touch_pedal = 0.0
 	_jump = false
 	_interact = false
 	_holding = false
@@ -134,6 +137,8 @@ func _physics_process(delta: float) -> void:
 			# is holding gas or nitro, without selecting reverse at a stop.
 			var gas := maxf(Input.get_action_strength("move_forward"),Input.get_action_strength("pad_gas"))
 			var brake := maxf(Input.get_action_strength("move_back"),Input.get_action_strength("pad_brake"))
+			gas = maxf(gas,touch_pedal)
+			brake = maxf(brake,-touch_pedal)
 			hold_stop = gas>0 and brake>0
 			var steering := clampf(x+Input.get_axis("pad_left","pad_right"),-1,1)
 			vehicle_input.emit(steering, -brake if brake>0 else gas, Input.is_action_pressed("handbrake"))

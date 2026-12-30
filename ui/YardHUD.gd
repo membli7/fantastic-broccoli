@@ -89,6 +89,8 @@ func _physics_process(delta: float) -> void:
 			corner = "X + steer   Drift"
 			if mode=="SHIFT":
 				mode = "A"
+		elif touch_active and mode=="SHIFT":
+			mode = "READY"
 		if car.drifting:
 			var angle := atan2(absf(car.linear_velocity.dot(car.global_basis.x)),car.forward_speed())
 			corner = "%s   /   Slip %d°" % [car.handling.name,roundi(rad_to_deg(angle))]
@@ -100,7 +102,8 @@ func _physics_process(delta: float) -> void:
 			indicator = "M"+gear if gear!="R" else gear
 			if not car.boosting and not car.nitro_depleted:
 				mode = "LB-   RB+" if pad_active else ("DOWN / UP" if touch_active else "K-   L+")
-		boost.text = "%s   /   %s   /   NITRO %d%%\n%s     G   Repairs" % [indicator,mode,roundi(car.nitro*100),corner]
+		var repairs := "GARAGE" if touch_active else "G   Repairs"
+		boost.text = "%s   /   %s   /   NITRO %d%%\n%s     %s" % [indicator,mode,roundi(car.nitro*100),corner,repairs]
 		tank.position.y = boost.size.y-10
 		tank.size.x = (boost.size.x-24)*car.nitro
 		tank.color = Color("ffb54d") if car.nitro_depleted else Color("52eaff")

@@ -58,7 +58,14 @@ func _tap(key: int) -> void:
 		await _key(key)
 
 func _gas(down: bool) -> void:
-	if touch:
+	if touch and pad.one_thumb:
+		var finger := InputEventScreenTouch.new()
+		finger.index = 1
+		finger.position = pad.PAD+Vector2(6,-80)
+		finger.pressed = down
+		root.push_input(finger,true)
+		print(role," touch stick ",transfer.controls.touch_pedal)
+	elif touch:
 		_pedal_touch(pad,KEY_W,down)
 	elif role=="a":
 		var event := InputEventJoypadMotion.new()
@@ -79,6 +86,15 @@ func _drive_heat() -> bool:
 	var peers := 1 if OS.get_environment("CONVOY_LAUNCH")=="duo" else 2
 	if online and not await _connect_lan(peers):
 		return false
+	if touch and OS.get_environment("CONVOY_STICK")=="1":
+		stage = "one-thumb driving"
+		transfer.controls._pause(true)
+		if not pad.one_thumb:
+			_pedal_touch(pad,pad.STICK_MODE,true)
+			_pedal_touch(pad,pad.STICK_MODE,false)
+		transfer.controls._pause(false)
+		if not pad.one_thumb:
+			return false
 	# Ensure even drivers who already have a solo record see only LAN rivals.
 	var seed := {}
 	if online:

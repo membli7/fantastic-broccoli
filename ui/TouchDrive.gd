@@ -20,6 +20,12 @@ const SCALES := [0.55,0.68,0.82]
 const RAIN := [0,120,250]
 const SETTINGS := "user://display.cfg"
 var quality := 1
+var one_thumb := false
+const DRIVE_PAD := Rect2(PAD-Vector2(103,103),Vector2(206,206))
+const READOUT := Rect2(PAD+Vector2(-103,107),Vector2(206,27))
+const STICK_MODE := -6
+const TRAVEL := 76.0
+const PEDAL_DEAD_ZONE := 0.20
 var highway_groups: Array[MultiMeshInstance3D] = []
 
 func _set_quality(level: int, save: bool) -> void:
@@ -37,11 +43,16 @@ func _set_quality(level: int, save: bool) -> void:
 	for group in highway_groups:
 		group.visibility_range_end = [275.0,365.0,460.0][quality]
 	if save:
-		var prefs := ConfigFile.new()
-		prefs.set_value("video","quality",quality)
-		prefs.save(SETTINGS)
-		layout.clear()
-		_refresh()
+		_save_settings()
+
+func _save_settings() -> void:
+	var prefs := ConfigFile.new()
+	prefs.set_value("video","quality",quality)
+	prefs.set_value("touch","one_thumb",one_thumb)
+	if prefs.save(SETTINGS)!=OK:
+		push_warning("Could not save touch settings")
+	layout.clear()
+	_refresh()
 
 
 func _ready() -> void:
@@ -55,6 +66,8 @@ func _ready() -> void:
 			var saved = prefs.get_value("video","quality",1)
 			if saved is int:
 				quality = saved
+			var mode = prefs.get_value("touch","one_thumb",false)
+			one_thumb = mode is bool and mode
 		_set_quality(quality,false)
 		Engine.max_fps = 30
 		Input.emulate_mouse_from_touch = false
@@ -125,7 +138,7 @@ func _race_buttons(roster: bool) -> void:
 func _refresh() -> void:
 	var w = job.jobs
 	var board: bool = w.menu or w.result!="" or job.story.menu or job.story.mobile
-	var state := [board,job.transfer.seated,get_tree().paused,extra,w.result!="",w.index,job.story.stage>0,job.events.active,w.page,w.menu,job.story.menu,job.story.mobile]
+	var state := [board,job.transfer.seated,get_tree().paused,w.result!="",w.index,job.story.stage>0,job.events.active,w.page,w.menu,job.story.menu,job.story.mobile]
 	if layout==state:
 		return
 	layout = state
@@ -139,9 +152,10 @@ func _refresh() -> void:
 			for i in prefs.choices.size():
 				_button(-10-i,prefs.caption(i),140+510*(i%2),25+84*(i/2),490,72)
 		_button(-3,"GRAPHICS    /    "+QUALITY[quality],650,445,490,72)
-		_button(-4,"Y   /   NIGHT CONVOY" if job.transfer.controls.pad_device>=0 else "LAN   /   NIGHT CONVOY",140,556,350,86)
-		_button(-5,"DRIVER STYLE",510,556,300,86)
-		_button(KEY_ESCAPE,"RESUME",830,556,310,86)
+		_button(-4,"Y   /   NIGHT CONVOY" if job.transfer.controls.pad_device>=0 else "LAN   /   NIGHT CONVOY",140,556,274,86)
+		_button(-5,"DRIVER STYLE",428,556,202,86)
+		_button(STICK_MODE,"STICK   /   "+("ONE THUMB" if one_thumb else "STEER ONLY"),644,556,282,86)
+		_button(KEY_ESCAPE,"RESUME",940,556,200,86)
 		return
 	_button(KEY_ESCAPE,"II",925,20,90,64)
 	if board:
@@ -181,7 +195,6 @@ func _refresh() -> void:
 		if job.car.gearbox.manual:
 			_button(KEY_K,"DOWN",999,512,120,78)
 			_button(KEY_L,"UP",1130,512,132,78)
-	_button(0,"LESS" if extra else "MORE",28,288)
 	_button(KEY_G,"GARAGE",146,288,116)
 	if w.index>=0 or job.story.stage or job.events.active!="":
 		if w.index==10:
@@ -194,19 +207,30 @@ func _refresh() -> void:
 	else:
 		_button(KEY_B,"JOBS",278,288)
 		_button(KEY_U,"RACES",396,288)
-	if extra:
-		var keys := [KEY_V,KEY_P,KEY_H,KEY_R,KEY_C,KEY_M,KEY_J,KEY_X,KEY_N,KEY_Y]
-		var names := ["TUNE","CHASE","CONVOY","RESET","VIEW","TRAFFIC","RADIO","SWITCH","SEND","DEFEND"]
-		for i in keys.size():
+	_extra_buttons()
+
+# This tray does not change driving mode. Leave active pedals and steering alone.
+func _extra_buttons() -> void:
+	var keys := [KEY_V,KEY_P,KEY_H,KEY_R,KEY_C,KEY_M,KEY_J,KEY_X,KEY_N,KEY_Y]
+	var names := ["TUNE","CHASE","CONVOY","RESET","VIEW","TRAFFIC","RADIO","SWITCH","SEND","DEFEND"]
+	_button(0,"LESS" if extra else "MORE",28,288)
+	for i in keys.size():
+		if extra:
 			_button(keys[i],names[i],274+(i%5)*114,382+(i/5)*84,106,74)
+		else:
+			buttons.erase(keys[i])
+	queue_redraw()
 
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	if buttons.has(0):
-		draw_circle(PAD,103,Color("081827bb"))
-		draw_arc(PAD,103,0,TAU,64,MINT,2,true)
-		draw_circle(PAD+stick*76,34,MINT)
-		draw_string(font,PAD+Vector2(-100,133),"STEER" if driving else "MOVE",HORIZONTAL_ALIGNMENT_CENTER,200,17,Color.WHITE)
+		if driving and one_thumb:
+			_draw_drive_stick(font)
+		else:
+			draw_circle(PAD,103,Color("081827bb"))
+			draw_arc(PAD,103,0,TAU,64,MINT,2,true)
+			draw_circle(PAD+stick*TRAVEL,34,MINT)
+			draw_string(font,PAD+Vector2(-100,133),"STEER" if driving else "MOVE",HORIZONTAL_ALIGNMENT_CENTER,200,17,Color.WHITE)
 	for key in buttons:
 		var rect: Rect2 = buttons[key][0]
 		var active := fingers.values().has(key)
@@ -215,9 +239,35 @@ func _draw() -> void:
 		draw_style_box(panel,rect)
 		draw_string(font,rect.position+Vector2(0,rect.size.y/2+7),buttons[key][1],HORIZONTAL_ALIGNMENT_CENTER,rect.size.x,20,INK if active else Color.WHITE)
 
+func _draw_drive_stick(font: Font) -> void:
+	var band := TRAVEL*PEDAL_DEAD_ZONE
+	var amber := Color("ffbc5f")
+	draw_rect(DRIVE_PAD,Color("081827de"))
+	draw_rect(DRIVE_PAD,MINT,false,2)
+	draw_rect(Rect2(PAD-Vector2(102,band),Vector2(204,2*band)),Color("294457"))
+	draw_line(PAD-Vector2(0,102),PAD+Vector2(0,102),Color("5a7488"),2)
+	draw_string(font,PAD+Vector2(-100,-68),"GAS",HORIZONTAL_ALIGNMENT_CENTER,200,17,MINT)
+	draw_string(font,PAD+Vector2(-100,86),"BRAKE",HORIZONTAL_ALIGNMENT_CENTER,200,17,amber)
+	var power: float = job.transfer.controls.touch_pedal
+	var tint := amber if power<0 else MINT
+	draw_circle(PAD+stick*TRAVEL,24,tint)
+	var text := "COAST" if power==0 else "%s  %d%%" % ["GAS" if power>0 else "BRAKE",roundi(absf(power)*100)]
+	draw_rect(READOUT,INK)
+	draw_string(font,PAD+Vector2(-100,127),text,HORIZONTAL_ALIGNMENT_CENTER,200,18,tint)
+
+func _strength(value: float,dead_zone: float) -> float:
+	return signf(value)*maxf(0,absf(value)-dead_zone)/(1.0-dead_zone)
+
 func _axis(pos: Vector2) -> void:
-	stick = ((pos-PAD)/76).limit_length()
+	var raw := (pos-PAD)/TRAVEL
+	stick = raw.limit_length()
 	var value := stick*maxf(0,(stick.length()-0.13)/0.87)/maxf(0.01,stick.length())
+	if driving and one_thumb:
+		# Independent travel lets a thumb steer at full throttle. Small sideways
+		# errors on a straight and vertical errors while coasting stay neutral.
+		stick = raw.clamp(-Vector2.ONE,Vector2.ONE)
+		value.x = _strength(stick.x,0.15)
+		job.transfer.controls.touch_pedal = _strength(-stick.y,PEDAL_DEAD_ZONE)
 	var powers := [-value.x,value.x,-value.y,value.y]
 	for i in (2 if driving else 4):
 		if powers[i]>0:
@@ -286,6 +336,9 @@ func _input(event: InputEvent) -> void:
 					job.get_parent().get_node("DriveSettings").cycle(-10-key)
 					layout.clear()
 					_refresh()
+				elif key==STICK_MODE:
+					one_thumb = not one_thumb
+					_save_settings()
 				elif key==-5:
 					job.get_parent().get_node("DriveSettings").wardrobe.show()
 				elif key==-4:
@@ -294,14 +347,17 @@ func _input(event: InputEvent) -> void:
 					_set_quality((quality+1)%3,true)
 				elif key==0:
 					extra = not extra
-					_refresh()
+					_extra_buttons()
 				elif not fingers.values().has(key):
 					fingers[event.index] = key
 					queue_redraw()
 					_key(key,true)
 				return
 		if buttons.has(0):
-			if event.position.distance_to(PAD)<126 and not fingers.values().has(-1):
+			var on_stick: bool = event.position.distance_to(PAD)<126
+			if driving and one_thumb:
+				on_stick = DRIVE_PAD.has_point(event.position)
+			if on_stick and not fingers.values().has(-1):
 				fingers[event.index] = -1
 				_axis(event.position)
 			else:

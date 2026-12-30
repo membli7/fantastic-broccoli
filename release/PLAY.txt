@@ -5,6 +5,21 @@ Keep NairobiUnderground.pck next to it with the same name. If you want a
 desktop shortcut, create one to the EXE instead of moving the EXE alone.
 No installation, account or internet connection is needed.
 
+TOUCH   /   ONE-THUMB DRIVING
+Pause with II. Tap STICK to switch from STEER ONLY to ONE THUMB.
+Resume and use the square on the left to drive. Slide up for gas,
+down to brake and sideways to steer. Hold down after stopping to
+reverse. A shorter slide gives gentler acceleration or braking.
+
+The middle band lets you steer while coasting. Slide diagonally to
+turn under power. The percentage below the square shows your stick
+input. Lift your thumb to coast. The separate pedals still work.
+Braking takes priority over gas or nitro. Release the gas to reverse.
+
+MORE and LESS keep your steering and pedals held. Pausing or leaving
+the app clears touch input. The stick setting stays on this device.
+Walking still uses the round stick.
+
 GAMEPAD   /   DRIVING AND WALKING
 Use a mapped gamepad with the Xbox button layout. Move or steer with
 the left stick. Look with the right stick and click it to change camera

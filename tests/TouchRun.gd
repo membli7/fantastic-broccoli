@@ -7,7 +7,14 @@ func _initialize() -> void:
 	await _scene()
 	transfer.controls.process_mode = Node.PROCESS_MODE_ALWAYS
 	pad = main.find_child("TouchDrive",true,false)
+	var initial_mode: bool = pad.one_thumb if pad else false
 	var ok := await _test()
+	if ok:
+		ok = await _stick_test()
+	if is_instance_valid(pad) and pad.one_thumb!=initial_mode:
+		pad.one_thumb = initial_mode
+		pad._save_settings()
+	paused = false
 	await _cleanup()
 	if ok:
 		print("TOUCH_OK")
@@ -102,6 +109,12 @@ func _test() -> bool:
 	_touch(2,Vector2.ZERO,false)
 	if Input.is_action_pressed("sprint") or not Input.is_action_pressed("move_forward"):
 		return false
+	stage = "open and close More without lifting off"
+	for i in 2:
+		await _tap(0)
+		print("More ",pad.extra," steering ",car._turn," pedal ",car._pedal," fingers ",pad.fingers)
+		if car._turn<=0 or car._pedal<=0 or not Input.is_action_pressed("move_forward"):
+			return false
 	stage = "slide from gas to brake and nitro"
 	var drag := InputEventScreenDrag.new()
 	drag.index = 1
@@ -146,3 +159,91 @@ func _test() -> bool:
 	_touch(3,pad.buttons[KEY_S][0].get_center(),true)
 	pad.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	return not Input.is_action_pressed("move_back") and pad.fingers.is_empty()
+
+func _slide_stick(offset: Vector2) -> void:
+	var drag := InputEventScreenDrag.new()
+	drag.index = 0
+	drag.position = pad.PAD+offset
+	root.push_input(drag,true)
+
+func _stick_test() -> bool:
+	stage = "stick mode and graphics saved together"
+	await _tap(KEY_ESCAPE)
+	if not pad.one_thumb:
+		await _tap(pad.STICK_MODE)
+	var quality: int = pad.quality
+	await _tap(-3)
+	await _tap(KEY_ESCAPE)
+	await _cleanup()
+	await _scene()
+	transfer.controls.process_mode = Node.PROCESS_MODE_ALWAYS
+	pad = main.find_child("TouchDrive",true,false)
+	if not pad.one_thumb or pad.quality!=(quality+1)%3:
+		return false
+	stage = "walking unaffected"
+	_touch(0,pad.PAD+Vector2(0,-76),true)
+	if not Input.is_action_pressed("move_forward") or transfer.controls.touch_pedal!=0:
+		return false
+	_touch(0,Vector2.ZERO,false)
+	await _tap(KEY_E)
+	for i in 12:
+		await physics_frame
+	if not transfer.seated:
+		return false
+	stage = "driving HUD clearance"
+	var boost = main.get_node("YardHUD").boost
+	print("Stick readout ",pad.READOUT," boost ",boost.get_global_rect())
+	if pad.READOUT.intersects(boost.get_global_rect()) or "SHIFT" in boost.text:
+		return false
+	stage = "proportional gas with independent steering"
+	var job = main.get_node("BeforeKickoff")
+	job.police.life.motorway.course_closed = true
+	job.events._place_car(Vector3(330,0.64,-500),0,false)
+	_touch(0,pad.PAD+Vector2(4,-45.6),true)
+	for i in 30:
+		await physics_frame
+	print("Stick at 60% travel, pedal ",car._pedal," steer ",car._turn)
+	if absf(car._pedal-0.5)>0.01 or car._turn!=0:
+		return false
+	_slide_stick(Vector2(-76,-76))
+	for i in 15:
+		await physics_frame
+	if car._turn> -0.8 or car._pedal!=1:
+		return false
+	stage = "coast band"
+	_slide_stick(Vector2(40,10))
+	for i in 8:
+		await physics_frame
+	if car._turn<=0 or car._pedal!=0:
+		return false
+	stage = "partial brake and nitro overlap"
+	_slide_stick(Vector2(0,45.6))
+	_touch(1,pad.buttons[KEY_SHIFT][0].get_center(),true)
+	for i in 8:
+		await physics_frame
+	if absf(car._pedal+0.5)>0.01 or car.boosting or not transfer.controls.hold_stop:
+		return false
+	_touch(0,Vector2.ZERO,false)
+	for i in 8:
+		await physics_frame
+	if not car.boosting or car._pedal<=0 or transfer.controls.hold_stop:
+		return false
+	_touch(1,Vector2.ZERO,false)
+	stage = "focus and pause release all axes"
+	_touch(0,pad.PAD+Vector2(60,-76),true)
+	pad.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	if transfer.controls.touch_pedal!=0 or Input.is_action_pressed("move_right"):
+		return false
+	_touch(0,pad.PAD+Vector2(0,-76),true)
+	await _tap(KEY_ESCAPE)
+	if not paused or transfer.controls.touch_pedal!=0 or not pad.fingers.is_empty():
+		return false
+	await _tap(pad.STICK_MODE)
+	for i in 2:
+		await _tap(-3)
+	await _tap(KEY_ESCAPE)
+	_touch(0,pad.PAD+Vector2(0,-76),true)
+	for i in 6:
+		await physics_frame
+	_touch(0,Vector2.ZERO,false)
+	return not pad.one_thumb and car._pedal==0 and pad.quality==quality
