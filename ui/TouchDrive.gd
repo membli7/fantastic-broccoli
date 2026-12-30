@@ -107,6 +107,21 @@ func _process(_dt: float) -> void:
 func _button(key: int,label: String,x: int,y: int,w:=108,h:=72) -> void:
 	buttons[key] = [Rect2(x,y,w,h),label]
 
+func _race_buttons(roster: bool) -> void:
+	var names := ["ZURI","KAMAU","AMANI","SOLO","MANAGE"] if roster else ["RIVAL","CAR","STAKE","CREW","FRONT ROW"]
+	for i in names.size():
+		if i==4 and not roster and job.jobs.race.league.partner<0:
+			continue
+		_button(KEY_1+i,"%d   %s" % [i+1,names[i]],26,114+i*86,202,76)
+	_button(KEY_Q,"BACK",26,550,202)
+	_button(KEY_V,"TUNE",1050,186,208)
+	_button(KEY_B,"CLOSE",1050,276,208)
+	# Selecting a driver and committing a wager must never share a hit target.
+	if roster:
+		_button(KEY_ENTER,"SELECT",1050,380,208,86)
+	else:
+		_button(KEY_ENTER,"START RACE",1050,500,208,86)
+
 func _refresh() -> void:
 	var w = job.jobs
 	var board: bool = w.menu or w.result!="" or job.story.menu or job.story.mobile
@@ -131,9 +146,17 @@ func _refresh() -> void:
 	_button(KEY_ESCAPE,"II",925,20,90,64)
 	if board:
 		if w.result!="":
+			if w.index==10:
+				if not w.race.personal:
+					_button(KEY_B,"RACE BOARD",418,530,210)
+				_button(KEY_Q,"LEAVE",535 if w.race.personal else 650,530,210)
+				return
 			_button(KEY_T,"RETRY",395,510,150)
 			_button(KEY_B,"BOARD",566,510,150)
 			_button(KEY_Q,"LEAVE",737,510,150)
+			return
+		if w.menu and w.page in [5,6]:
+			_race_buttons(w.page==6)
 			return
 		for i in (8 if w.menu and w.page==4 else 7):
 			_button(KEY_1+i,str(i+1),26+(i%2)*108,188+(i/2)*90,96,80)
@@ -161,10 +184,13 @@ func _refresh() -> void:
 	_button(0,"LESS" if extra else "MORE",28,288)
 	_button(KEY_G,"GARAGE",146,288,116)
 	if w.index>=0 or job.story.stage or job.events.active!="":
-		_button(KEY_T,"RETRY",278,288)
-		_button(KEY_Q,"LEAVE",396,288)
 		if w.index==10:
-			_button(KEY_F,"CREW",514,288)
+			_button(KEY_Q,"FORFEIT",278,288,138)
+			if w.race.league.mate:
+				_button(KEY_F,"CREW",430,288)
+		else:
+			_button(KEY_T,"RETRY",278,288)
+			_button(KEY_Q,"LEAVE",396,288)
 	else:
 		_button(KEY_B,"JOBS",278,288)
 		_button(KEY_U,"RACES",396,288)
@@ -250,6 +276,10 @@ func _input(event: InputEvent) -> void:
 		if not event.pressed or event.canceled:
 			_release(event.index)
 			return
+		job.transfer.controls.pad_device = -1
+		# A previous tap can change boards before the next rendered frame.
+		if job.jobs.menu and job.jobs.page in [5,6]:
+			_refresh()
 		for key in buttons:
 			if buttons[key][0].has_point(event.position):
 				if key<=-10:

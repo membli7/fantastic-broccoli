@@ -197,13 +197,93 @@ func grid_key() -> String:
 func pad_radio() -> bool:
 	return job.transfer.controls.pad_device>=0 and ((menu and page==0) or index in RADIO_JOBS)
 
+func pad_races() -> bool:
+	return job.transfer.controls.pad_device>=0 and ((menu and page in [5,6]) or index==10)
+
+func race_control(key: String, pad: String, touch: String) -> String:
+	if pad_races():
+		return pad
+	return touch if job.get_parent().get_node("DriveSettings").mobile else key
+
+func _open_races() -> void:
+	page = 5
+	menu = true
+	race.ride = auction.selected
+	race.bet = 0
+	race.message = ""
+
+func _open_roster() -> void:
+	page = 6
+	race.league.choice = maxi(0,race.league.partner)
+	race.league.notice = ""
+
+func _select_partner() -> void:
+	if race.league.select_driver(job):
+		page = 5
+		race.message = ""
+
+func _forfeit_race() -> void:
+	if race.forfeit>0:
+		command = "forfeit"
+	race.forfeit = 3
+
+func _race_pad(event: InputEventJoypadButton) -> bool:
+	if index==10:
+		if result!="":
+			if event.is_action("pad_leave") or event.is_action("pad_pulse"):
+				command = "close"
+			elif event.is_action("pad_races") and not race.personal:
+				command = "board"
+			else:
+				return false
+		elif event.is_action("pad_leave"):
+			_forfeit_race()
+		elif event.is_action("pad_pulse") and running():
+			race.league.call_boost(self)
+		else:
+			return false
+	elif page==6:
+		if event.is_action("pad_pulse") or event.is_action("pad_leave"):
+			page = 5
+		elif event.is_action("pad_confirm"):
+			_select_partner()
+		elif event.is_action("pad_jobs") or event.is_action("pad_next"):
+			var step := -1 if event.is_action("pad_jobs") else 1
+			race.league.choice = posmod(race.league.choice+1+step,4)-1
+			race.league.notice = ""
+		else:
+			return false
+	else:
+		if event.is_action("pad_pulse") or event.is_action("pad_leave"):
+			command = "close"
+		elif event.is_action("pad_jobs"):
+			race.cycle(self,0)
+		elif event.is_action("pad_next"):
+			race.cycle(self,1)
+		elif event.is_action("handbrake"):
+			race.cycle(self,2)
+		elif event.is_action("interact"):
+			_open_roster()
+		elif event.is_action("gear_down") and race.league.partner>=0:
+			race.league.lead = not race.league.lead
+		elif event.is_action("gear_up"):
+			# Keep starting a wager separate from A to confirm a recruit.
+			command = "race"
+		else:
+			return false
+	return true
+
 func _pad_action(event: InputEventJoypadButton) -> bool:
 	if duel and event.is_action("pad_pulse"):
 		duel.trigger = event.pressed
 		return true
 	if not event.pressed or command!="":
 		return false
-	if menu and page==0:
+	if index==10 or (menu and page in [5,6]):
+		return _race_pad(event)
+	if event.is_action("pad_races") and can_open():
+		_open_races()
+	elif menu and page==0:
 		if event.is_action("pad_jobs") or event.is_action("pad_next"):
 			radio_cursor = posmod(radio_cursor+(-1 if event.is_action("pad_jobs") else 1),RADIO_JOBS.size())
 		elif event.is_action("pad_confirm"):
@@ -231,10 +311,16 @@ func _pad_action(event: InputEventJoypadButton) -> bool:
 func _input(event: InputEvent) -> void:
 	# TouchDrive translates finger events into keys. Modal boards must let
 	# presses and releases reach it even when their key branch consumes input.
-	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+	if event is InputEventScreenTouch or event is InputEventScreenDrag or event.is_action("pause_game"):
 		return
 	if get_tree().paused or job.transfer.ticket or not job.initialized or job.story.mobile:
 		return
+	# Lock the selected car, crew and wager until the physics tick accepts entry.
+	if command=="race" and (event is InputEventKey or event is InputEventJoypadButton) and event.pressed:
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and pad_races():
+		job.transfer.controls.pad_device = -1
 	if event.is_action_pressed("quick_grid") and command=="":
 		command = grid_action()
 		if command!="":
@@ -260,11 +346,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_U and auction.lot<0 and page<4 and (menu or can_open()):
-		page = 5
-		menu = true
-		race.ride = auction.selected
-		race.bet = 0
-		race.message = ""
+		_open_races()
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_V and auction.lot<0 and page!=4 and (menu or can_open()):
@@ -302,9 +384,7 @@ func _input(event: InputEvent) -> void:
 						ops.target = district
 						break
 		elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_ENTER:
-			if race.league.select_driver(job):
-				page = 5
-				race.message = ""
+			_select_partner()
 		else:
 			for i in 4:
 				if event.is_action_pressed("shop_"+str(i+1)):
@@ -314,9 +394,7 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed("event_leave"):
 			page = 0
 		elif event.is_action_pressed("shop_4"):
-			page = 6
-			race.league.choice = maxi(0,race.league.partner)
-			race.league.notice = ""
+			_open_roster()
 		elif event.is_action_pressed("shop_5") and race.league.partner>=0:
 			race.league.lead = not race.league.lead
 		elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_ENTER:
@@ -350,9 +428,7 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("night_jobs") and (menu or can_open()):
 		command = "close" if menu else "open"
 	elif index==10 and result=="" and event.is_action_pressed("event_leave"):
-		if race.forfeit>0:
-			command = "forfeit"
-		race.forfeit = 3
+		_forfeit_race()
 	elif busy() and event.is_action_pressed("event_leave"):
 		command = "close"
 	elif index>=0 and index!=10 and event.is_action_pressed("event_retry"):
@@ -724,7 +800,7 @@ func status() -> String:
 	if launch:
 		return "A2 LAUNCH   /   400 m   /   "+("View" if pad_radio() else "Q")+" Leave\n"+(launch.line if countdown>0 else goal)
 	var header := "%s    /    %.1f s    /    " % [TITLES[index].to_upper(),LIMITS[index]-time]
-	header += "Q Forfeit" if index==10 else "T Retry   Q Leave"
+	header += race_control("Q twice to forfeit","View twice to forfeit","Tap Forfeit twice") if index==10 else "T Retry   Q Leave"
 	if pad_radio():
 		header = "%s    /    %.1f s    /    View Leave" % [TITLES[index].to_upper(),LIMITS[index]-time]
 	return header+"\n"+goal+("\n"+ticker if ttl>0 else "")

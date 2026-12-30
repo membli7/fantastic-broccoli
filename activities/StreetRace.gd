@@ -338,7 +338,7 @@ func tick(w, dt: float) -> void:
 	w.meter = ("1ST" if you>=them else "2ND")+"   /   %d m %s" % [roundi(absf(you-them)),"ahead" if you>=them else "behind"]
 	w.goal = "%s   /   %d m to %s" % [Driver.CREWS[crew],ceili(split(gate)-you),"finish" if gate==2 else "split "+str(gate+1)]
 	if forfeit>0:
-		w.goal = "Press Q again to forfeit this race"
+		w.goal = "Press %s again to forfeit this race" % w.race_control("Q","View","Forfeit")
 	var yours := INF
 	if you>=split(gate):
 		yours = crossing(0,split(gate),you)

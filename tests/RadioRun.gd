@@ -3,7 +3,11 @@ extends "res://tests/PadRun.gd"
 func _initialize() -> void:
 	slot = "user://radio-pad-%d.json" % OS.get_process_id()
 	await _load_drive()
-	var ok := await _radio_test()
+	var ok := await _stakes()
+	if ok:
+		ok = await _radio_test()
+	if ok:
+		ok = await _finish_stakes()
 	if not ok:
 		push_error("Radio failed at %s, job %d, row %d, %s" % [stage,job.jobs.index,job.jobs.radio_cursor,job.jobs.summary])
 	paused = false
@@ -102,3 +106,108 @@ func _radio_test() -> bool:
 		return false
 	await _press_pad(JOY_BUTTON_B)
 	return transfer.seated and not w.busy() and job.ksh==800 and job.reputation==10
+
+func _stakes() -> bool:
+	var w = job.jobs
+	var r = w.race
+	stage = "race board on foot"
+	await _press_pad(JOY_BUTTON_DPAD_LEFT)
+	if not w.menu or w.page!=5 or r.bet!=0:
+		return false
+	stage = "pause on the race board"
+	_tap_pad(JOY_BUTTON_START)
+	if not paused:
+		return false
+	_tap_pad(JOY_BUTTON_START)
+	await _press_pad(JOY_BUTTON_DPAD_UP)
+	if r.crew!=1:
+		return false
+	for i in 2:
+		await _press_pad(JOY_BUTTON_DPAD_UP)
+	await _press_pad(JOY_BUTTON_X)
+	await _press_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	if r.crew!=0 or w.index!=-1 or r.message.is_empty() or job.ksh!=0:
+		return false
+	await _press_pad(JOY_BUTTON_B)
+	if w.busy():
+		return false
+	stage = "roster wrap, cancel and confirm"
+	await _press_pad(JOY_BUTTON_DPAD_LEFT)
+	if r.bet!=0:
+		return false
+	await _press_pad(JOY_BUTTON_Y)
+	await _press_pad(JOY_BUTTON_DPAD_UP)
+	if w.page!=6 or r.league.choice!=-1:
+		return false
+	await _press_pad(JOY_BUTTON_B)
+	await _press_pad(JOY_BUTTON_Y)
+	_tap_pad(JOY_BUTTON_A)
+	await _press_pad(JOY_BUTTON_A)
+	if w.page!=5 or not w.menu or r.league.partner!=0:
+		return false
+	await _press_pad(JOY_BUTTON_LEFT_SHOULDER)
+	if not r.league.lead:
+		return false
+	stage = "crew start and boost"
+	await _press_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	if w.index!=10 or not r.league.mate or not transfer.seated:
+		return false
+	await _press_pad(JOY_BUTTON_B)
+	if r.league.used:
+		return false
+	await _ticks(182)
+	await _press_pad(JOY_BUTTON_B)
+	if not r.league.used or not "View" in w.status():
+		return false
+	stage = "forfeit guard and return on foot"
+	await _press_pad(JOY_BUTTON_BACK)
+	if w.result!="" or r.forfeit<=0:
+		return false
+	await _press_pad(JOY_BUTTON_BACK)
+	if w.result!="RACE LOST":
+		return false
+	await _press_pad(JOY_BUTTON_DPAD_LEFT)
+	if w.page!=5 or not w.menu:
+		return false
+	await _press_pad(JOY_BUTTON_Y)
+	await _press_pad(JOY_BUTTON_DPAD_UP)
+	await _press_pad(JOY_BUTTON_A)
+	if r.league.partner!=-1:
+		return false
+	await _press_pad(JOY_BUTTON_B)
+	print("Controller crew grid, boost, forfeit and solo selection passed")
+	return not transfer.seated and not w.busy()
+
+func _finish_stakes() -> bool:
+	var w = job.jobs
+	var r = w.race
+	stage = "controller car choice and single wager"
+	w.auction.owned = 9
+	await _press_pad(JOY_BUTTON_DPAD_LEFT)
+	await _press_pad(JOY_BUTTON_DPAD_DOWN)
+	if r.ride!=3:
+		return false
+	await _press_pad(JOY_BUTTON_X)
+	_tap_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	await _press_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	if w.index!=10 or car.model!=3 or job.ksh!=700:
+		return false
+	stage = "controller Bridge Sprint finish"
+	_axis(JOY_AXIS_TRIGGER_RIGHT,1)
+	_button(JOY_BUTTON_A,true)
+	for i in 3500:
+		await physics_frame
+		if w.result!="":
+			break
+		if w.running():
+			var steer: float = (r.CENTER[0]-car.position.x)*0.036-car.linear_velocity.x*0.027+car.angular_velocity.y*0.19
+			var stick := clampf(steer/car.steering_range(car.forward_speed()),-1,1)
+			_axis(JOY_AXIS_LEFT_X,signf(stick)*0.16+stick*0.84)
+	_axis(JOY_AXIS_LEFT_X,0)
+	_axis(JOY_AXIS_TRIGGER_RIGHT,0)
+	_button(JOY_BUTTON_A,false)
+	print("Controller Bridge ",w.result," at ms ",r.gate_times," KSh ",job.ksh," ",w.summary)
+	if w.result!="RACE WON" or r.gate_times.size()!=3 or r.times[0]!=r.gate_times.back() or job.ksh!=1050:
+		return false
+	await _press_pad(JOY_BUTTON_B)
+	return transfer.seated and not w.busy() and car.model==0

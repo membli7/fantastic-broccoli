@@ -41,6 +41,41 @@ func _test() -> bool:
 	_touch(0,Vector2.ZERO,false)
 	if Input.is_action_pressed("move_forward"):
 		return false
+	stage = "Night Stakes crew confirmation"
+	await _tap(KEY_U)
+	if not w.menu or w.page!=5:
+		return false
+	w.job.ksh = 200
+	await _tap(KEY_3)
+	await _tap(KEY_4)
+	await _tap(KEY_1)
+	var confirm: Vector2 = pad.buttons[KEY_ENTER][0].get_center()
+	for i in 2:
+		_touch(7,confirm,true)
+		_touch(7,confirm,false)
+	for i in 5:
+		await process_frame
+	print("Two crew confirmation taps, page ",w.page," job ",w.index," crew ",w.race.league.partner)
+	if w.index==10 or w.job.ksh!=200 or w.race.bet!=1 or w.page!=5 or w.race.league.partner!=0 or pad.buttons[KEY_ENTER][0].has_point(confirm):
+		return false
+	stage = "Night Stakes forfeit and board"
+	var start: Vector2 = pad.buttons[KEY_ENTER][0].get_center()
+	_touch(7,start,true)
+	_touch(7,start,false)
+	# Another finger hits Stake before physics accepts Start Race.
+	await _tap(KEY_3)
+	if w.index!=10 or w.job.ksh!=100 or pad.buttons.has(KEY_T) or not pad.buttons.has(KEY_F):
+		return false
+	await _tap(KEY_Q)
+	if w.result!="" or w.race.forfeit<=0:
+		return false
+	await _tap(KEY_Q)
+	if w.result!="RACE LOST" or pad.buttons.has(KEY_T):
+		return false
+	await _tap(KEY_B)
+	if not w.menu or w.page!=5:
+		return false
+	await _tap(KEY_B)
 	stage = "territories"
 	await _tap(KEY_B)
 	if not w.menu:

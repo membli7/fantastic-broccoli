@@ -119,7 +119,7 @@ func call_boost(w) -> void:
 			body.restore_tyres()
 		body.nitro = 1
 		body.nitro_depleted = false
-	w._flash(NAMES[partner]+"   /   "+SKILL[partner]+"   /   Shift + W")
+	w._flash(NAMES[partner]+"   /   "+SKILL[partner]+"   /   "+w.race_control("Shift + W","RT + A","NITRO"))
 
 func tick(w, race, dt: float, you: float, them: float, player_crossing: float) -> void:
 	boost_time = maxf(0,boost_time-dt)
@@ -154,7 +154,7 @@ func tick(w, race, dt: float, you: float, them: float, player_crossing: float) -
 			w._flash("%s scored gate %d" % [["You",Driver.CREWS[race.crew],NAMES[partner],"Rival wing"][first],scored])
 	w.meter = "CREW   %d  –  %d   %s" % [team_points,rival_points,Driver.CREWS[race.crew]]
 	var gap := roundi(ally-you)
-	w.goal += "\n%s  %+d m   /   " % [NAMES[partner],gap]+("Boost used" if used else "F   %s   /   %d m" % [SKILL[partner],reach()])
+	w.goal += "\n%s  %+d m   /   " % [NAMES[partner],gap]+("Boost used" if used else "%s   %s   /   %d m" % [w.race_control("F","B","CREW"),SKILL[partner],reach()])
 	if race.gate==3:
 		w.time -= dt*(1.0-player_crossing)
 		var win := team_points>=2

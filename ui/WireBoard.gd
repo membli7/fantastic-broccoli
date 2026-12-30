@@ -198,11 +198,17 @@ func _draw() -> void:
 		if jobs.result=="":
 			if i==10 and jobs.race.league.mate:
 				_text(32,99,"First car through each gate earns one point. Take two and finish.",19,PAPER)
-				_text(32,136,"F within %d m   /   Refill both tanks + %s" % [jobs.race.league.reach(),jobs.race.league.SKILL[jobs.race.league.partner]],17,MUTED)
+				_text(32,136,"%s within %d m   /   Refill both tanks + %s" % [jobs.race_control("F","B","CREW"),jobs.race.league.reach(),jobs.race.league.SKILL[jobs.race.league.partner]],17,MUTED)
 			else:
 				_text(32,99,BRIEFS[i],20,PAPER)
-				_text(32,136,pad_tip(i) if jobs.pad_radio() else TIPS[i],18,MUTED)
-			_text(32,195,"Q again to forfeit" if i==10 and jobs.race.forfeit>0 else "START IN   %d" % ceili(jobs.countdown),23,TEAL)
+				var tip: String = pad_tip(i) if jobs.pad_radio() else TIPS[i]
+				if i==10:
+					tip = tip.replace("Q twice",jobs.race_control("Q","View","Tap Forfeit")+" twice")
+				_text(32,136,tip,18,MUTED)
+			var start := "START IN   %d" % ceili(jobs.countdown)
+			if i==10 and jobs.race.forfeit>0:
+				start = jobs.race_control("Q","View","Forfeit")+" again to forfeit"
+			_text(32,195,start,23,TEAL)
 		else:
 			_text(32,93,jobs.result,23,TEAL if jobs.result=="FINISH" or jobs.result.ends_with("COMPLETE") or jobs.result=="RACE WON" else GOLD)
 			var lines: PackedStringArray = jobs.summary.split("\n")
@@ -214,7 +220,9 @@ func _draw() -> void:
 			if jobs.pad_radio():
 				actions = "A   Retry          D-pad up   Jobs          View   Return to garage"
 			if i==10:
-				actions = "Q   Return to your starting point" if jobs.race.personal else "B   Race board          Q   Return to garage"
+				actions = jobs.race_control("Q","B","Leave")+("   Return to your starting point" if jobs.race.personal else "   Return to garage")
+				if not jobs.race.personal:
+					actions = jobs.race_control("B   Race board","D-pad left   Race board","Race board")+"          "+actions
 			if slip:
 				_sector_card()
 			elif gates:
@@ -409,11 +417,11 @@ func _roster() -> void:
 		draw_rect(Rect2(26,y,718,59),Color("174047") if pick==i else Color("102737"))
 		if pick==i:
 			draw_rect(Rect2(26,y,4,59),TEAL)
-		_text(44,y+35,str(i+1),19,TEAL)
+		_text(44,y+35,(">" if pick==i else "") if jobs.pad_races() else str(i+1),19,TEAL)
 		var loan: int = jobs.ops.loan[i]
 		var model: int = loan if loan>=0 else league.CARS[i]
 		_text(83,y+25,"%s    /    %s    /    LV %d" % [league.NAMES[i],jobs.car.MODELS[model],jobs.ops.level[i]],17,PAPER)
-		_text(83,y+47,league.STYLE[i],14,MUTED)
+		_text(83,y+47,league.STYLE[i].replace(" F "," "+jobs.race_control("F","B","CREW")+" "),14,MUTED)
 		var price := "KSh %d" % league.FEES[i] if league.FEES[i] else "Free"
 		var state := ("Active" if league.partner==i else "Recruited") if hired else price
 		if jobs.ops.away(i):
@@ -439,7 +447,9 @@ func _roster() -> void:
 	if pick>=0:
 		prompt = ("Select " if league.roster & (1<<pick) else "Recruit ")+league.NAMES[pick]+" for 2v2"
 	_text(33,410,league.notice if league.notice else prompt,18,GOLD)
-	_text(33,465,"1–3   Driver      4   Solo      5   Manage      Enter   Confirm      Q   Back",17,PAPER)
+	_text(33,465,jobs.race_control("1–3   Driver      4   Solo      5   Manage      Enter   Confirm      Q   Back",
+		"D-pad up / down   Driver or solo       A   Confirm       B   Back",
+		"Choose a driver or Solo, then tap Select."),17,PAPER)
 
 func _race() -> void:
 	var r = jobs.race
@@ -451,15 +461,15 @@ func _race() -> void:
 	_text(590,47,"KSh %d" % jobs.job.ksh,18,GOLD)
 	draw_rect(Rect2(26,76,360,237),Color("112939"))
 	draw_rect(Rect2(26,76,360,4),color)
-	_text(44,111,"2    "+jobs.car.MODELS[r.ride].to_upper(),18,PAPER)
+	_text(44,111,("Down    " if jobs.pad_races() else "2    ")+jobs.car.MODELS[r.ride].to_upper(),18,PAPER)
 	if showroom and shown==r.ride:
 		draw_texture_rect(showroom.get_texture(),Rect2(29,113,354,184),false)
 	if team:
-		_text(45,302,"5    Front row   /   "+(r.league.NAMES[r.league.partner] if r.league.lead else "You"),16,TEAL)
-	_text(410,101,"1    "+r.Driver.CREWS[c],22,color)
+		_text(45,302,("LB    " if jobs.pad_races() else "5    ")+"Front row   /   "+(r.league.NAMES[r.league.partner] if r.league.lead else "You"),16,TEAL)
+	_text(410,101,("Up    " if jobs.pad_races() else "1    ")+r.Driver.CREWS[c],22,color)
 	_text(410,133,r.ROUTES[c],18,PAPER)
 	_text(410,161,"%d m    /    " % r.LENGTH[c]+("Best %.2f s" % (r.times[c]/1000.0) if r.times[c] else "No time yet"),16,MUTED)
-	_text(410,205,"3    "+r.stake_text(jobs),18,GOLD)
+	_text(410,205,("X    " if jobs.pad_races() else "3    ")+r.stake_text(jobs),18,GOLD)
 	var reward := "KSh %d" % r.winnings(jobs)
 	if cash<0 and r.winnings(jobs)==0:
 		reward = jobs.car.MODELS[r.PRIZE[c]]
@@ -483,8 +493,13 @@ func _race() -> void:
 		hint = "Your last car is protected. Choose free entry or a cash wager."
 	_text(31,348,warning,17,GOLD if cash else PAPER)
 	_text(31,386,r.message if r.message else hint,16,MUTED)
-	_text(31,429,"1   Rival       2   Car       3   Stake       4   Recruit / select teammate",16,MUTED)
-	_text(31,471,"3   Change stake          Q   Board          B   Close" if locked else "Enter   Confirm & race          Q   Board          B   Close",18,PAPER)
+	_text(31,429,jobs.race_control("1   Rival       2   Car       3   Stake       4   Recruit / select teammate",
+		"D-pad up   Rival      Down   Car      X   Stake      Y   Crew"+("      LB   Front row" if team else ""),
+		"Tap Crew to recruit a driver or choose Solo."),16,MUTED)
+	var start: String = jobs.race_control("Enter   Confirm & race","RB   Confirm & race","Start Race   Confirm entry")
+	if locked:
+		start = jobs.race_control("3","X","Stake")+"   Change stake"
+	_text(31,471,start+jobs.race_control("          Q   Board          B   Close","          B   Close","          Back   Jobs"),18,PAPER)
 
 func _workshop() -> void:
 	var car = jobs.car

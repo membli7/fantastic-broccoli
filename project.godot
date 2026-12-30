@@ -159,6 +159,10 @@ quick_grid={
 "events": [Object(InputEventKey,"physical_keycode":90),
 Object(InputEventJoypadButton,"device":-1,"button_index":14)]
 }
+pad_races={
+"deadzone": 0.5,
+"events": [Object(InputEventJoypadButton,"device":-1,"button_index":13)]
+}
 pad_jobs={
 "deadzone": 0.5,
 "events": [Object(InputEventJoypadButton,"device":-1,"button_index":11)]

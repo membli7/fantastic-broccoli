@@ -313,7 +313,7 @@ func _display() -> void:
 		marker.hide()
 	elif jobs.can_open():
 		if transfer.controls.pad_device>=0:
-			caption += "\nD-pad up   /   Radio jobs, drone duel and races"
+			caption += "\nD-pad up   Radio jobs     •     D-pad left   Night Stakes"
 		else:
 			caption += "\n[B] Jobs • Heists • Auctions    [V] Workshop    [U] Street races"
 		if jobs.grid_action()=="queue":

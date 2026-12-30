@@ -30,6 +30,22 @@ RT to drive and hold B to fire when locked. Dodge the striped lane.
 Press View / Back to leave a Radio event. On the results screen,
 press A to retry or D-pad up to return to the list.
 
+GAMEPAD AND TOUCH   /   NIGHT STAKES
+At Junction Garage, press D-pad left to open Night Stakes. D-pad up
+changes the rival, down changes your car and X cycles the stake.
+Y opens Crew. Use up or down to choose a driver or Solo, A to confirm
+and B to go back. Check the recruitment price before confirming.
+LB swaps the front row in team races. Check your stake and territory
+before pressing RB to start. B closes the board.
+
+During a team race, press B within range for your partner's boost.
+Press View twice to forfeit. At the result press D-pad left to reopen
+the race board or B to leave. Personal defences only offer Leave.
+
+On touch, tap Races and use the labelled controls. Select confirms
+your crew choice. Start Race commits the wager. Tap Crew to call
+for help during a team race. Tap Forfeit twice to withdraw.
+
 GAMEPAD   /   NIGHT CONVOY
 Press Start to pause, then Y to open LAN. Host is selected first.
 Press A to host or move left with the D-pad to enter the host's IPv4
