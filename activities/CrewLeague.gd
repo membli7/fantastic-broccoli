@@ -25,7 +25,6 @@ var mate_points := 0
 var boost_time := 0.0
 var used := false
 var defending := false
-var previous := []
 
 func reach() -> int:
 	return 140 if partner==2 else 65
@@ -73,7 +72,6 @@ func setup(w, race, road: Curve2D, yaw: float) -> void:
 	mate_points = 0
 	used = false
 	boost_time = 0
-	previous = [-10.0,0.0,0.0,-10.0] if lead else [0.0,0.0,-10.0,-10.0]
 	var mid: float = race.CENTER[race.crew]
 	var z: float = -race.GRID[race.crew]+10*race.direction
 	var loan: int = w.ops.loan[partner]
@@ -123,7 +121,7 @@ func call_boost(w) -> void:
 		body.nitro_depleted = false
 	w._flash(NAMES[partner]+"   /   "+SKILL[partner]+"   /   Shift + W")
 
-func tick(w, race, dt: float, you: float, them: float) -> void:
+func tick(w, race, dt: float, you: float, them: float, player_crossing: float) -> void:
 	boost_time = maxf(0,boost_time-dt)
 	if partner==0 and boost_time>3:
 		for body in [mate.body,w.car]:
@@ -134,20 +132,18 @@ func tick(w, race, dt: float, you: float, them: float) -> void:
 	race.drive_ai(w,mate,ally,[0.015,0.38,0.69][partner],boost_time>0)
 	race.drive_ai(w,wing,enemy,[0.38,0.045,0.52][race.crew])
 	var distances := [you,them,ally,enemy]
-	var bodies := [w.car,race.rival.body,mate.body,wing.body]
 	# Compare interpolated crossing times so the physics order cannot decide a split.
 	if scored<3:
 		var first := -1
 		var earliest := 2.0
 		var line: float = race.split(scored)
 		for i in 4:
-			if distances[i]<line or previous[i]>=line or absf(bodies[i].position.x-race.CENTER[race.crew])>5:
-				continue
-			var fraction: float = (line-previous[i])/(distances[i]-previous[i])
+			var fraction: float = race.crossing(i,line,distances[i])
 			if fraction<earliest:
 				earliest = fraction
 				first = i
 		if first>=0:
+			race.record_gate(first,w.time,dt,earliest)
 			scored += 1
 			if first==2:
 				mate_points += 1
@@ -156,11 +152,11 @@ func tick(w, race, dt: float, you: float, them: float) -> void:
 			else:
 				rival_points += 1
 			w._flash("%s scored gate %d" % [["You",Driver.CREWS[race.crew],NAMES[partner],"Rival wing"][first],scored])
-	previous = distances
 	w.meter = "CREW   %d  –  %d   %s" % [team_points,rival_points,Driver.CREWS[race.crew]]
 	var gap := roundi(ally-you)
 	w.goal += "\n%s  %+d m   /   " % [NAMES[partner],gap]+("Boost used" if used else "F   %s   /   %d m" % [SKILL[partner],reach()])
 	if race.gate==3:
+		w.time -= dt*(1.0-player_crossing)
 		var win := team_points>=2
 		var outcome := "secured" if win else "lost"
 		w._finish(win,"%s %s   /   %d – %d   /   %.2f s" % [ZONES[race.crew],outcome,team_points,rival_points,w.time])

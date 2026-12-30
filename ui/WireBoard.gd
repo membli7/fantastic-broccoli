@@ -11,7 +11,7 @@ const BRIEFS := [
 	"Deliver to the clinic or risk a chase for the broker.",
 	"Meet Nia, identify the right case and get back to your car.",
 	"Sync with Nia, recover the missing tapes and escape on A2.",
-	"Beat the rival through both mint gates and the gold finish.",
+	"Pass both mint gates. Be first through the gold finish.",
 	"Protect two fragile deliveries on A1. Stop at both arches.",
 	"Cross three A2 speed traps inside the marked speed bands.",
 	"Weave through six narrow gates on A1. Watch for patrols.",
@@ -126,7 +126,8 @@ func _draw() -> void:
 		return
 	draw_rect(Rect2(Vector2.ZERO,size),Color("00081188"))
 	var slip: bool = jobs.launch!=null and jobs.launch.finish>0 and jobs.result=="FINISH"
-	var h := 504 if jobs.menu else (296 if slip else 232)
+	var gates: bool = jobs.index==10 and jobs.result!="" and not jobs.race.gate_winners.is_empty()
+	var h := 504 if jobs.menu else (296 if slip or gates else 232)
 	draw_set_transform((size-Vector2(770,h))*0.5)
 	draw_style_box(card,Rect2(0,0,770,h))
 	for i in 17:
@@ -216,7 +217,32 @@ func _draw() -> void:
 				actions = "Q   Return to your starting point" if jobs.race.personal else "B   Race board          Q   Return to garage"
 			if slip:
 				_sector_card()
-			_text(32,273 if slip else 201,actions,17,MUTED)
+			elif gates:
+				_gate_board(true)
+			_text(32,273 if slip or gates else 201,actions,17,MUTED)
+
+func _gate_board(results: bool) -> void:
+	var race = jobs.race
+	for i in 3:
+		var winner: int = race.gate_winners[i] if i<race.gate_winners.size() else -1
+		var nameplate := "—"
+		match winner:
+			0: nameplate = "YOU"
+			1: nameplate = "RIVAL 1" if race.league.partner>=0 else "RIVAL"
+			2: nameplate = race.league.NAMES[race.league.partner].to_upper()
+			3: nameplate = "RIVAL 2"
+		var tint := MUTED if winner<0 else (TEAL if winner in [0,2] else GOLD)
+		if results:
+			var x := 32+i*236
+			draw_rect(Rect2(x,192,226,56),Color("11283a"))
+			var label := "FINISH" if i==2 else "SPLIT "+str(i+1)
+			_text(x+12,214,label+"   /   "+nameplate,16,tint)
+			var stamp := "%.3f s" % (race.gate_times[i]/1000.0) if winner>=0 else "Unclaimed"
+			_text(x+12,239,stamp,18,PAPER)
+		else:
+			var x := 6+i*98
+			draw_rect(Rect2(x,30,92,25),Color("11283a"))
+			draw_string(ThemeDB.fallback_font,Vector2(x,49),str(i+1)+"  "+nameplate,HORIZONTAL_ALIGNMENT_CENTER,92,14,tint)
 
 func _sector_card() -> void:
 	var run = jobs.launch
@@ -611,6 +637,9 @@ func _meter() -> void:
 			var cue := "CLOSE   /   Lift or pass" if danger else "DRAFT   /   Drag -%d%%" % roundi(cut*100)
 			draw_rect(Rect2(0,62,300,43),Color("061522e6"))
 			draw_string(ThemeDB.fallback_font,Vector2(0,88),cue,HORIZONTAL_ALIGNMENT_CENTER,300,17,GOLD if danger else TEAL)
+		_gate_board(false)
+		draw_rect(Rect2(6,57,288*clampf(fraction,0,1),3),tint)
+		return
 	if jobs.weave:
 		# Keep the comparison above the touch buttons at y=288.
 		var gap := weave_gap()

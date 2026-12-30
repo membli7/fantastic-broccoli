@@ -24,8 +24,9 @@ var police_live := false
 var forfeit := 0.0
 var gate := 0
 var rival_gate := 0
-var previous_you := 0.0
-var previous_them := 0.0
+var previous: Array[Vector2] = []
+var gate_winners: Array[int] = []
+var gate_times: Array[int] = []
 var prize_cash := 0
 var direction := 1
 var racers := []
@@ -188,8 +189,10 @@ func setup(w) -> void:
 		racers.append(league.wing.body)
 	gate = 0
 	rival_gate = 0
-	previous_you = 0
-	previous_them = 0
+	gate_winners.clear()
+	gate_times.clear()
+	previous.resize(racers.size())
+	_remember()
 	police_live = false
 	forfeit = 0
 	for i in 3:
@@ -336,24 +339,33 @@ func tick(w, dt: float) -> void:
 	w.goal = "%s   /   %d m to %s" % [Driver.CREWS[crew],ceili(split(gate)-you),"finish" if gate==2 else "split "+str(gate+1)]
 	if forfeit>0:
 		w.goal = "Press Q again to forfeit this race"
+	var yours := INF
 	if you>=split(gate):
-		if absf(w.car.position.x-CENTER[crew])>5:
+		yours = crossing(0,split(gate),you)
+		if yours==INF:
 			w._finish(false,"Missed the marked gate.")
 			return
 		gate += 1
 	if league.mate:
-		league.tick(w,self,dt,you,them)
+		league.tick(w,self,dt,you,them,yours)
+		_remember()
 		return
+	var theirs := INF
 	if them>=split(rival_gate):
-		if absf(rival.body.position.x-CENTER[crew])>5:
+		theirs = crossing(1,split(rival_gate),them)
+		if theirs==INF:
 			w._finish(true,Driver.CREWS[crew]+" missed a gate.")
 			return
 		rival_gate += 1
+	# A trailing car can cross an earlier gate during the same tick.
+	var scored := gate_winners.size()
+	if gate<=scored:
+		yours = INF
+	if rival_gate<=scored:
+		theirs = INF
+	if minf(yours,theirs)<INF:
+		record_gate(0 if yours<=theirs else 1,w.time,dt,minf(yours,theirs))
 	if gate==3 or rival_gate==3:
-		# Compare arrival within the tick, not the distance travelled past the line.
-		var line: float = LENGTH[crew]
-		var yours := inverse_lerp(previous_you,you,line) if gate==3 else INF
-		var theirs := inverse_lerp(previous_them,them,line) if rival_gate==3 else INF
 		var win := yours<=theirs
 		w.time -= dt*(1.0-minf(yours,theirs))
 		var verdict: String = "First across the line   /   %.3f s" % w.time if win else Driver.CREWS[crew]+" took the flag."
@@ -361,5 +373,22 @@ func tick(w, dt: float) -> void:
 			verdict += "   /   Photo finish %.1f ms" % (absf(yours-theirs)*dt*1000)
 		w._finish(win,verdict)
 		return
-	previous_you = you
-	previous_them = them
+	_remember()
+
+func _remember() -> void:
+	for i in racers.size():
+		var pos: Vector3 = racers[i].position
+		previous[i] = Vector2(pos.x,(-pos.z-GRID[crew])*direction)
+
+# Intersect the swept car centre with the plane of the arch in race coordinates.
+func crossing(i: int, line: float, distance: float) -> float:
+	var start := previous[i]
+	if start.y>=line or distance<line:
+		return INF
+	var fraction := inverse_lerp(start.y,distance,line)
+	var x := lerpf(start.x,racers[i].position.x,fraction)
+	return fraction if absf(x-CENTER[crew])<=5.0 else INF
+
+func record_gate(first: int, time: float, dt: float, fraction: float) -> void:
+	gate_winners.append(first)
+	gate_times.append(roundi(1000*(time-dt*(1.0-fraction))))

@@ -243,6 +243,19 @@ func _turf() -> bool:
 	await _key(KEY_Q)
 	return transfer.seated and absf(car.position.z+950)<1 and job.store.load_slot().territory==1
 
+func _gate_results(r, team: bool) -> bool:
+	print("Gate winners ",r.gate_winners," at ms ",r.gate_times)
+	if r.gate_winners.size()!=3 or r.gate_times.size()!=3:
+		return false
+	if not (0<r.gate_times[0] and r.gate_times[0]<r.gate_times[1] and r.gate_times[1]<r.gate_times[2]):
+		return false
+	if team:
+		if r.gate_winners.count(2)!=r.league.mate_points or r.gate_winners.count(0)+r.league.mate_points!=r.league.team_points:
+			return false
+		if r.gate_winners[2]!=0:
+			return r.gate_times[2]<=r.times[r.crew]
+	return r.gate_winners[2]==0 and r.gate_times[2]==r.times[r.crew]
+
 func _teams() -> bool:
 	var job = main.get_node("BeforeKickoff")
 	var wire = job.jobs
@@ -274,7 +287,7 @@ func _teams() -> bool:
 			return false
 		r.bet = [1,4,0][c]
 		await _key(KEY_ENTER)
-		if not league.mate or not league.wing:
+		if not league.mate or not league.wing or not r.gate_winners.is_empty() or not r.gate_times.is_empty():
 			return false
 		var police := false
 		var team_distance := 0.0
@@ -295,7 +308,7 @@ func _teams() -> bool:
 			wing_distance = maxf(wing_distance,(-league.wing.body.position.z-r.GRID[c])*r.direction)
 			police = police or (r.police_live and r.chase!=null)
 		print(stage," ",wire.result," ",wire.summary," AI metres ",team_distance," ",wing_distance," zones ",league.territory)
-		if wire.result!="RACE WON" or league.scored!=3 or not league.owns(c) or minf(team_distance,wing_distance)<400 or not police:
+		if not _gate_results(r,true) or wire.result!="RACE WON" or league.scored!=3 or not league.owns(c) or minf(team_distance,wing_distance)<400 or not police:
 			return false
 		await _key(KEY_B)
 	stage = "Persistent crew and bonuses"
@@ -324,7 +337,7 @@ func _teams() -> bool:
 		if league.scored>=2:
 			break
 	print("Teammate scored ",league.mate_points," / ",league.scored," ",wire.ticker)
-	if not league.mate_points:
+	if not league.mate_points or wire.race.gate_winners.count(2)!=league.mate_points:
 		return false
 	stage = "Lost defence and solo selection"
 	await _key(KEY_Q)
@@ -384,7 +397,7 @@ func _races() -> bool:
 			if tick%900==0:
 				print(car.position," rival ",r.rival.body.position," ",wire.goal)
 		print(stage," ",wire.result," ",wire.summary," both ",both," rival ",rival_m," cash ",job.ksh)
-		if not both or rival_m<400 or wire.result!="RACE WON":
+		if not _gate_results(r,false) or not both or rival_m<400 or wire.result!="RACE WON":
 			return false
 		await _key(KEY_B)
 	if job.ksh!=2650 or wire.auction.owned!=13 or r.times.min()<=0:
@@ -400,7 +413,7 @@ func _races() -> bool:
 		if wire.running():
 			car.drive(0,clampf((19-car.forward_speed())*0.5,-1,1),false)
 	print("Loss ",wire.summary)
-	if wire.result!="RACE LOST" or job.ksh!=2550 or not wire.summary.contains("took the flag"):
+	if r.gate_winners.back()!=1 or wire.result!="RACE LOST" or job.ksh!=2550 or not wire.summary.contains("took the flag"):
 		return false
 	await _key(KEY_B)
 	stage = "Forfeit and reload"

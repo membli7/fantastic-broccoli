@@ -237,8 +237,15 @@ the wind to soften. Pull out to pass before the CLOSE warning.
 Braking cancels the effect. Rivals and teammates can draft you too.
 Police, passing traffic and LAN ghosts do not contribute.
 
-If both solo cars cross the finish in one physics tick, the result
-shows the estimated margin in milliseconds.
+The three boxes under your position show who got to each gate first.
+The result lists the winning driver's elapsed time at each gate.
+In solo races you can lose both splits and still win at the finish.
+In 2v2, your partner can win the finish point ahead of you. Your own
+finish time counts toward your best. Keep driving through every gate.
+
+Your car's centre must be inside the arch as it crosses the line.
+If both solo cars finish in one physics tick, the result shows the
+estimated margin in milliseconds.
 
 Redline    A1 Bridge Sprint    1,350 m   KSh 150   Jua RS
 Phantom    A2 Tunnel Run       2,140 m   KSh 250   Kifaru ST
