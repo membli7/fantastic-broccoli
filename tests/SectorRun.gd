@@ -1,9 +1,38 @@
 extends "res://tests/LaunchRun.gd"
 
+class TestSession extends Node:
+	var peer := OfflineMultiplayerPeer.new()
+
+func _places() -> bool:
+	var session := TestSession.new()
+	var grid = w.launch.Grid.new(session)
+	grid._start_heat([1,2,3],0)
+	grid.times = [0,grid.DNF,0]
+	grid.marks[0][1] = 5900
+	var board: String = grid.standings()
+	session.free()
+	print("Order with a retirement ",board)
+	if not board.ends_with("L3 ...    /    L2 DNF") or grid.verdict()!="Live":
+		return false
+	grid.times = [13207,13199,13957]
+	if grid.place(0)!="P2" or grid.place(1)!="P1" or grid.verdict()!="L2 wins by 0.008 s":
+		return false
+	grid.times = [13207,13957,13207]
+	if grid.place(0)!="T1" or grid.place(1)!="P3" or grid.place(2)!="T1" or grid.verdict()!="L1 + L3 tied for first":
+		return false
+	grid.times = [grid.DNF,13957,grid.DNF]
+	if grid.place(0)!="DNF" or grid.verdict()!="L2 only finisher":
+		return false
+	grid.times.fill(grid.DNF)
+	return grid.verdict()=="No finishers"
+
 # Repeat the final tick with a finish just before, on, or after the limit.
 func _drive_heat() -> bool:
 	await _tap(KEY_B)
 	await _tap(KEY_6)
+	stage = "live DNF order and millisecond ties"
+	if not _places():
+		return false
 	stage = "heat and lane isolation"
 	if not _grid_checks():
 		return false

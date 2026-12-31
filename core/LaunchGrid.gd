@@ -220,6 +220,46 @@ func fastest_rival(slot: int, sector: int) -> int:
 			best = ms
 	return fastest
 
+# Competition ranking at millisecond precision. Shared places skip the next
+# position, and a result is provisional until every lane has reported.
+func place(slot: int) -> String:
+	var ms: int = times[slot]
+	if ms==DNF:
+		return "DNF"
+	if not ms:
+		return "Racing"
+	var rank := 1
+	for other in times:
+		if other and other<ms:
+			rank += 1
+	return ("T" if times.count(ms)>1 else "P")+str(rank)
+
+func verdict() -> String:
+	if live():
+		return "Live"
+	var winners := PackedStringArray()
+	var second := DNF
+	var best := DNF
+	for slot in times.size():
+		var ms: int = times[slot]
+		if ms==DNF:
+			continue
+		if ms<best:
+			second = best
+			best = ms
+			winners.clear()
+		if ms==best:
+			winners.append("L%d" % (slot+1))
+		else:
+			second = mini(second,ms)
+	if winners.is_empty():
+		return "No finishers"
+	if winners.size()>1:
+		return " + ".join(winners)+" tied for first"
+	if second==DNF:
+		return winners[0]+" only finisher"
+	return "%s wins by %.3f s" % [winners[0],(second-best)*0.001]
+
 func standings() -> String:
 	# Show the furthest timed stripe until the first finisher reports.
 	var stripe := 0
@@ -242,8 +282,8 @@ func standings() -> String:
 	for i in lanes.size():
 		order.append(i)
 	order.sort_custom(func(a,b):
-		var x: int = board[a] if board[a] else DNF+1
-		var y: int = board[b] if board[b] else DNF+1
+		var x: int = board[a] if board[a] else LIMIT+1
+		var y: int = board[b] if board[b] else LIMIT+1
 		return x<y or (x==y and a<b))
 	var entries := PackedStringArray()
 	for i in order:

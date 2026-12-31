@@ -210,7 +210,12 @@ func _draw() -> void:
 				start = jobs.race_control("Q","View","Forfeit")+" again to forfeit"
 			_text(32,195,start,23,TEAL)
 		else:
-			_text(32,93,jobs.result,23,TEAL if jobs.result=="FINISH" or jobs.result.ends_with("COMPLETE") or jobs.result=="RACE WON" else GOLD)
+			var title: String = jobs.result
+			if slip:
+				var run = jobs.launch
+				if run.grid and run.grid==jobs.job.convoy.grid and run.heat==run.grid.heat and run.lane and not run.grid.live():
+					title += "   /   %s   /   %s" % [run.grid.place(run.lane-1),run.grid.verdict()]
+			_text(32,93,title,23,TEAL if jobs.result=="FINISH" or jobs.result.ends_with("COMPLETE") or jobs.result=="RACE WON" else GOLD)
 			var lines: PackedStringArray = jobs.summary.split("\n")
 			for j in lines.size():
 				_text(32,128+26*j,lines[j],18,PAPER)

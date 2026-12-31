@@ -196,7 +196,17 @@ func _drive_heat() -> bool:
 			if delta!=run.sector_ms(i)-net.grid.sector_ms(rival,i):
 				return false
 			print(role," sector ",i+1," vs L",rival+1," ms ",delta)
-		print(role," classification ",net.grid.times)
+		print(role," classification ",net.grid.times," ",net.grid.verdict())
+		var panel = main.get_node("DriveSettings").convoy
+		transfer.controls._pause(true)
+		panel.show()
+		await process_frame
+		if panel.keypad[0].visible or panel.watching or not "Final" in panel.grid_line.text:
+			return false
+		for slot in net.grid.lanes.size():
+			if panel.lane_metres(slot)!=400:
+				return false
+		transfer.controls._pause(false)
 	print(role," ",w.summary)
 	if job.ksh or job.reputation or job.sprint.best_ms:
 		return false
@@ -233,6 +243,8 @@ func _drive_heat() -> bool:
 				if not panel.leave_button.has_focus():
 					return false
 				await _pad_tap(JOY_BUTTON_A)
+				if not await _wait(func(): return panel.keypad[0].visible,"keypad restored after disconnect"):
+					return false
 				if net.peer or not panel.leave_button.disabled or panel.host_button.disabled:
 					return false
 				await _pad_tap(JOY_BUTTON_B)

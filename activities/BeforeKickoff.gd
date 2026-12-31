@@ -320,7 +320,7 @@ func _display() -> void:
 			var ready: int = convoy.grid.ready_count
 			caption += "\n%s  A2 GRID    /    %s" % [jobs.grid_key(),"%d ready" % ready if ready else "Invite convoy"]
 		elif convoy.peer and convoy.grid.live():
-			caption += "\nA2 race in progress   /   "+convoy.grid.standings()
+			caption += "\n%s  WATCH A2   /   %s" % [jobs.grid_key(),convoy.grid.standings()]
 	elif convoy.peer and convoy.grid.ready_count>0 and story.available() and not story.stage and not story.menu and not story.mobile and police.patrols.is_empty():
 		caption += "\nA2 GRID   /   %d ready at Junction Garage" % convoy.grid.ready_count
 	if fines_due>0 and not jobs.busy() and events.active=="" and story.stage==0:

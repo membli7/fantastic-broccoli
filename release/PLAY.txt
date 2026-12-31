@@ -152,9 +152,17 @@ means you lost time. The reference lane can change at each stripe.
 Wait for Final to compare all four sectors. A DNF drops out of the
 comparisons. The fastest overall finish still wins.
 
-Spectating? At Junction Garage or in Pause > LAN, watch the elapsed
-times at the furthest stripe reached. A driver still on the way shows
-as ... until they cross. Finish times take over at the first finish.
+WATCH A2   /   LIVE TIMING
+While two others race, press Z or D-pad right at Junction Garage or
+tap Watch A2. Your own game pauses. The race keeps running. Choose
+Return or press controller B to resume. After the finish, use A2 Grid
+to queue for the next heat. Watching never enters you in a race.
+
+Pause > LAN also shows the latest heat. The bars estimate distance
+from driver positions. Each column shows elapsed seconds from GO.
+A dash means no time was reported. Wait for Final for the winning
+margin and places. T1 means a tie for first to the millisecond.
+A DNF keeps its reported splits but gets no place.
 
 Solo compares each sector against your saved ghost. Total shows the
 time from GO when there is no comparison yet. Older ghosts keep

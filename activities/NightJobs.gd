@@ -187,8 +187,8 @@ func grid_action() -> String:
 		return ""
 	if launch and not launch.lane and not result and launch.grid==net.grid and net.grid.can_start_pair():
 		return "pair"
-	if not net.grid.live() and can_open():
-		return "queue"
+	if can_open():
+		return "watch" if net.grid.live() else "queue"
 	return ""
 
 func grid_key() -> String:
@@ -733,6 +733,10 @@ func tick(dt: float) -> void:
 	elif action=="forfeit" and index==10:
 		countdown = 0
 		_finish(false,"You withdrew.")
+	elif action=="watch" and grid_action()=="watch":
+		job.transfer.controls._pause(true)
+		job.get_parent().get_node("DriveSettings").convoy.watch()
+		return
 	elif action in ["queue","pair"] and action==grid_action():
 		# Recheck at the physics boundary. A disconnect must not launch a solo race.
 		if action=="pair":

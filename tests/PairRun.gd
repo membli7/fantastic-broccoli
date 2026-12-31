@@ -57,9 +57,11 @@ func _drive_heat() -> bool:
 	var grid = net.grid
 	if grid.lanes.size()!=2 or grid.ready_count!=0 or grid.lanes.has(net.peer.get_unique_id())!=(role!="b"):
 		return false
+	var panel = main.get_node("DriveSettings").convoy
 	if role=="b":
 		await create_timer(0.5).timeout
-		if w.busy() or transfer.seated or pad.buttons.has(KEY_Z) or not "race in progress" in job.objective.text:
+		stage = "watch shortcut"
+		if w.busy() or transfer.seated or pad.buttons[KEY_Z][1]!="WATCH A2" or not "WATCH A2" in job.objective.text:
 			return false
 		# Free roam remains playable while the two racers run.
 		await _tap(KEY_E)
@@ -67,11 +69,36 @@ func _drive_heat() -> bool:
 		if not transfer.seated or car.freeze:
 			return false
 		await _tap(KEY_E)
+		await _key(KEY_Z)
+		if not paused or not panel.watching:
+			return false
+		await _press(panel.keys.back())
+		if paused or w.busy() or panel.visible:
+			return false
+		await _pad_tap(JOY_BUTTON_DPAD_RIGHT)
+		if not await _wait(func(): return panel.watching and paused,"pad watch"):
+			return false
+		await _pad_tap(JOY_BUTTON_B)
+		if paused or w.busy() or panel.watching:
+			return false
+		await process_frame
+		_pedal_touch(pad,KEY_Z,true)
+		_pedal_touch(pad,KEY_Z,false)
+		if not await _wait(func(): return panel.watching and paused,"touch watch"):
+			return false
+		if panel.keypad[0].visible or panel.keys.back().text!="Return" or grid.ready_count:
+			return false
 	else:
 		_gas(true)
 	var saw_split := false
-	for i in 2200:
-		await physics_frame
+	var tracked := false
+	deadline = Time.get_ticks_msec()+36000
+	while Time.get_ticks_msec()<deadline:
+		await process_frame
+		if role=="b" and grid.live() and panel.watching:
+			var metres: float = panel.lane_metres(0)
+			if metres>20 and metres<90 and grid.marks[0][1]==0:
+				tracked = true
 		if not grid.live():
 			break
 		if "200 m" in grid.standings():
@@ -82,21 +109,23 @@ func _drive_heat() -> bool:
 		return false
 	if not saw_split or not _sector_table():
 		return false
-	print(role," classification ",grid.times)
+	print(role," classification ",grid.times," ",grid.verdict())
 	if role=="b":
 		if w.busy() or transfer.seated or w.launch_best or job.ksh or job.reputation:
 			return false
-		if not await _wait(func(): return pad.buttons.has(KEY_Z),"touch queue restored"):
+		stage = "watch finish"
+		if not tracked or panel.lane_metres(0)!=400 or not paused or grid.ready_count:
 			return false
-		transfer.controls._pause(true)
-		var panel = main.get_node("DriveSettings").convoy
-		panel.show()
-		await process_frame
-		if not "Final" in panel.grid_line.text or not grid.standings() in panel.grid_line.text:
+		if not await _wait(func(): return "Final" in panel.grid_line.text,"final timing board"):
+			return false
+		if not grid.standings() in panel.grid_line.text:
 			return false
 		print("Spectator ",panel.grid_line.text)
-		transfer.controls._pause(false)
-		await process_frame
+		await _press(panel.keys.back())
+		if paused or panel.visible or panel.watching or w.busy():
+			return false
+		if not await _wait(func(): return pad.buttons.has(KEY_Z) and pad.buttons[KEY_Z][1]=="A2 GRID","touch queue restored"):
+			return false
 		await _shortcut()
 	else:
 		if w.result!="FINISH" or w.launch_best!=grid.times[w.launch.lane-1]:

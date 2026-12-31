@@ -1,5 +1,12 @@
 extends ColorRect
 
+const Launch = preload("res://activities/Launch400.gd")
+const INK := Color("102d40")
+const MINT := Color("65efd2")
+const GOLD := Color("ffc565")
+const PALE := Color("deedf6")
+var watching := false
+var refresh_in := 0.0
 var net
 var address := ""
 var address_label := Label.new()
@@ -65,7 +72,14 @@ func _button(caption: String,at: Vector2,width: int,action: Callable) -> Button:
 	keys.append(button)
 	return button
 
+func watch() -> void:
+	watching = true
+	show()
+
 func _back() -> void:
+	if watching:
+		get_parent().controls._pause(false)
+		return
 	hide()
 	if get_parent().convoy_button:
 		get_parent().convoy_button.grab_focus()
@@ -81,7 +95,9 @@ func _join() -> void:
 
 func _refresh() -> void:
 	if not is_visible_in_tree():
+		watching = false
 		return
+	keys.back().text = "Return" if watching else "Back"
 	pad_help.visible = get_parent().controls.pad_device>=0
 	var ips := PackedStringArray()
 	for ip in IP.get_local_addresses():
@@ -95,10 +111,21 @@ func _refresh() -> void:
 	else:
 		host_button.grab_focus()
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	if not is_visible_in_tree():
 		return
-	if net.grid.heat:
+	# Match the 20 Hz pose stream even on a high refresh rate desktop.
+	refresh_in -= dt
+	if dt>0 and refresh_in>0 and host_button.disabled==(net.peer!=null):
+		return
+	refresh_in = net.INTERVAL
+	var timing: bool = net.grid.heat>0
+	if keypad[0].visible==timing:
+		for key in keypad:
+			key.visible = not timing
+		queue_redraw()
+	if timing:
+		queue_redraw()
 		var phase := "Live" if net.grid.live() else "Final"
 		grid_line.text = "A2 LAUNCH   /   Heat %d   /   %s   /   %s" % [net.grid.heat,phase,net.grid.standings()]
 	elif net.grid.ready_count:
@@ -185,3 +212,60 @@ func _input(event: InputEvent) -> void:
 		else:
 			return
 		get_viewport().set_input_as_handled()
+
+# Use the disabled address keypad area for the race. The bars are estimates
+# from existing poses. Only the host's timed stripes and finishes count.
+func lane_metres(slot: int) -> float:
+	var grid = net.grid
+	var ms: int = grid.times[slot]
+	if ms!=0 and ms!=grid.DNF:
+		return 400.0
+	var confirmed := 0.0
+	for i in range(1,4):
+		if grid.marks[slot][i]:
+			confirmed = i*100.0
+	if ms==grid.DNF:
+		return confirmed
+	var id: int = grid.lanes[slot]
+	var pos: Vector3
+	if id==net.peer.get_unique_id():
+		pos = net.transfer.car.position
+	else:
+		var rider = net.riders.get(id)
+		if not rider or not rider.driving:
+			return confirmed
+		pos = rider.target.origin
+	if absf(pos.x-Launch.Road.EAST)>12 or -pos.z>Launch.START+405:
+		return confirmed
+	return clampf(-pos.z-Launch.START,confirmed,399.0)
+
+func _draw() -> void:
+	if not net.peer or not net.grid.heat:
+		return
+	var grid = net.grid
+	var font := ThemeDB.fallback_font
+	var heading: String = grid.verdict()
+	if grid.live():
+		heading = "Live splits (s)   /   %d ready for next heat" % grid.ready_count
+	draw_string(font,Vector2(64,343),"A2    /    "+heading,HORIZONTAL_ALIGNMENT_LEFT,650,21,MINT)
+	for i in 4:
+		draw_string(font,Vector2(190+103*i,378),"%d m" % (100+i*100),HORIZONTAL_ALIGNMENT_CENTER,100,16,PALE)
+	for slot in grid.lanes.size():
+		var y: int = 390+slot*76
+		var you: bool = grid.lanes[slot]==net.peer.get_unique_id()
+		var ms: int = grid.times[slot]
+		var tint := GOLD if ms==grid.DNF else (MINT if you else PALE)
+		draw_rect(Rect2(58,y,660,68),INK)
+		var lane := "L%d" % (slot+1)+("   YOU" if you else "")
+		draw_string(font,Vector2(74,y+29),lane,HORIZONTAL_ALIGNMENT_LEFT,112,19,tint)
+		for i in 4:
+			var stamp: int = ms if i==3 else grid.marks[slot][i+1]
+			var value := "%.3f" % (stamp*0.001) if stamp and stamp!=grid.DNF else "—"
+			draw_string(font,Vector2(190+103*i,y+29),value,HORIZONTAL_ALIGNMENT_CENTER,100,19,PALE)
+		var metres := lane_metres(slot)
+		var label: String = grid.place(slot) if ms else "%d m" % floori(metres)
+		draw_string(font,Vector2(600,y+29),label,HORIZONTAL_ALIGNMENT_RIGHT,102,18,tint)
+		draw_rect(Rect2(75,y+45,624,7),Color("29465a"))
+		draw_rect(Rect2(75,y+45,624*metres/400,7),tint)
+		for i in range(1,4):
+			draw_rect(Rect2(74+156*i,y+42,2,13),PALE)

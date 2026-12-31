@@ -112,9 +112,10 @@ func _process(_dt: float) -> void:
 		if buttons.erase(KEY_Z):
 			queue_redraw()
 		return
-	var label := "START PAIR" if action=="pair" else "A2 GRID"
+	var label := "WATCH A2" if action=="watch" else ("START PAIR" if action=="pair" else "A2 GRID")
 	if not buttons.has(KEY_Z) or buttons[KEY_Z][1]!=label:
-		_button(KEY_Z,label,514,288,165)
+		# Keep Watch clear of the queue target across a finish.
+		_button(KEY_Z,label,700 if action=="watch" else 514,288,150)
 		queue_redraw()
 
 func _button(key: int,label: String,x: int,y: int,w:=108,h:=72) -> void:
@@ -340,6 +341,8 @@ func _input(event: InputEvent) -> void:
 			_refresh()
 		for key in buttons:
 			if buttons[key][0].has_point(event.position):
+				if key==KEY_Z and (buttons[key][1]=="WATCH A2")!=(job.jobs.grid_action()=="watch"):
+					return
 				if key<=-10:
 					job.get_parent().get_node("DriveSettings").cycle(-10-key)
 					layout.clear()
