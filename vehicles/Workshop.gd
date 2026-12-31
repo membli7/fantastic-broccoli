@@ -34,6 +34,7 @@ var kits := [0,0,0,0]
 var unlocked := [0,0,0,0]
 var preview_kit := 0
 var builds := []
+var target := 0
 var draft := []
 var message := ""
 var getaway := 0
@@ -82,26 +83,19 @@ func _load_parts(data: Dictionary) -> void:
 				builds[i][j] = int(data.builds[i][j])
 
 func begin(id: int) -> void:
+	target = id
 	preview_livery = liveries[id]
 	preview_kit = kits[id]
 	preview_handling = handling[id]
 	draft = builds[id].duplicate()
 	message = ""
 
-func cycle(i: int) -> void:
-	draft[i] = (draft[i]+1)%OPTIONS[i].size()
-	message = ""
-
-func cycle_livery() -> void:
-	preview_livery = (preview_livery+1)%LIVERIES.size()
-	message = ""
-
-func cycle_kit() -> void:
-	preview_kit = (preview_kit+1)%KITS.size()
-	message = ""
-
-func cycle_handling() -> void:
-	preview_handling = (preview_handling+1)%HANDLING.size()
+func adjust(i: int, step := 1) -> void:
+	match i:
+		5: preview_kit = posmod(preview_kit+step,KITS.size())
+		6: preview_handling = posmod(preview_handling+step,HANDLING.size())
+		7: preview_livery = posmod(preview_livery+step,LIVERIES.size())
+		_: draft[i] = posmod(draft[i]+step,OPTIONS[i].size())
 	message = ""
 
 func kit_cost(id: int) -> int:
@@ -111,7 +105,10 @@ func price() -> int:
 	return maxi(0,COST[draft[3]]-COST[draft[5]])
 
 func install(job) -> void:
-	var id: int = job.car.model
+	var id := target
+	if not (job.jobs.ops.fleet(job.jobs.auction.owned) & (1<<id)):
+		message = "Car unavailable. No charge."
+		return
 	var due := price()+kit_cost(id)
 	if due>job.ksh:
 		message = "Need KSh %d more" % (due-job.ksh)
@@ -137,7 +134,8 @@ func install(job) -> void:
 		job.ksh += due
 		message = "Save failed. No charge."
 		return
-	job.car.apply_build()
+	if job.car.model==id:
+		job.car.apply_build()
 	begin(id)
 	message = "Saved   /   %s   /   %s" % [job.car.MODELS[id],HANDLING[preview_handling].name]
 

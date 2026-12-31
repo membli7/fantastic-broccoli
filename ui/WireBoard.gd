@@ -469,6 +469,10 @@ func _race() -> void:
 		draw_texture_rect(showroom.get_texture(),Rect2(29,113,354,184),false)
 	if team:
 		_text(45,302,("LB    " if jobs.pad_races() else "5    ")+"Front row   /   "+(r.league.NAMES[r.league.partner] if r.league.lead else "You"),16,TEAL)
+	else:
+		var bench = jobs.car.workshop
+		var motor: String = bench.OPTIONS[3][bench.builds[r.ride][3]]
+		_text(45,302,"%s   /   %s   /   %s" % [motor,bench.HANDLING[bench.handling[r.ride]].name,bench.KITS[bench.kits[r.ride]]],16,TEAL)
 	_text(410,101,("Up    " if jobs.pad_races() else "1    ")+r.Driver.CREWS[c],22,color)
 	_text(410,133,r.ROUTES[c],18,PAPER)
 	_text(410,161,"%d m    /    " % r.LENGTH[c]+("Best %.2f s" % (r.times[c]/1000.0) if r.times[c] else "No time yet"),16,MUTED)
@@ -491,7 +495,10 @@ func _race() -> void:
 		if r.league.owns(c):
 			warning = "Lose, quit or reload and you lose "+r.league.ZONES[c]+(" and your car." if cash<0 else " and your stake." if cash else ".")
 	var locked: bool = cash<0 and jobs.ops.fleet(jobs.auction.owned)==(1<<r.ride)
-	if locked:
+	if cash>jobs.job.ksh:
+		locked = true
+		warning = "Need KSh %d more for this stake. Choose a smaller wager." % (cash-jobs.job.ksh)
+	elif locked:
 		warning = "Pink slips locked   /   Need two available cars."
 		hint = "Your last car is protected. Choose free entry or a cash wager."
 	_text(31,348,warning,17,GOLD if cash else PAPER)
@@ -502,27 +509,28 @@ func _race() -> void:
 	var start: String = jobs.race_control("Enter   Confirm & race","RB   Confirm & race","Start Race   Confirm entry")
 	if locked:
 		start = jobs.race_control("3","X","Stake")+"   Change stake"
-	_text(31,471,start+jobs.race_control("          Q   Board          B   Close","          B   Close","          Back   Jobs"),18,PAPER)
+	_text(31,471,start+jobs.race_control("       V   Tune       Q   Board       B   Close","       D-pad right   Tune       B   Close","       Tune   Edit car       Back   Jobs"),18,PAPER)
 
 func _workshop() -> void:
 	var car = jobs.car
 	var bench = car.workshop
+	var id: int = bench.target
 	var build: Array = bench.draft
 	var tune: int = build[3]
-	var kit_due: int = bench.kit_cost(car.model)
+	var kit_due: int = bench.kit_cost(id)
 	var due: int = bench.price()+kit_due
 	var wallet: int = jobs.job.ksh
-	_text(311,47,"WORKSHOP    /    "+car.MODELS[car.model].to_upper(),18,TEAL)
+	_text(311,47,"WORKSHOP    /    "+car.MODELS[id].to_upper(),18,TEAL)
 	_text(602,47,"KSh %d" % wallet,18,GOLD)
 	draw_rect(Rect2(24,83,395,308),Color("112939"))
 	_text(43,113,"8    Livery    /    "+bench.LIVERIES[bench.preview_livery],18,GOLD)
 	_text(350,113,"Free",16,TEAL)
-	if showroom and shown==car.model:
+	if showroom and shown==id:
 		draw_texture_rect(showroom.get_texture(),Rect2(25,127,392,204),false)
-	var speed: float = car.tuned_limit(tune)
-	var current: int = bench.builds[car.model][3]
+	var speed: float = car.tuned_limit(tune,id)
+	var current: int = bench.builds[id][3]
 	_text(43,350,"+%d%% power" % roundi((bench.POWER[tune]-1)*100),20,TEAL)
-	_text(225,350,"%d → %d km/h" % [roundi(car.spec.speed_limit*3.6),roundi(speed*3.6)],18,PAPER)
+	_text(225,350,"%d → %d km/h" % [roundi(car.tuned_limit(current,id)*3.6),roundi(speed*3.6)],18,PAPER)
 	_text(43,375,"Stage %d → %d" % [current,tune],14,MUTED)
 	_text(225,375,"Limiter at current wear",14,MUTED)
 	for i in 5:
@@ -546,8 +554,17 @@ func _workshop() -> void:
 	_text(690,444,"Free",16,TEAL)
 	var cost := "KSh %d" % due if due else "Free"
 	var action := "Enter   Fit   /   "+cost+"     Q   Back     B   Close"
-	if jobs.job.hud.touch_active:
-		action = "Fit build   /   "+cost+"     Back     Jobs to close"
+	if jobs.pad_races():
+		var row: int = jobs.tune_cursor
+		var focus := Rect2(435,83+row*63,310,56)
+		if row==7:
+			focus = Rect2(24,83,395,42)
+		elif row>=5:
+			focus = Rect2(21,395+(row-5)*28,724,28)
+		draw_rect(focus,TEAL,false,3)
+		action = "↑↓ Row   ←→ Change   A Fit "+cost+"   B Back"
+	elif jobs.job.hud.touch_active:
+		action = "Fit build   /   "+cost+"     Back     Close"
 	_text(28,478,action,16,PAPER)
 	_text(426,478,bench.message,15,TEAL if bench.message.begins_with("Saved") else GOLD)
 

@@ -187,6 +187,24 @@ func _finish_stakes() -> bool:
 	await _press_pad(JOY_BUTTON_DPAD_DOWN)
 	if r.ride!=3:
 		return false
+	stage = "controller race workshop"
+	await _press_pad(JOY_BUTTON_DPAD_RIGHT)
+	if w.page!=4 or w.board.shown!=3 or not w.pad_races():
+		return false
+	await _press_pad(JOY_BUTTON_DPAD_LEFT)
+	await _press_pad(JOY_BUTTON_DPAD_UP)
+	await _press_pad(JOY_BUTTON_DPAD_RIGHT)
+	if w.tune_cursor!=7 or car.workshop.draft[0]!=8 or w.board.shown_livery!=1:
+		return false
+	await _press_pad(JOY_BUTTON_A)
+	await _press_pad(JOY_BUTTON_DPAD_DOWN)
+	await _press_pad(JOY_BUTTON_DPAD_RIGHT)
+	await _press_pad(JOY_BUTTON_B)
+	if w.page!=5 or w.tune_cursor!=0 or car.workshop.builds[3][0]!=8 or car.workshop.liveries[3]!=1:
+		return false
+	if car.model!=0 or car.workshop.builds[0]!=car.workshop.BASE or job.ksh!=800:
+		return false
+	stage = "single wager after fitting"
 	await _press_pad(JOY_BUTTON_X)
 	_tap_pad(JOY_BUTTON_RIGHT_SHOULDER)
 	await _press_pad(JOY_BUTTON_RIGHT_SHOULDER)

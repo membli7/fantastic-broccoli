@@ -29,6 +29,7 @@ var frontier := preload("res://activities/Frontier.gd").new()
 var frontier_open := false
 var page := 0
 var prior_page := 0
+var tune_cursor := 0
 var contracts: bool:
 	get: return page==1
 var raid := preload("res://activities/CrewRaid.gd").new()
@@ -177,7 +178,8 @@ func open_workshop() -> void:
 	prior_page = page
 	page = 4
 	menu = true
-	car.workshop.begin(car.model)
+	tune_cursor = 0
+	car.workshop.begin(race.ride if prior_page in [5,6] else car.model)
 
 func grid_action() -> String:
 	var net = job.convoy
@@ -198,7 +200,7 @@ func pad_radio() -> bool:
 	return job.transfer.controls.pad_device>=0 and ((menu and page==0) or index in RADIO_JOBS)
 
 func pad_races() -> bool:
-	return job.transfer.controls.pad_device>=0 and ((menu and page in [5,6]) or index==10)
+	return job.transfer.controls.pad_device>=0 and ((menu and page in [4,5,6]) or index==10)
 
 func race_control(key: String, pad: String, touch: String) -> String:
 	if pad_races():
@@ -279,6 +281,21 @@ func _pad_action(event: InputEventJoypadButton) -> bool:
 		return true
 	if not event.pressed or command!="":
 		return false
+	if menu and page==5 and event.is_action("quick_grid"):
+		open_workshop()
+		return true
+	if menu and page==4:
+		if event.is_action("pad_pulse") or event.is_action("pad_leave"):
+			page = prior_page
+		elif event.is_action("pad_confirm"):
+			car.workshop.install(job)
+		elif event.is_action("pad_jobs") or event.is_action("pad_next"):
+			tune_cursor = posmod(tune_cursor+(-1 if event.is_action("pad_jobs") else 1),8)
+		elif event.is_action("pad_races") or event.is_action("quick_grid"):
+			car.workshop.adjust(tune_cursor,-1 if event.is_action("pad_races") else 1)
+		else:
+			return false
+		return true
 	if index==10 or (menu and page in [5,6]):
 		return _race_pad(event)
 	if event.is_action("pad_races") and can_open():
@@ -321,17 +338,17 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and pad_races():
 		job.transfer.controls.pad_device = -1
+	if event is InputEventJoypadButton and _pad_action(event):
+		# Handled events may never reach GameInput. Update prompts and unplug tracking.
+		job.transfer.controls.pad_device = event.device
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("quick_grid") and command=="":
 		command = grid_action()
 		if command!="":
 			if event is InputEventJoypadButton:
 				job.transfer.controls.pad_device = event.device
 			get_viewport().set_input_as_handled()
-		return
-	if event is InputEventJoypadButton and _pad_action(event):
-		# Handled events may never reach GameInput. Update prompts and unplug tracking.
-		job.transfer.controls.pad_device = event.device
-		get_viewport().set_input_as_handled()
 		return
 	if duel and event is InputEventKey and event.physical_keycode==KEY_F and not event.echo:
 		duel.trigger = event.pressed
@@ -408,16 +425,12 @@ func _input(event: InputEvent) -> void:
 			page = prior_page
 		elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_ENTER:
 			car.workshop.install(job)
-		elif event.is_action_pressed("shop_6"):
-			car.workshop.cycle_kit()
 		elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_8:
-			car.workshop.cycle_livery()
-		elif event.is_action_pressed("shop_7"):
-			car.workshop.cycle_handling()
+			car.workshop.adjust(7)
 		else:
-			for i in 5:
+			for i in 7:
 				if event.is_action_pressed("shop_"+str(i+1)):
-					car.workshop.cycle(i)
+					car.workshop.adjust(i)
 	elif menu and auction.lot>=0:
 		if event.is_action_pressed("handbrake"):
 			auction.bid(job)
@@ -751,7 +764,7 @@ func tick(dt: float) -> void:
 		elif page==5:
 			board.preview(race.ride,dt,car.workshop.builds[race.ride],car.workshop.liveries[race.ride])
 		elif page==4:
-			board.preview(car.model,dt,car.workshop.draft,car.workshop.preview_livery)
+			board.preview(car.workshop.target,dt,car.workshop.draft,car.workshop.preview_livery)
 		elif page==2:
 			board.preview(car.workshop.getaway,dt,car.workshop.builds[car.workshop.getaway],car.workshop.liveries[car.workshop.getaway])
 		else:

@@ -172,12 +172,20 @@ func _refresh() -> void:
 		if w.menu and w.page in [5,6]:
 			_race_buttons(w.page==6)
 			return
-		for i in (8 if w.menu and w.page==4 else 7):
+		if w.menu and w.page==4:
+			var parts := ["PAINT","RIMS","BODY KIT","ENGINE","GLOW","AUX KIT","HANDLING","LIVERY"]
+			for i in parts.size():
+				_button(KEY_1+i,"%d   %s" % [i+1,parts[i]],26,30+i*64,202,58)
+			_button(KEY_Q,"BACK",26,552,202)
+			_button(KEY_B,"CLOSE",1050,276,208)
+			_button(KEY_ENTER,"FIT BUILD",1050,380,208,86)
+			return
+		for i in 7:
 			_button(KEY_1+i,str(i+1),26+(i%2)*108,188+(i/2)*90,96,80)
 		_button(KEY_Q,"BACK",26,552,198)
 		_button(KEY_B,"JOBS",1050,290,100)
 		_button(KEY_G,"GARAGE",1158,290,110)
-		_button(KEY_ENTER,"FIT BUILD" if w.menu and w.page==4 else "CONFIRM",1050,380,218)
+		_button(KEY_ENTER,"CONFIRM",1050,380,218)
 		_button(KEY_SPACE,"BID",1050,470,100)
 		_button(KEY_V,"TUNE",1158,470,110)
 		_button(KEY_A,"<",1050,560,100)

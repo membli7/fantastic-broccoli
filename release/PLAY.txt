@@ -48,6 +48,8 @@ press A to retry or D-pad up to return to the list.
 GAMEPAD AND TOUCH   /   NIGHT STAKES
 At Junction Garage, press D-pad left to open Night Stakes. D-pad up
 changes the rival, down changes your car and X cycles the stake.
+D-pad right opens Tune for the selected car. Use up and down to pick
+a part, left and right to preview changes, A to fit and B to go back.
 Y opens Crew. Use up or down to choose a driver or Solo, A to confirm
 and B to go back. Check the recruitment price before confirming.
 LB swaps the front row in team races. Check your stake and territory
@@ -302,7 +304,11 @@ All wins earn 10 REP. Damage and normal police fines still apply.
 
 JUNCTION CUSTOMS
 Press V at Junction Garage to preview changes to your current vehicle.
-You can also press V from the garage menu or any idle board page.
+From Night Stakes or its Crew list, V or Tune edits the selected race
+car. Check its name and total before fitting. Your street car stays
+parked. Back returns to the same car and stake. Leave enough cash to
+enter the race or switch to free entry. On touch, tap labelled parts
+to preview them, then Fit Build to save or Back to discard changes.
 1 changes paint, 2 rims, 3 body kit, 4 engine stage and 5 underglow.
 Press Enter to fit the preview. Q goes back and B closes without fitting.
 6 cycles one auxiliary kit per car. Enter buys and fits the preview.
@@ -331,7 +337,7 @@ HANDLING
 At Junction Garage press V, or tap Garage then Tune. Use 7 to cycle
 the current car's handling. Press Enter or tap Fit Build to save.
 Handling is free. Check the total if you also changed the engine or kit.
-Use Q or Back to discard a preview. B or Jobs closes the board.
+Use Q or Back to discard a preview. B or Close closes the board.
 
 Street     Original steering, throttle and handbrake response
 Touring    Gentler throttle, smaller turns at speed and tighter slides

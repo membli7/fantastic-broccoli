@@ -120,8 +120,8 @@ func _ready() -> void:
 		$Bodywork.make_wheel(ray, spec.wheel_radius)
 
 
-func tuned_limit(stage: int) -> float:
-	return (LIMITS[model]+Workshop.EXTRA_SPEED[stage]+(4.0 if upgrades & 1 else 0.0))*(1.0-damage*0.002)
+func tuned_limit(stage: int, id: int = model) -> float:
+	return (LIMITS[id]+Workshop.EXTRA_SPEED[stage]+(4.0 if upgrades & 1 else 0.0))*(1.0-damage*0.002)
 
 func take_impact(wear: int) -> void:
 	if workshop.kits[model]==3:

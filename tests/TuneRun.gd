@@ -8,6 +8,8 @@ func _initialize() -> void:
 	await _load_drive()
 	var ok := await _garage()
 	if ok:
+		ok = await _race_build()
+	if ok:
 		ok = await _road()
 	if not ok:
 		push_error("Handling tune failed at "+stage)
@@ -115,6 +117,80 @@ func _garage() -> bool:
 			return false
 	await _tap(KEY_B)
 	return not job.jobs.busy() and car.handling.name=="Street"
+
+func _race_build() -> bool:
+	stage = "selected race car preview"
+	var w = job.jobs
+	var bench = car.workshop
+	w.auction.owned = 9
+	job.ksh = 900
+	var original: Array = bench.builds[0].duplicate()
+	var limit: float = car.spec.speed_limit
+	await _tap(KEY_U)
+	await _tap(KEY_2)
+	await _tap(KEY_3)
+	await _tap(KEY_4)
+	await _tap(KEY_V)
+	if w.page!=4 or w.board.shown!=3:
+		return false
+	await _tap(KEY_Q)
+	if w.page!=6:
+		return false
+	await _tap(KEY_Q)
+	await _tap(KEY_V)
+	print("Race ride ",w.race.ride," showroom ",w.board.shown," street car ",car.model)
+	if w.page!=4 or w.race.ride!=3 or w.board.shown!=3 or car.model!=0:
+		return false
+	if touch and ("ENGINE" not in pad.buttons[KEY_4][1] or pad.buttons.has(KEY_SPACE)):
+		return false
+	var proposed: float = car.tuned_limit(1,3)
+	stage = "race build rollback"
+	for key in [KEY_1,KEY_4,KEY_6,KEY_7,KEY_8]:
+		await _tap(key)
+	if job.ksh!=900 or bench.builds[3]!=Bench.BASE or w.board.shown_livery!=1:
+		return false
+	w.ops.loan[0] = 3
+	await _tap(KEY_ENTER)
+	w.ops.loan[0] = -1
+	if job.ksh!=900 or "unavailable" not in bench.message or bench.builds[3]!=Bench.BASE:
+		return false
+	job.store.path = slot+"/missing"
+	await _tap(KEY_ENTER)
+	job.store.path = slot
+	if job.ksh!=900 or bench.builds[3]!=Bench.BASE or bench.kits[3] or bench.unlocked[3] or bench.liveries[3] or bench.handling[3]:
+		return false
+	stage = "race build retry and free refit"
+	for i in 2:
+		await _tap(KEY_ENTER)
+		if job.ksh or not bench.message.begins_with("Saved") or bench.builds[3]!=[1,0,0,1,0,1]:
+			return false
+	if bench.builds[0]!=original or car.model!=0 or car.spec.speed_limit!=limit or car.handling.name!="Street":
+		return false
+	await _tap(KEY_Q)
+	if w.page!=5 or w.race.ride!=3 or w.race.bet!=1:
+		return false
+	stage = "insufficient cash after fitting"
+	await _tap(KEY_ENTER)
+	if w.index!=-1 or not "Insufficient" in w.race.message or job.ksh:
+		return false
+	for i in range(1,w.race.STAKES.size()):
+		await _tap(KEY_3)
+	stage = "race launch with build"
+	await _tap(KEY_ENTER)
+	if w.index!=10 or car.model!=3 or car.handling.name!="Touring" or car.spec.speed_limit!=proposed:
+		return false
+	print("Race limiter ",car.spec.speed_limit," m/s, handling ",car.handling.name," KSh ",job.ksh)
+	for i in 3:
+		await _tap(KEY_Q)
+	if w.busy() or car.model!=0 or car.spec.speed_limit!=limit:
+		return false
+	stage = "race build reload"
+	main.queue_free()
+	await process_frame
+	await process_frame
+	await _load_drive()
+	bench = car.workshop
+	return bench.builds[0]==original and bench.builds[3]==[1,0,0,1,0,1] and bench.kits[3]==1 and bench.handling[3]==1 and bench.liveries[3]==1 and job.ksh==0
 
 func _straight(speed: float) -> void:
 	job.events._place_car(Vector3(60,0.64,-1700),0,false)
