@@ -510,8 +510,14 @@ From Junction Garage head north past the matatu stage. Stay straight
 under the A1 Ridge sign instead of turning right onto the bridge.
 The A2 Eastern entrance is north of Soko. Each highway has a 4.2 km
 straight with two lanes each way. Keep left of the double yellow lines.
-Both roads meet at North Turn. Watch the minimap for the braking warning
-and slow to 80 km/h before the bend. Check traffic ahead.
+Both roads meet at North Turn. Turn right from A1 or left from A2.
+The minimap counts down to your braking point. Slow to 80 km/h for
+the bend and 50 km/h for city entry. BRAKE and a falling tone mark
+when to start slowing. Sound mix > Race cues controls the tone.
+
+The estimate uses speed, brake upgrades, tyre grip and punctures.
+It assumes a 0.7 second response and firm braking in a straight line.
+Watch for traffic. You control the brakes and steering.
 Highway patrols can see farther. Either lane can be blocked.
 Both highways carry cars, SUVs and matatus. Slower vehicles keep left.
 Watch amber indicators before a pass or a return to the left lane.

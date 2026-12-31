@@ -227,8 +227,8 @@ func _circuit(w,pos: Vector3,start: Vector3) -> void:
 	w.fraction = w.phase/5.0
 	w.meter = "GOLD" if w.time<=165 else "SILVER" if w.time<=200 else "BRONZE"
 	w.goal = "Gate %d / 5   •   %s   •   %d m" % [w.phase+1,"A1 NORTH" if sign_z<0 else "A2 SOUTH",maxi(0,ceili(gap))]
-	if w.phase==2 or (w.phase==1 and gap<180):
-		w.goal = "Brake for North Turn   /   Follow the bend onto A2 south"
+	if (w.phase==2 and pos.x<300) or (w.phase==1 and gap<500):
+		w.goal = "North Turn   /   Right to A2 south   /   80 km/h"
 	if gap>0 or (gate.position.z-start.z)*sign_z<=0:
 		return
 	var cross_x := lerpf(start.x,pos.x,inverse_lerp(start.z,pos.z,gate.position.z))

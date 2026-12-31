@@ -2,7 +2,7 @@ extends ColorRect
 
 const DriveAudio = preload("res://core/DriveAudio.gd")
 const BUSES := ["Master","Vehicle","Traffic","Weather","Radio","Action","Race cues"]
-const DETAILS := ["All game sound","Engine, tyres, impacts and wind","City, passing traffic and radar","Rain and thunder","Night Wire music","Sirens, helicopter and pulse cannon","Start lights and manual upshift"]
+const DETAILS := ["All game sound","Engine, tyres, impacts and wind","City, passing traffic and radar","Rain and thunder","Night Wire music","Sirens, helicopter and pulse cannon","Starts, upshifts and braking points"]
 const ICE := Color("66efd2")
 const PAPER := Color("f4f6ea")
 const INK := Color("081822")

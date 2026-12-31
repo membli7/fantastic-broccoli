@@ -3,7 +3,7 @@ extends Node
 # Race feedback uses independent, non-spatial tones. The engine, tyres and wind
 # share short stereo reflections when under a highway roof.
 const RATE := 11025
-enum Cue { COUNT, GO, SHIFT }
+enum Cue { COUNT, GO, SHIFT, BRAKE }
 signal sounded(kind: int)
 @onready var job = get_parent()
 var tones: Array[AudioStreamWAV] = []
@@ -25,7 +25,7 @@ func setup() -> void:
 		return
 	vehicle_bus = AudioServer.get_bus_index("Vehicle")
 	effect = AudioServer.get_bus_effect(vehicle_bus,0)
-	for kind in 3:
+	for kind in Cue.size():
 		tones.append(tone(kind))
 	chime = AudioStreamPlayer.new()
 	chime.bus = &"Race cues"
@@ -50,13 +50,14 @@ static func _wave(samples: PackedByteArray,loop: bool) -> AudioStreamWAV:
 
 static func tone(kind: int) -> AudioStreamWAV:
 	var data := PackedByteArray()
-	var frames: int = [1210,2760,1810][kind]
-	var hz: float = [510,1020,760][kind]
+	var frames: int = [1210,2760,1810,3308][kind]
+	var hz: float = [510,1020,760,710][kind]
 	data.resize(frames*2)
 	for i in frames:
 		var t := float(i)/RATE
 		var u := float(i)/frames
-		var phase := TAU*t*hz*(1+0.24*u if kind==Cue.SHIFT else 1.0)
+		var sweep := 0.24 if kind==Cue.SHIFT else (-0.31 if kind==Cue.BRAKE else 0.0)
+		var phase := TAU*t*hz*(1+sweep*u)
 		var env := minf(u*28,1.0)*pow(1-u,1.25)
 		data.encode_s16(2*i,roundi(19000*env*(sin(phase)+0.17*sin(phase*2))))
 	return _wave(data,false)
@@ -96,6 +97,10 @@ func _play(kind: int) -> void:
 	chime.stream = tones[kind]
 	chime.play()
 	sounded.emit(kind)
+
+func brake_now() -> void:
+	if chime:
+		_play(Cue.BRAKE)
 
 func _race() -> void:
 	var w = job.jobs

@@ -33,6 +33,7 @@ var message := ""
 var duration := 0.0
 var gate := Node3D.new()
 var garage := Label.new()
+var map := Map.new()
 var pending := ""
 var chase_time := 0.0
 
@@ -43,7 +44,6 @@ func setup(owner_job: Node) -> void:
 		route.add_point(p)
 	for p in [Vector2(185,305),Vector2(306,305),Vector2(317,303),Vector2(325,297),Vector2(330,281),Vector2(330,257),Vector2(316,250),Vector2(303,250)]:
 		chase_path.add_point(p)
-	var map := Map.new()
 	map.story = self
 	job.hud.add_child(map)
 	job.hud.add_child(garage)

@@ -76,15 +76,7 @@ func _brake_zone(p: Vector2,v: Vector2,padding: Vector2,local_speed: float) -> b
 	var eta := (-p.y-padding.y)/v.y
 	if absf(p.x+v.x*eta)>padding.x:
 		return false
-	var car = job.car
-	var grip: float = car.spec.grip*9.8
-	if car.flat_mask:
-		var flats := 0
-		for wheel in 4:
-			if car.flat_mask & (1<<wheel):
-				flats += 1
-		grip *= 1.0-0.46*flats/4.0
-	var braking := minf(car.spec.braking,grip)
+	var braking: float = job.car.braking_capacity()
 	return -p.y-padding.y<=3.0+v.y*REACTION+v.y*v.y/(2*braking)
 
 func _track(body: RigidBody3D,basis_inv: Basis,motion: Vector2,van := false) -> void:

@@ -12,6 +12,8 @@ func _initialize() -> void:
 	initial.save(path)
 	await _load_drive()
 	var ok := await _exercise()
+	if ok:
+		ok = await _approaches()
 	if not ok:
 		push_error("Radar failed at %s mode %d fps %d" % [stage,hud.traffic_mode,Engine.max_fps])
 	paused = false
@@ -297,3 +299,84 @@ func _warnings(radar,lead: RigidBody3D) -> bool:
 	print("Braked from 60 m/s with ",gap," m centre separation, speed ",car.forward_speed())
 	lead.freeze = false
 	return gap>5 and gap<100 and car.forward_speed()<0.8 and radar.brake_gap==INF and radar.rearm_delay==0
+
+func _approaches() -> bool:
+	job.police.set_physics_process(false)
+	var guide = job.story.map
+	var audio = job.drive_audio
+	audio.setup()
+	var cues := []
+	audio.sounded.connect(func(kind): cues.append(kind))
+	stage = "approach at low speed and reversing"
+	job.events._place_car(Vector3(55,0.64,-4410),0,false)
+	for speed in [0,-3,12]:
+		car.linear_velocity = Vector3.FORWARD*speed
+		guide._guide(job)
+		if guide.braking or not cues.is_empty():
+			return false
+	stage = "braking point depends on setup"
+	car.linear_velocity = Vector3.FORWARD*60
+	car.position.z = -4310
+	guide._guide(job)
+	if not guide.route.begins_with("RIGHT") or not guide.advice.begins_with("BRAKE IN"):
+		return false
+	var stock: float = car.braking_capacity()
+	car.configure(0,6)
+	var improved: float = car.braking_capacity()
+	guide._guide(job)
+	if improved<=stock or guide.braking:
+		return false
+	car.hit_tyres(15)
+	guide._guide(job)
+	if not guide.braking or car.braking_capacity()>=stock or cues!=[audio.Cue.BRAKE]:
+		return false
+	car.restore_tyres()
+	car.position.x = 325
+	guide._guide(job)
+	if not guide.route.begins_with("LEFT") or guide.braking:
+		return false
+	car.workshop.builds[3] = [0,0,0,3,0,3]
+	car.select_model(3)
+	car.configure(0,1)
+	for outbound in [true,false]:
+		stage = "north bend" if outbound else "city entry"
+		var sign_z := 1 if outbound else -1
+		var target := 80 if outbound else 50
+		var line: float = job.district.highway.BEND if outbound else job.district.highway.START
+		var start := line-sign_z*600.0
+		job.events._place_car(Vector3(55 if outbound else 335,0.64,-start),0 if outbound else PI,false)
+		car.linear_velocity = Vector3.FORWARD*sign_z*(car.spec.speed_limit+5)
+		cues.clear()
+		guide._guide(job)
+		if not guide.advice.begins_with("BRAKE IN"):
+			return false
+		_pedal(KEY_W,true)
+		Input.action_press("sprint")
+		for tick in 200:
+			await physics_frame
+			if guide.braking:
+				break
+		var warned_at: float = sign_z*(line+car.position.z)
+		var arrival: float = car.forward_speed()
+		_pedal(KEY_W,false)
+		Input.action_release("sprint")
+		if warned_at<=420 or not guide.braking or not str(target) in guide.route or car._pedal!=1 or arrival<95:
+			return false
+		if cues!=[audio.Cue.BRAKE] or audio.chime.bus!=&"Race cues":
+			return false
+		for tick in 42:
+			await physics_frame
+		_pedal(KEY_S,true)
+		for tick in 630:
+			await physics_frame
+			if car.forward_speed()*3.6<=target or sign_z*(line+car.position.z)<=0:
+				break
+		_pedal(KEY_S,false)
+		var left: float = sign_z*(line+car.position.z)
+		print(stage," cue at %.1f m/s, %.1f m out, %.1f km/h with %.1f m left" % [arrival,warned_at,car.forward_speed()*3.6,left])
+		if left<=0 or car.forward_speed()*3.6>target or cues.size()!=1:
+			return false
+		guide._guide(job)
+		if guide.braking:
+			return false
+	return true

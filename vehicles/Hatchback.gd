@@ -185,6 +185,16 @@ func park() -> void:
 func forward_speed() -> float:
 	return linear_velocity.dot(-global_basis.z)
 
+# Straight-line estimate for the radar and route prompts. Ignore drag and
+# use the full grip loss of each punctured tyre as a conservative estimate.
+func braking_capacity() -> float:
+	var flats := 0
+	for wheel in 4:
+		if flat_mask & (1<<wheel):
+			flats += 1
+	var grip := spec.grip*9.8*(1.0-0.46*flats/4.0)
+	return minf(spec.braking,grip)
+
 func steering_lock(speed: float) -> float:
 	return deg_to_rad(spec.max_steer) / (1.0 + absf(speed) * 0.065)
 
