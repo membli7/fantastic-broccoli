@@ -540,12 +540,18 @@ TRAFFIC VIEW AND CLEAN PASSES
 Press M while driving or choose MORE then TRAFFIC on touch. Cycle
 through Mirror, Radar and Off. You can also change Traffic view in
 the pause menu. Your choice saves on this device. Desktop starts with
-the live mirror. Amber edges warn about cars in your blind spots.
+the live mirror. Watch the amber edges before changing lanes.
+
+Both views flag faster vehicles approaching on either side. R 1.5 s
+means a car on your right could reach your blind spot in 1.5 seconds
+at current speeds. The warning looks up to two seconds ahead and
+tracks vehicles up to 65 metres behind you.
+LEFT ! or RIGHT ! means a vehicle is already alongside or just behind.
+These are estimates. Always check the lane before pulling out.
 
 Touch starts with Radar, which runs without a second camera. The mint
 arrow is your car. Ahead is up, even on a bend. Distance is compressed.
-LEFT ! and RIGHT ! mark vehicles alongside or just behind you. A ring
-marks a projected collision. The main warning shows the most immediate
+A ring marks a projected collision. The main warning shows the most immediate
 threat and estimated seconds to contact at current speeds. CROSS L and
 CROSS R warn about traffic cutting across from the left or right, even
 from outside the display. YIELD marks an occupied pedestrian crossing.

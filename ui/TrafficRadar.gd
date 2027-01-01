@@ -15,10 +15,42 @@ const ORIGIN := Vector2(62,56)
 const CONTACT := 0
 const SIDE := 1
 const RISK := 2
+
+# Seconds to enter the blind spot on each side. Zero means occupied.
+# A passing car need not be on a collision course with us.
+class SideWatch:
+	var times := Vector2(INF,INF)
+
+	func track(p: Vector2,v: Vector2) -> bool:
+		if p.y< -3 or p.y>65 or absf(p.x)<=1.2 or absf(p.x)>=6.2:
+			return false
+		var eta := 0.0
+		if p.y>10:
+			if v.y>=0:
+				return false
+			eta = (p.y-10)/-v.y
+			var lateral := (p.x+v.x*eta)*signf(p.x)
+			if eta>2 or lateral<=1.2 or lateral>=6.2:
+				return false
+		var side := 0 if p.x<0 else 1
+		times[side] = minf(times[side],eta)
+		return true
+
+	func label(side: int) -> String:
+		var word := "LEFT" if side==0 else "RIGHT"
+		if times[side]==INF:
+			return word
+		if times[side]==0:
+			return word+" !"
+		return ("L" if side==0 else "R")+" %.1f s" % maxf(0.1,times[side])
+
 var job
 var contacts := PackedVector3Array()
-var left := false
-var right := false
+var sides := SideWatch.new()
+var left: bool:
+	get: return sides.times.x<INF
+var right: bool:
+	get: return sides.times.y<INF
 var soonest := INF
 var warning := ""
 var brake_gap := INF
@@ -101,10 +133,7 @@ func _track(body: RigidBody3D,basis_inv: Basis,motion: Vector2,van := false) -> 
 		eta = minf(eta,(-p.y-padding.y)/v.y)
 	if eta==INF and (absf(p.x)>12 or p.y< -180):
 		return
-	var flank := absf(p.x)>1.2 and absf(p.x)<6.2 and p.y>= -3 and p.y<=10
-	if flank:
-		left = left or p.x<0
-		right = right or p.x>0
+	var flank := sides.track(p,v)
 	if eta<soonest:
 		soonest = eta
 		brake_gap = -p.y-padding.y if brake else INF
@@ -140,8 +169,7 @@ func scan() -> void:
 	soonest = INF
 	brake_gap = INF
 	warning = ""
-	left = false
-	right = false
+	sides.times = Vector2(INF,INF)
 	var local := Basis(Vector3.UP,-job.car.global_rotation.y)
 	var velocity: Vector3 = local*job.car.linear_velocity
 	var motion := Vector2(velocity.x,velocity.z)
@@ -209,9 +237,12 @@ func _draw() -> void:
 	if soonest<INF:
 		_text(Vector2(133,47),"! %s   %.1f s" % [warning,soonest],16,URGENT if soonest<1.2 or brake_gap<INF else ALERT)
 	else:
-		_text(Vector2(133,47),"Alongside" if left or right else "Scanning",18,PAPER)
+		var state := "Closing" if left or right else "Scanning"
+		if sides.times.x==0 or sides.times.y==0:
+			state = "Alongside"
+		_text(Vector2(133,47),state,18,PAPER)
 	for i in 2:
 		var busy := left if i==0 else right
 		var x := 132+i*82
 		draw_rect(Rect2(x,57,74,23),ALERT if busy else Color("1a3448"))
-		_text(Vector2(x+9,74),("LEFT" if i==0 else "RIGHT")+(" !" if busy else ""),14,Color("071828") if busy else DIM)
+		_text(Vector2(x+9,74),sides.label(i),14,Color("071828") if busy else DIM)

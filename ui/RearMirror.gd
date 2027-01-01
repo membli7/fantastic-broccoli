@@ -7,8 +7,11 @@ var feed: SubViewport
 var camera: Camera3D
 var overlay: Control
 var frame := StyleBoxFlat.new()
-var left := false
-var right := false
+var sides := preload("res://ui/TrafficRadar.gd").SideWatch.new()
+var left: bool:
+	get: return sides.times.x<INF
+var right: bool:
+	get: return sides.times.y<INF
 
 func setup(owner_job: Node) -> void:
 	job = owner_job
@@ -54,6 +57,11 @@ func _pause(paused: bool) -> void:
 		feed.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 func _lights() -> void:
+	for i in 2:
+		if sides.times[i]<INF:
+			var x := 0 if i==0 else WIDTH-76
+			overlay.draw_rect(Rect2(x,HEIGHT-23,76,23),Color("ffb427"))
+			overlay.draw_string(ThemeDB.fallback_font,Vector2(x,HEIGHT-6),sides.label(i),HORIZONTAL_ALIGNMENT_CENTER,76,14,Color("071828"))
 	# Keep distant light bars legible at the mirror's low resolution.
 	var police = job.police
 	for patrol in police.patrols:
@@ -73,11 +81,14 @@ func _lights() -> void:
 				color = color.darkened(0.58)
 			overlay.draw_rect(Rect2(lamp-Vector2(4,1),Vector2(8,3)),color)
 
-func _check_side(body: Node3D) -> void:
-	var offset: Vector3 = job.car.to_local(body.global_position)
-	if offset.z> -2 and offset.z<9 and absf(offset.x)<5.8:
-		left = left or offset.x< -1.2
-		right = right or offset.x>1.2
+func _check_side(body: RigidBody3D,local: Basis) -> void:
+	if not is_instance_valid(body) or body.is_queued_for_deletion():
+		return
+	var p: Vector3 = local*(body.global_position-job.car.global_position)
+	if absf(p.y)>3 or p.z< -3 or p.z>65:
+		return
+	var v: Vector3 = local*(body.linear_velocity-job.car.linear_velocity)
+	sides.track(Vector2(p.x,p.z),Vector2(v.x,v.z))
 
 func _process(_dt: float) -> void:
 	var active: bool = job.initialized and job.transfer.seated and not job.story.menu and not job.story.mobile and not job.jobs.menu and not job.jobs.result and not job.jobs.weave
@@ -101,14 +112,20 @@ func _process(_dt: float) -> void:
 		camera.global_position = job.car.global_position+Vector3.UP*0.95+rear*2.32
 		camera.look_at(camera.global_position+rear-Vector3.UP*0.055)
 	feed.render_target_update_mode = SubViewport.UPDATE_ONCE
-	left = false
-	right = false
+	sides.times = Vector2(INF,INF)
+	var local := Basis(Vector3.UP,-job.car.global_rotation.y)
 	for vehicle in job.police.life.motorway.fleet:
-		_check_side(vehicle.body)
+		_check_side(vehicle.body,local)
 	for bus in job.police.life.buses:
-		_check_side(bus.body)
+		_check_side(bus.body,local)
 	for patrol in job.police.patrols:
-		_check_side(patrol.body)
+		_check_side(patrol.body,local)
+	for driver in job.story.drivers:
+		_check_side(driver.body,local)
+	var race = job.jobs.race
+	for racer in [race.rival,race.chase,race.league.wing,race.league.mate]:
+		if racer:
+			_check_side(racer.body,local)
 	overlay.queue_redraw()
 	queue_redraw()
 

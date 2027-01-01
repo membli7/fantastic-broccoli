@@ -51,6 +51,26 @@ func _test_draft() -> bool:
 	front = race.rival.body
 	w.countdown = 0
 	await physics_frame
+	stage = "rival approaching in right mirror"
+	job.hud.traffic_view(0)
+	job.events._place_car(Vector3(52.5,0.64,-700),0,false)
+	car.linear_velocity = Vector3.FORWARD*35
+	front.position = Vector3(57.5,0.64,-660)
+	front.linear_velocity = Vector3.FORWARD*55
+	var mirror = job.hud.mirror
+	mirror._process(DT)
+	print("Rival mirror visible ",mirror.visible," right ",mirror.right)
+	if not mirror.visible or not mirror.right or mirror.sides.label(1)!="R 1.5 s":
+		return false
+	stage = "rival draws alongside then clears"
+	front.position.z = -694
+	mirror._process(DT)
+	if mirror.sides.label(1)!="RIGHT !":
+		return false
+	front.position.z = -707
+	mirror._process(DT)
+	if mirror.right:
+		return false
 	stage = "matched coast"
 	var clean := await _coast(3.0)
 	if car.drag_cut!=0:

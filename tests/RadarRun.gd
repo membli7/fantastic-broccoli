@@ -165,6 +165,39 @@ func _exercise() -> bool:
 		if not radar.left or not radar.right or radar.warning!="AHEAD" or absf(radar.soonest-2)>0.04:
 			return false
 		print("Heading ",roundi(rad_to_deg(yaw))," ahead %.2f s, left %s right %s" % [radar.soonest,radar.left,radar.right])
+		stage = "two adjacent overtakes with a lead hazard"
+		_place(rear,axes,-5,40,-60)
+		_place(flank,axes,5,24,-50)
+		radar.scan()
+		print("Overtakes at 40/24 m ",radar.left," ",radar.right," priority ",radar.warning)
+		if not radar.left or not radar.right or radar.warning!="AHEAD":
+			return false
+		if radar.sides.label(0)!="L 1.5 s" or radar.sides.label(1)!="R 1.4 s":
+			return false
+		stage = "first arrival wins, occupied takes priority"
+		_place(flank,axes,-5,17,-50)
+		radar.scan()
+		if radar.right or radar.sides.label(0)!="L 0.7 s":
+			return false
+		_place(rear,axes,-5,6,-40)
+		radar.scan()
+		if radar.sides.label(0)!="LEFT !":
+			return false
+		stage = "departing lane and distant approach clear the indicators"
+		_place(rear,axes,-5,40,-60)
+		rear.linear_velocity += axes*Vector3.LEFT*2
+		_place(flank,axes,5,35,-50)
+		radar.scan()
+		if radar.left or radar.right:
+			return false
+		stage = "receding traffic and separated elevations"
+		_place(rear,axes,-5,25,-30)
+		_place(flank,axes,5,6,-40)
+		flank.position.y += 5
+		radar.scan()
+		if radar.left or radar.right:
+			return false
+		_place(flank,axes,4,0,-40)
 		stage = "rear threat outranks lead"
 		_place(rear,axes,0,25,-60)
 		radar.scan()
