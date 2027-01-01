@@ -304,6 +304,40 @@ func _connect_lan(expected := 2) -> bool:
 	transfer.controls._pause(false)
 	return await _wait(func(): return net.riders.size()==expected,"remote player count "+str(expected))
 
+# Suppress periodic host broadcasts while ENet and client inputs keep running.
+func _gap(timeout: bool) -> bool:
+	stage = "host silence after Ridge finishes"
+	var session: int = net.session
+	var board: String = net.standings()
+	var riders: Dictionary = net.riders.duplicate()
+	await create_timer(0.8).timeout
+	if role=="host":
+		if timeout:
+			net.elapsed = -8
+			return await _wait(func(): return net.clients.is_empty(),"clients leave after timeout")
+		net.elapsed = -2.3
+		await create_timer(2.8).timeout
+	else:
+		if not await _wait(func(): return not net.peer or Time.get_ticks_msec()-net.last_seen.get(1,0)>1800,"host gap"):
+			return false
+		var last: int = net.last_seen.get(1,0)
+		print(role," gap ",net.status," scores ",net.scores.size())
+		if not net.peer or net.scores.size()!=3:
+			return false
+		if net.riders.values().any(func(r): return r.visible) or not "Waiting for host" in net.status:
+			return false
+		if timeout:
+			if not await _wait(func(): return not net.peer,"five-second timeout"):
+				return false
+			var elapsed := Time.get_ticks_msec()-last
+			print(role," offline after ",elapsed," ms")
+			return elapsed>=net.TIMEOUT and "timed out" in net.status and net.riders.is_empty() and net.scores.is_empty() and transfer.seated
+		if not await _wait(func(): return net.last_seen.get(1,0)>last,"fresh poses after gap"):
+			return false
+		if net.status!="Connected" or net.riders.values().any(func(r): return r.first):
+			return false
+	return net.session==session and net.riders==riders and net.standings()==board
+
 func _exercise() -> bool:
 	if not await _connect_lan():
 		return false
@@ -347,19 +381,34 @@ func _exercise() -> bool:
 	for id in net.riders:
 		initial[id] = net.riders[id].position
 	await create_timer(0.4).timeout
-	for i in 80:
-		car.drive(0.0,1.0,false)
+	# Pose updates arrive at 20 Hz. Sample throughout the drive and allow
+	# slower clients to catch up. Never count the highway teleport as travel.
+	var moved := {}
+	for i in 200:
+		car.drive(0.0,1.0 if i<80 else 0.0,i>=80)
 		await physics_frame
+		for id in initial:
+			if net.riders.has(id):
+				var distance: float = net.riders[id].position.distance_to(initial[id])
+				if distance>=2 and distance<100:
+					moved[id] = true
+		if i>=80 and moved.size()==2:
+			break
 	car.drive(0.0,0.0,true)
 	stage = "real vehicle movement"
-	for id in initial:
-		if not net.riders.has(id) or net.riders[id].position.distance_to(initial[id])<2:
-			return false
+	if moved.size()!=2:
+		return false
 	print(role," verified movement of both cars")
+	await create_timer(0.5).timeout
 	main.get_node("BeforeKickoff").events._place_car(_spot(index),0,true)
 	if not await _wait(_at_meet,"distinct highway positions and visibility"):
 		return false
 	if not await _sprint(index):
+		return false
+	var gap := OS.get_environment("CONVOY_GAP")
+	if gap=="timeout":
+		return await _gap(true)
+	if gap=="1" and not await _gap(false):
 		return false
 	if role=="b":
 		await create_timer(1.2).timeout

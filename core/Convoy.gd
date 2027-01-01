@@ -14,6 +14,7 @@ const WEAVE_SCORE := 0x4e554003
 const Weave = preload("res://activities/NeonWeave.gd")
 const SIZE := 44
 const INTERVAL := 0.05
+const STALE := 1500
 const TIMEOUT := 5000
 
 @onready var transfer = $"../Transfer"
@@ -26,6 +27,7 @@ var score_timer := 0.0
 var board := ""
 var peer: ENetMultiplayerPeer
 var hosting := false
+var host_delayed := false
 var status := "Offline"
 var riders := {}
 var samples := {}
@@ -102,6 +104,7 @@ func leave(message := "Offline") -> void:
 	clients.clear()
 	grid = Grid.new(self)
 	hosting = false
+	host_delayed = false
 	status = message
 	elapsed = 0.0
 
@@ -191,11 +194,21 @@ func _process(delta: float) -> void:
 					_remove(id)
 			if other>1:
 				_receive(packet.slice(SIZE),sender,now)
-	if not hosting and now-last_seen.get(1,started)>TIMEOUT:
-		leave("Host timed out  /  Offline")
-		return
+	if not hosting:
+		var age: int = now-last_seen.get(1,started)
+		if age>TIMEOUT:
+			leave("Host timed out  /  Offline")
+			return
+		# A roster comes from one host packet. Keep the last valid timestamp
+		# and scores until timeout, even in sessions older than TIMEOUT.
+		host_delayed = last_seen.has(1) and age>STALE
+		if host_delayed:
+			status = "Waiting for host  /  %.1f s to timeout" % ((TIMEOUT-age)*0.001)
 	for id in riders.keys():
-		if now-last_seen[id]>1500:
+		if host_delayed:
+			riders[id].hide()
+			riders[id].first = true
+		elif now-last_seen[id]>STALE:
 			_remove(id)
 		else:
 			riders[id].advance(delta,transfer.car if transfer.seated else transfer.player)

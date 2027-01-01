@@ -109,6 +109,13 @@ others enter that address using the keypad and select Join. Check the
 player count, select Back and resume. Meet at Junction Garage, then pull
 apart to see each other. Purple rings mark drivers on the map. II means
 a driver has paused. Pausing affects your own game only.
+If host positions stop updating for 1.5 seconds, WAIT replaces the map
+count. Remote drivers and their pins hide until fresh positions arrive.
+Keep driving. A2 timing continues and your lane display temporarily
+replaces live position with Waiting for host. Night Convoy shows the
+time left before the five-second timeout. Brief gaps keep your session
+and scores. A closed connection can end the session sooner.
+
 To disconnect, open Night Convoy and select Leave. If the host leaves,
 everyone continues offline. The host needs incoming UDP 27103 on the
 private network. This mode has no authentication. Do not forward the port.

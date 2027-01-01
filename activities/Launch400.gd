@@ -194,7 +194,9 @@ func tick(w,dt: float) -> void:
 		w.goal += "\nYou vs ghost   /   "+ghost.gap
 		if split:
 			w.goal += "   /   Split %+.3f s" % ((split-ghost.target.split)*0.001)
-	if grid:
+	if grid and grid.net.host_delayed:
+		w.goal += "\nLane %d   /   Waiting for host" % lane
+	elif grid:
 		var place := 1
 		for i in grid.lanes.size():
 			if i==lane-1 or grid.times[i]==Grid.DNF:

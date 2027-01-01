@@ -137,7 +137,7 @@ func _process(dt: float) -> void:
 		standings.text = "RIDGE 400   /   "+net.standings()
 	drift.text = "NEON WEAVE   /   "+(net.weave_board if net.weave_board!="" else "Start any time   •   Best score per driver this session")
 	state.text = net.status
-	if net.peer:
+	if net.peer and not net.host_delayed:
 		state.text += "    /    %d of 3 visible in session" % (1+net.riders.size())
 	# A host can also go offline while the panel is open.
 	if host_button.disabled!=(net.peer!=null):
@@ -232,7 +232,7 @@ func lane_metres(slot: int) -> float:
 		pos = net.transfer.car.position
 	else:
 		var rider = net.riders.get(id)
-		if not rider or not rider.driving:
+		if net.host_delayed or not rider or not rider.driving:
 			return confirmed
 		pos = rider.target.origin
 	if absf(pos.x-Launch.Road.EAST)>12 or -pos.z>Launch.START+405:

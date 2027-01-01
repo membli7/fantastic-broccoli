@@ -155,7 +155,9 @@ func _draw() -> void:
 	if not job.transfer.seated and absf(job.car.position.z+north)<390:
 		draw_rect(Rect2(map(job.car.position)-Vector2(3,3),Vector2(6,6)),PAPER)
 	var convoy = job.get_node_or_null("../Convoy")
-	if convoy and convoy.peer:
+	if convoy and convoy.host_delayed:
+		caption(Vector2(139,21),"WAIT",Color("ffbc54"))
+	elif convoy and convoy.peer:
 		caption(Vector2(139,21),"L%d" % (1+convoy.riders.size()),Color("d4adff"))
 		for rider in convoy.riders.values():
 			var point := map(rider.global_position).clamp(Vector2(10,34),Vector2(200,edge if north>=320 else 188))

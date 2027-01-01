@@ -155,12 +155,19 @@ func _drive_heat() -> bool:
 		return false
 	stage = "standing start"
 	var saw_rival := false
+	var gap := online and OS.get_environment("CONVOY_GAP")=="1"
+	var warned := false
 	for i in 1800:
+		# Suppress host poses mid-run while keeping reliable splits live.
+		if gap and role=="host" and i==240:
+			net.elapsed = -2.3
 		if role=="a" and i==45:
 			_gas(true)
 		await physics_frame
 		if w.result:
 			break
+		if gap and net.host_delayed and "Waiting for host" in w.goal:
+			warned = true
 		if online and w.launch.marks.size()>=2 and w.launch.rival_for(w.launch.marks.size()-2)>=0:
 			saw_rival = true
 		if not w.traffic.fleet.is_empty() or not job.police.patrols.is_empty():
@@ -169,6 +176,11 @@ func _drive_heat() -> bool:
 		_gas(false)
 	if w.result!="FINISH" or w.launch_best<9000 or w.launch_best>23000 or w.launch.split>=w.launch_best or not w.launch.split or not car.freeze:
 		return false
+	if gap and role!="host":
+		stage = "live race survives host pose gap"
+		if not warned or net.host_delayed or net.session!=1 or net.status!="Connected":
+			return false
+		print(role," recovered live race on the original session")
 	stage = "local sector timing"
 	var run = w.launch
 	print(role," A2 marks ",run.marks)
