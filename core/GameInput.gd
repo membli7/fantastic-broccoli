@@ -16,6 +16,7 @@ signal recovery_requested
 @onready var router: Router = $"../ControlRouter"
 # The vehicle supplies its speed in m/s when available. Unknown speed blocks recovery.
 var speed_provider: Callable
+var recall_allowed: Callable
 var challenge := ""
 var pause_on_focus_loss := true
 var pad_device := -1
@@ -80,6 +81,14 @@ func _input(event: InputEvent) -> void:
 		_elapsed = 0.0
 
 
+func can_recall() -> bool:
+	return challenge == "" and router.active_actor() == Router.Actor.PLAYER and recall_allowed.is_valid() and recall_allowed.call()
+
+
+func recovery_progress() -> float:
+	return _elapsed / HOLD_SECONDS
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var actor := router.active_actor()
 	if get_tree().paused or actor == Router.Actor.NONE:
@@ -99,14 +108,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		_interact = true
 	if actor == Router.Actor.PLAYER and event.is_action_pressed("jump"):
 		_jump = true
-	if actor == Router.Actor.VEHICLE and challenge == "" and event.is_action_pressed("recover_car"):
+	if challenge == "" and event.is_action_pressed("recover_car") and (actor == Router.Actor.VEHICLE or can_recall()):
 		_holding = true
 
 
 func _physics_process(delta: float) -> void:
 	if get_tree().paused or router.active_actor() == Router.Actor.NONE:
+		_holding = false
+		_elapsed = 0.0
 		return
-	if challenge != "":
+	if challenge != "" or (_holding and router.active_actor() == Router.Actor.PLAYER and not can_recall()):
 		_holding = false
 		_elapsed = 0.0
 	if challenge=="countdown" and router.active_actor()==Router.Actor.PLAYER:
@@ -142,13 +153,13 @@ func _physics_process(delta: float) -> void:
 			hold_stop = gas>0 and brake>0
 			var steering := clampf(x+Input.get_axis("pad_left","pad_right"),-1,1)
 			vehicle_input.emit(steering, -brake if brake>0 else gas, Input.is_action_pressed("handbrake"))
-			if _holding:
-				var speed := float(speed_provider.call()) if speed_provider.is_valid() else INF
-				if not is_finite(speed) or absf(speed) > STOP_EPSILON:
-					_elapsed = 0.0
-					return
-				_elapsed += delta
-				if _elapsed + 0.000001 >= HOLD_SECONDS:
-					_holding = false
-					_elapsed = 0.0
-					recovery_requested.emit()
+	if _holding:
+		var speed := float(speed_provider.call()) if speed_provider.is_valid() else INF
+		if not is_finite(speed) or absf(speed) > STOP_EPSILON:
+			_elapsed = 0.0
+			return
+		_elapsed += delta
+		if _elapsed + 0.000001 >= HOLD_SECONDS:
+			_holding = false
+			_elapsed = 0.0
+			recovery_requested.emit()

@@ -221,7 +221,7 @@ func _refresh() -> void:
 # This tray does not change driving mode. Leave active pedals and steering alone.
 func _extra_buttons() -> void:
 	var keys := [KEY_V,KEY_P,KEY_H,KEY_R,KEY_C,KEY_M,KEY_J,KEY_X,KEY_N,KEY_Y]
-	var names := ["TUNE","CHASE","CONVOY","RESET","VIEW","TRAFFIC","RADIO","SWITCH","SEND","DEFEND"]
+	var names := ["TUNE","CHASE","CONVOY","RESET" if driving else "RECALL","VIEW","TRAFFIC","RADIO","SWITCH","SEND","DEFEND"]
 	_button(0,"LESS" if extra else "MORE",28,288)
 	for i in keys.size():
 		if extra:

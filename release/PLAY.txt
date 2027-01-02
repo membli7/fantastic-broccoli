@@ -101,6 +101,11 @@ Your choice stays on this device in user://driver-look.cfg, separate
 from campaign progress. Step out of your car to see it. Other drivers
 in Night Convoy see your saved look on foot. All options are free.
 
+LOST YOUR CAR?
+Walk to Junction Garage in free roam. Hold R or D-pad down for 2 seconds.
+On touch, open MORE and hold RECALL. Your car must be stopped and a bay
+must be clear. Finish active jobs and lose any patrols first.
+
 NIGHT CONVOY   /   OPTIONAL LAN FREE ROAM AND RACING
 Start offline as usual. With the same game version on a trusted network,
 pause with Esc or II and choose LAN / Night Convoy. One player selects

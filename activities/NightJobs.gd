@@ -103,8 +103,11 @@ func heist_live() -> bool:
 func suppress_patrols() -> bool:
 	return busy() and (index in [PULSE,LAUNCH,WEAVE] or index<3 or not running() or heist_live() or (index==10 and not race.police_live))
 
+func garage_available() -> bool:
+	return job.story.available() and job.story.stage==0 and not job.story.menu and not job.story.mobile and job.police.patrols.is_empty()
+
 func can_open() -> bool:
-	return not busy() and job.story.available() and job.story.stage==0 and not job.story.menu and not job.story.mobile and job.story.at_garage() and job.police.patrols.is_empty()
+	return garage_available() and job.story.at_garage()
 
 func write(data: Dictionary) -> void:
 	data.launch_best = launch_best

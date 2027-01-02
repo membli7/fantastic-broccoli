@@ -1,6 +1,7 @@
 extends Node
 
 signal notice(message: String)
+signal car_recalled
 
 const Router = preload("res://core/ControlRouter.gd")
 @onready var router: Router = $"../Session/ControlRouter"
@@ -210,20 +211,26 @@ func hint() -> String:
 		if car.global_basis.y.y < 0.7:
 			return recovery
 		return "%s  Exit    /    %s" % [_binding("interact"), recovery]
+	if controls.recovery_progress() > 0 and controls.can_recall():
+		return "Recalling car   /   %d%%" % int(controls.recovery_progress()*100)
 	if activity_hint.is_valid():
 		var action: String = activity_hint.call()
 		if action != "":
 			return "%s  %s" % [_binding("interact"),action]
 	if _slow() and car.global_basis.y.y >= 0.7 and _near_door():
 		return "%s  Enter %s" % [_binding("interact"),car.MODELS[car.model]]
+	if controls.can_recall():
+		var key := "More > Recall" if $"../YardHUD".touch_active and controls.pad_device<0 else _binding("recover_car")
+		return "Hold %s 2s   /   Recall car" % key
 	return ""
 
 
 func _recover() -> void:
-	if not seated or ticket or not _slow() or car.linear_velocity.length() > 0.05:
+	if (not seated and not controls.can_recall()) or ticket or not _slow() or car.linear_velocity.length() > 0.05:
 		return
 	var yard := $"../World/District"
-	for id in ["RecoverySpawn", "CarSpawn"]:
+	var bays := ["RecoverySpawn", "CarSpawn"] if seated else ["CarSpawn", "RecoverySpawn"]
+	for id in bays:
 		var marker := yard.get_node(id) as Marker3D
 		var pose := marker.global_transform.translated(Vector3.UP * 0.64)
 		if not _free(pose):
@@ -233,9 +240,13 @@ func _recover() -> void:
 		car.linear_velocity = Vector3.ZERO
 		car.angular_velocity = Vector3.ZERO
 		car.sleeping = false
-		player.global_position = car.get_node("DriverSeat").global_position
-		rig.follow(car.get_node("FollowTarget"), car)
-		notice.emit("Car recovered")
+		if seated:
+			player.global_position = car.get_node("DriverSeat").global_position
+			rig.follow(car.get_node("FollowTarget"), car)
+			notice.emit("Car recovered")
+		else:
+			notice.emit("Car recalled   /   Junction Garage")
+			car_recalled.emit()
 		return
 	notice.emit("Recovery blocked  /  Both spaces are occupied")
 
@@ -248,7 +259,10 @@ func _free(pose: Transform3D) -> bool:
 	query.shape = box
 	query.transform = pose.translated(Vector3.UP * 0.36)
 	query.collision_mask = 7
-	query.exclude = [car.get_rid(), player.get_rid()]
+	if seated:
+		query.exclude = [car.get_rid(), player.get_rid()]
+	else:
+		query.exclude = [car.get_rid()]
 	if not space.intersect_shape(query, 1).is_empty():
 		return false
 	for wheel in car.rays:

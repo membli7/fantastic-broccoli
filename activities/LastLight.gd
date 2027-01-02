@@ -94,8 +94,11 @@ func resume() -> void:
 func available() -> bool:
 	return job.initialized and not job.store.locked and not job.jobs.busy() and job.events.active=="" and job.step in [0,5] and not job.transfer.ticket
 
+func player_at_garage() -> bool:
+	return job.player.position.distance_to(GARAGE)<23
+
 func at_garage() -> bool:
-	return job.player.position.distance_to(GARAGE)<23 and job.car.position.distance_to(GARAGE)<23 and job.car.linear_velocity.length()<0.5
+	return player_at_garage() and job.car.position.distance_to(GARAGE)<23 and job.car.linear_velocity.length()<0.5
 
 func _input(event: InputEvent) -> void:
 	# Leave raw finger input to TouchDrive, including while the garage is open.
@@ -398,6 +401,8 @@ func status() -> String:
 				text = "Drive to Junction Garage   /   G when stopped"
 			if paid:
 				text = "FREE ROAM   /   G at garage    •    Passing at pitch    •    Relay at Soko" if job.step==5 else "FREE ROAM   /   G at garage    •    Meet Dispatch for Before Kickoff"
+			if not job.transfer.seated and not at_garage() and job.jobs.garage_available():
+				text = "Walk to Junction Garage to recall your parked car" if not player_at_garage() else "Junction Garage   /   Recall your parked car"
 		1:
 			target = MEET if job.transfer.seated else job.car.position
 			text = "Stop at the start lights north of the garage" if job.transfer.seated else "Enter your car"

@@ -15,6 +15,8 @@ func _initialize() -> void:
 		ok = transfer.lift_first and "Lift first" in prefs.caption(prefs.REVERSE)
 		if ok:
 			ok = await _toggle(prefs.REVERSE) and not transfer.lift_first
+	if ok:
+		ok = await _recall()
 	if not ok:
 		push_error("Pad failed at %s pedal %.2f steer %.3f" % [stage,car._pedal,car._turn])
 	paused = false
@@ -270,3 +272,98 @@ func _exercise() -> bool:
 	stage = "active controller removed"
 	Input.joy_connection_changed.emit(0,false)
 	return paused and transfer.controls.pad_device==-1
+
+func _call_car(down: bool) -> void:
+	if touch:
+		_finger(6,pad.buttons[KEY_R][0].get_center(),down)
+	elif "--keyboard" in OS.get_cmdline_user_args():
+		var key := InputEventKey.new()
+		key.physical_keycode = KEY_R
+		key.pressed = down
+		root.push_input(key,true)
+	else:
+		_button(JOY_BUTTON_DPAD_DOWN,down)
+
+func _recall() -> bool:
+	player = job.player
+	stage = "garage recall on foot"
+	job.police.life.set_physics_process(false)
+	job.events._place_car(Vector3(60,0.64,-1700),0,false)
+	await _ticks(60)
+	if touch:
+		for down in [true,false]:
+			_finger(5,pad.buttons[0][0].get_center(),down)
+	var start: Vector3 = player.position
+	var away: Vector3 = car.position
+	car.configure(17,car.upgrades)
+	var cash: int = job.ksh
+	if job.jobs.can_open() or "Recall" not in transfer.hint():
+		return false
+	stage = "mission and pursuit block recall"
+	var step: int = job.step
+	job.step = 1
+	if transfer.controls.can_recall():
+		return false
+	job.step = step
+	job.police._dispatch("Test",job.district.highway.lanes[0],Vector2(60,1700))
+	if job.police.patrols.is_empty() or transfer.controls.can_recall():
+		return false
+	job.police._reset()
+	stage = "release early and leave garage during hold"
+	_call_car(true)
+	await _ticks(60)
+	if "Recalling" not in transfer.hint():
+		return false
+	_call_car(false)
+	_call_car(true)
+	await _ticks(70)
+	if car.position.distance_to(away)>0.1:
+		return false
+	player.position = start+Vector3(0,0,-30)
+	await _ticks(3)
+	player.position = start
+	await _ticks(130)
+	_call_car(false)
+	if car.position.distance_to(away)>0.1:
+		return false
+
+	stage = "occupied bays"
+	player.position = job.story.GARAGE + Vector3.UP*0.05
+	var obstacle := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	obstacle.add_child(shape)
+	obstacle.position = job.district.get_node("RecoverySpawn").global_position + Vector3.UP
+	main.add_child(obstacle)
+	await _ticks(8)
+	_call_car(true)
+	await _ticks(130)
+	_call_car(false)
+	if car.position.distance_to(away)>0.1 or "blocked" not in hud.prompt.text:
+		return false
+	stage = "alternate bay clear"
+	obstacle.queue_free()
+	await _ticks(3)
+	_call_car(true)
+	await _ticks(130)
+	_call_car(false)
+	print("Alternate bay ",car.position," pedestrian ",player.position)
+	if not job.jobs.can_open() or car.position.distance_to(job.district.get_node("RecoverySpawn").global_position)>1:
+		return false
+
+	stage = "garage recall and checkpoint"
+	job.events._place_car(away,0,false)
+	player.position = start
+	await _ticks(45)
+	_call_car(true)
+	await _ticks(130)
+	_call_car(false)
+	var saved: Dictionary = job.store.load_slot()
+	print("Recalled from ",away," to ",car.position," prompt ",hud.prompt.text)
+	if not job.jobs.can_open() or transfer.seated or player.position.distance_to(start)>0.2:
+		return false
+	if saved.get("mode")!="foot" or saved.ksh!=cash or saved.damage!=17 or absf(saved.car[2]+85)>0.1:
+		return false
+	stage = "drive recalled car"
+	await _enter()
+	return transfer.seated

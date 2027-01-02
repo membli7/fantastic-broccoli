@@ -45,6 +45,8 @@ func _ready() -> void:
 	store = Store.new(slot)
 	transfer.activity = interact
 	transfer.activity_hint = hint
+	transfer.controls.recall_allowed = _can_recall
+	transfer.car_recalled.connect(checkpoint)
 	_build()
 	district.add_child(gates)
 	events = Events.new()
@@ -131,6 +133,11 @@ func _piece(parent: Node3D, offset: Vector3, size: Vector3, tint: Color) -> void
 
 func _near(point: Vector3) -> bool:
 	return player.global_position.distance_to(point) <= 2.0
+
+
+func _can_recall() -> bool:
+	return story.player_at_garage() and jobs.garage_available() and not car.freeze \
+			and (player.position.distance_to(car.position)>4 or car.global_basis.y.y<0.7)
 
 
 func hint() -> String:
