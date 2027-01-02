@@ -9,6 +9,8 @@ const Router = preload("res://core/ControlRouter.gd")
 @onready var car = $"../World/Hatchback"
 @onready var rig = $"../CameraRig"
 var seated := false
+var lift_first := false
+var reverse_blocked := false
 var _steer_input := 0.0
 var _throttle := 0.0
 var ticket := 0
@@ -17,7 +19,9 @@ var activity_hint: Callable
 
 
 func _ready() -> void:
-	router.mode_changed.connect(func(_old,_new): reset_inputs())
+	router.mode_changed.connect(func(_old,_new):
+		reverse_blocked = false
+		reset_inputs())
 	controls.pause_changed.connect(func(_paused): reset_inputs())
 	controls.interact_pressed.connect(request)
 	controls.vehicle_input.connect(_drive)
@@ -57,7 +61,13 @@ func _drive(turn: float, pedal: float, brake: bool) -> void:
 		# Feather the initial throttle, while keeping braking and lift-off immediate.
 		_throttle = move_toward(_throttle,pedal,dt*tune.pedal) if pedal>0 else 0.0
 		var boost := Input.is_action_pressed("sprint") or Input.is_action_pressed("pad_boost")
-		car.drive(steering, _throttle if pedal>0 else pedal, brake, boost, controls.hold_stop)
+		# Keep braking through rest until the driver lifts. Retain this
+		# across pause so a held trigger cannot reverse on resume.
+		if not lift_first or pedal>=0:
+			reverse_blocked = false
+		elif car.forward_speed()>0.08 or controls.hold_stop:
+			reverse_blocked = true
+		car.drive(steering, _throttle if pedal>0 else pedal, brake, boost, controls.hold_stop or reverse_blocked)
 
 
 func _slow() -> bool:

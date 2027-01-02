@@ -8,13 +8,13 @@ No installation, account or internet connection is needed.
 TOUCH   /   ONE-THUMB DRIVING
 Pause with II. Tap STICK to switch from STEER ONLY to ONE THUMB.
 Resume and use the square on the left to drive. Slide up for gas,
-down to brake and sideways to steer. Hold down after stopping to
-reverse. A shorter slide gives gentler acceleration or braking.
+down to brake and sideways to steer. By default, keep holding down
+to reverse. A shorter slide gives gentler acceleration or braking.
 
 The middle band lets you steer while coasting. Slide diagonally to
 turn under power. The percentage below the square shows your stick
 input. Lift your thumb to coast. The separate pedals still work.
-Braking takes priority over gas or nitro. Release the gas to reverse.
+Braking takes priority over gas or nitro. See Reverse below.
 
 MORE and LESS keep your steering and pedals held. Pausing or leaving
 the app clears touch input. The stick setting stays on this device.
@@ -28,8 +28,8 @@ On foot, click and hold the left stick to sprint and press A to jump.
 Press Y to interact, enter or exit. Menu / Start pauses and resumes.
 
 Squeeze RT to accelerate and LT to brake. Both triggers are progressive.
-Keep LT held after stopping to reverse. If both pedals are pressed,
-braking takes priority and reverse waits until you release the gas.
+By default, keep LT held to reverse. If both pedals are pressed,
+braking takes priority. Release the gas before reversing.
 This also works with W and S or the touch pedals.
 
 Hold A or click and hold the left stick under throttle for nitro.
@@ -504,7 +504,16 @@ first gear limits you to about 58 km/h. TOO EARLY means you need
 more speed for the next gear. If you see BRAKE FIRST, slow down
 before downshifting. Lift off in a lower gear for more engine braking.
 The clutch works automatically. Stopping selects first gear again.
-Hold S or BRAKE after stopping to reverse.
+
+REVERSE   /   HOLD OR LIFT FIRST
+Pause and choose Reverse. Hold is the default. Keep braking after a
+stop to reverse. Choose Lift first to keep the brake applied at a stop
+without backing up. Watch for Lift to reverse next to the nitro gauge.
+
+To back up, release the pedals, then press and hold S, BRAKE or LT.
+With One Thumb, slide into the middle band, then pull down again.
+Starting from rest only needs one press. The setting works with either
+transmission and stays on this device.
 
 SUPRA TURBO
 Lift off W to coast and use S to brake before corners.
@@ -684,7 +693,7 @@ W A S D     Walk relative to the camera
 Shift       Hold to sprint
 Space       Jump on foot, handbrake while driving, drift with A/D at speed
 E           Interact, enter or leave a stopped car
-W / S       Accelerate / brake, then hold S at rest to reverse
+W / S       Accelerate / brake. See Reverse for the two modes.
 A / D       Steer left / right
 R           Hold two seconds while stopped in the car to recover in free roam
 Left click  Capture the mouse, then move it to look around

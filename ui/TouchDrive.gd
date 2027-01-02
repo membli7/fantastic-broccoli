@@ -152,11 +152,11 @@ func _refresh() -> void:
 		if prefs:
 			for i in prefs.choices.size():
 				_button(-10-i,prefs.caption(i),140+510*(i%2),25+84*(i/2),490,72)
-		_button(-3,"GRAPHICS    /    "+QUALITY[quality],650,445,490,72)
-		_button(-4,"Y   /   NIGHT CONVOY" if job.transfer.controls.pad_device>=0 else "LAN   /   NIGHT CONVOY",140,556,274,86)
-		_button(-5,"DRIVER STYLE",428,556,202,86)
-		_button(STICK_MODE,"STICK   /   "+("ONE THUMB" if one_thumb else "STEER ONLY"),644,556,282,86)
-		_button(KEY_ESCAPE,"RESUME",940,556,200,86)
+		_button(-3,"GRAPHICS    /    "+QUALITY[quality],140,529,490,72)
+		_button(-4,"Y   /   NIGHT CONVOY" if job.transfer.controls.pad_device>=0 else "LAN   /   NIGHT CONVOY",140,617,360,80)
+		_button(-5,"DRIVER STYLE",520,617,300,80)
+		_button(STICK_MODE,"STICK   /   "+("ONE THUMB" if one_thumb else "STEER ONLY"),650,529,490,72)
+		_button(KEY_ESCAPE,"RESUME",840,617,300,80)
 		return
 	_button(KEY_ESCAPE,"II",925,20,90,64)
 	if board:

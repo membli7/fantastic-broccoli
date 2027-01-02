@@ -94,6 +94,8 @@ func _physics_process(delta: float) -> void:
 		if car.drifting:
 			var angle := atan2(absf(car.linear_velocity.dot(car.global_basis.x)),car.forward_speed())
 			corner = "%s   /   Slip %d°" % [car.handling.name,roundi(rad_to_deg(angle))]
+		if transfer.reverse_blocked and absf(car.forward_speed())<0.15:
+			corner = "Lift to reverse"
 		if car.puncture>0:
 			corner = car.tyre_warning()
 		var gear := "R" if car.forward_speed() < -0.15 else str(car.gearbox.gear+1)

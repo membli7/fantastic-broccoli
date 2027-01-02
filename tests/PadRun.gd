@@ -2,8 +2,19 @@ extends "res://tests/ShiftRun.gd"
 
 func _initialize() -> void:
 	slot = "user://pad-%d.json" % OS.get_process_id()
+	var invalid := ConfigFile.new()
+	invalid.set_value("drive","Reverse",7)
+	invalid.save(path)
 	await _load_drive()
 	var ok := await _exercise()
+	if ok:
+		stage = "reload reverse setting"
+		transfer.controls._pause(false)
+		await _cleanup()
+		await _load_drive()
+		ok = transfer.lift_first and "Lift first" in prefs.caption(prefs.REVERSE)
+		if ok:
+			ok = await _toggle(prefs.REVERSE) and not transfer.lift_first
 	if not ok:
 		push_error("Pad failed at %s pedal %.2f steer %.3f" % [stage,car._pedal,car._turn])
 	paused = false
@@ -184,6 +195,60 @@ func _exercise() -> bool:
 	_axis(JOY_AXIS_TRIGGER_LEFT,0)
 	if car.forward_speed()>=-0.5:
 		return false
+	stage = "opt in to lift first"
+	if transfer.lift_first or not await _toggle(prefs.REVERSE) or not transfer.lift_first:
+		return false
+	stage = "hold service brake after stop"
+	await _straight(12)
+	_pedal(KEY_S,true)
+	await _ticks(180)
+	print("Held brake from 12 m/s, speed after 3 s ",car.forward_speed()," m/s")
+	if absf(car.forward_speed())>0.1 or not "Lift to reverse" in hud.boost.text or not car.get_node("Bodywork").brake_lights.visible:
+		return false
+	_pedal(KEY_S,false)
+	await _ticks(4)
+	if transfer.reverse_blocked or "Lift to reverse" in hud.boost.text:
+		return false
+	stage = "second press selects reverse"
+	_pedal(KEY_S,true)
+	await _ticks(48)
+	_pedal(KEY_S,false)
+	print("Reverse after lift ",car.forward_speed()," m/s")
+	if car.forward_speed()>-0.5:
+		return false
+	stage = "held trigger across pause"
+	await _straight(12)
+	_axis(JOY_AXIS_TRIGGER_LEFT,1)
+	await _ticks(130)
+	transfer.controls._pause(true)
+	await process_frame
+	transfer.controls._pause(false)
+	await _ticks(60)
+	_axis(JOY_AXIS_TRIGGER_LEFT,0)
+	if absf(car.forward_speed())>0.1:
+		return false
+	if touch:
+		stage = "one thumb, lift in coast band, manual gears"
+		await _straight(12)
+		box.change_mode(true,car.forward_speed())
+		pad.one_thumb = true
+		_finger(3,pad.PAD+Vector2(0,76),true)
+		await _ticks(180)
+		if not transfer.reverse_blocked or absf(car.forward_speed())>0.1:
+			return false
+		var drag := InputEventScreenDrag.new()
+		drag.index = 3
+		drag.position = pad.PAD
+		root.push_input(drag,true)
+		await _ticks(5)
+		drag.position.y += 76
+		root.push_input(drag,true)
+		await _ticks(48)
+		_finger(3,Vector2.ZERO,false)
+		print("One-thumb reverse after neutral ",car.forward_speed()," m/s")
+		if car.forward_speed()>-0.5:
+			return false
+		box.change_mode(false,car.forward_speed())
 	stage = "recovery hold and exit"
 	await _straight(0)
 	await _ticks(36)
